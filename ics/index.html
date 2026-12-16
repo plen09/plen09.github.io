@@ -591,39 +591,48 @@ footer {
     </a>
 
     <!-- 期末考试 -->
-    <div class="card disabled">
+    <a class="card active" href="./final/">
       <div>
         <div class="card-head">
           <h2 class="card-title">期末考试</h2>
-          <span class="status-pill waiting">
-            <span class="dot"></span>制作中
+          <span class="status-pill ready">
+            <span class="dot"></span>已就绪
           </span>
         </div>
         <div class="date-row">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-          2026-12-28 周一
+          2026-12-28 周一 13:00
         </div>
         <div class="tags">
           <span class="tag">全学期综合</span>
+          <span class="tag">共 178 题</span>
+          <span class="tag">2025 真题全卷</span>
+          <span class="tag">2013 – 2024 历年真题</span>
         </div>
         <p class="desc">
-          全课程知识点归总：重点覆盖系统级 I/O、虚拟内存管理与地址翻译、网络编程基础、并发与同步互斥。
+          2025 期末全卷 31 题 + 2013–2024 历年期末真题 147 题，逐题解析与考前速查；重点补第 19–25 讲：系统级 I/O、虚拟内存与地址翻译、动态内存分配、网络编程、并发与同步。
         </p>
       </div>
       <div class="card-foot">
         <span class="code-path">/ics/final/</span>
-        <span class="disabled-hint">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-          学期末开放
+        <span class="action-link">
+          开始刷题
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
         </span>
       </div>
-    </div>
+    </a>
   </div>
 
   <!-- 更新记录 -->
   <section class="log">
     <h2>更新记录</h2>
     <ul>
+      <li><time>2026-12-16</time>
+        <div>
+          <div>上线期末考试刷题台</div>
+          <div>2025 期末全卷 + 2013–2024 历年期末真题，共 178 题</div>
+        </div>
+      </li>
       <li><time>2026-11-18</time>
         <div>
           <div>上线 LAB 复习中枢</div>
@@ -693,7 +702,7 @@ footer {
 
   <!-- 页脚 -->
   <footer>
-    <div>更新于 <time data-updated>2026-11-18</time>（UTC+8）</div>
+    <div>更新于 <time data-updated>2026-12-16</time>（UTC+8）</div>
     <div class="footer-right">
       <span>ICS 备考刷题台</span>
       <span>·</span>
