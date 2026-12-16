@@ -1,0 +1,1488 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ICS 全学期知识点与可视化复习站 · 第 2–25 讲</title>
+<meta name="description" content="基于北大 ICS 讲义（Note 02–24）与历年期末真题打造的可视化知识点复习站：覆盖迷你浮点、结构体对齐、PIPE 流水线、两级 Cache AMAT、链接与 fork、内核三张表、虚拟地址翻译、并发信号量与死锁演示。">
+<meta name="theme-color" content="#f5f7fb">
+<script>
+(function(){
+  try{
+    var t = localStorage.getItem('icsnotes.theme') || localStorage.getItem('theme');
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  }catch(e){}
+})();
+</script>
+<style>
+:root{
+  --bg:#f5f7fb; --bg2:#edf1f8; --panel:#ffffff; --panel2:#f8fafd;
+  --line:#e2e8f0; --line2:#cbd5e1;
+  --ink:#0f172a; --ink2:#334155; --muted:#475569; --faint:#64748b;
+  --primary:#2563eb; --primary2:#1d4ed8; --primary-soft:#eff6ff; --primary-border:#bfdbfe;
+  --teal:#0d9488; --teal-soft:#f0fdfa; --teal-border:#99f6e4;
+  --violet:#6d28d9; --violet-soft:#f5f3ff; --violet-border:#ddd6fe;
+  --ok:#059669; --ok-soft:#ecfdf5; --ok-border:#a7f3d0;
+  --warn:#d97706; --warn-soft:#fffbeb; --warn-border:#fde68a;
+  --danger:#e11d48; --danger-soft:#fff1f2; --danger-border:#fecdd3;
+  --code-bg:#f8fafc; --code-ink:#1e293b;
+  --mono:ui-monospace,"Cascadia Code","JetBrains Mono","SFMono-Regular",Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --nav:60px; --side:264px; --r:16px;
+  --shadow:0 1px 2px rgba(15,23,42,.04), 0 8px 24px -16px rgba(15,23,42,.16);
+  --shadow-lg:0 4px 14px rgba(15,23,42,.06), 0 20px 38px -22px rgba(37,99,235,.22);
+}
+html[data-theme="dark"]{
+  --bg:#0b0f17; --bg2:#101624; --panel:#131a28; --panel2:#172033;
+  --line:#233046; --line2:#334563;
+  --ink:#f1f5f9; --ink2:#cbd5e1; --muted:#94a3b8; --faint:#64748b;
+  --primary:#60a5fa; --primary2:#93c5fd; --primary-soft:rgba(37,99,235,.18); --primary-border:rgba(96,165,250,.32);
+  --teal:#2dd4bf; --teal-soft:rgba(13,148,136,.16); --teal-border:rgba(45,212,191,.32);
+  --violet:#a78bfa; --violet-soft:rgba(109,40,217,.18); --violet-border:rgba(167,139,250,.32);
+  --ok:#34d399; --ok-soft:rgba(5,150,105,.16); --ok-border:rgba(52,211,153,.32);
+  --warn:#fbbf24; --warn-soft:rgba(217,119,6,.16); --warn-border:rgba(251,191,36,.32);
+  --danger:#fb7185; --danger-soft:rgba(225,29,72,.16); --danger-border:rgba(251,113,133,.32);
+  --code-bg:#0d1320; --code-ink:#dbe4f0;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 12px 28px -18px rgba(0,0,0,.85);
+  --shadow-lg:0 8px 24px rgba(0,0,0,.55), 0 22px 44px -22px rgba(0,0,0,.95);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--bg); color:var(--ink); font-family:var(--sans);
+  font-size:15px; line-height:1.72; -webkit-font-smoothing:antialiased; overflow-x:hidden;
+}
+::selection{background:var(--primary-soft); color:var(--primary2)}
+a{color:var(--primary); text-decoration:none}
+a:hover{text-decoration:underline}
+code,pre,.mono{font-family:var(--mono)}
+code{background:var(--code-bg); border:1px solid var(--line); padding:1px 5px; border-radius:5px; font-size:12.5px; color:var(--primary2)}
+pre{margin:10px 0; background:var(--code-bg); border:1px solid var(--line); border-radius:11px; padding:12px 14px; overflow-x:auto}
+pre code{background:none; border:0; padding:0; color:var(--code-ink); font-size:12.6px; line-height:1.65; white-space:pre}
+button{font-family:inherit; cursor:pointer}
+h1,h2,h3,h4{margin:0; line-height:1.28; font-weight:800; letter-spacing:-.015em}
+*{scrollbar-width:thin; scrollbar-color:var(--line2) transparent}
+
+.bg-wash{
+  position:fixed; inset:0; z-index:-2; pointer-events:none;
+  background:
+    radial-gradient(1100px 520px at 10% -8%, rgba(37,99,235,.08), transparent 60%),
+    radial-gradient(900px 460px at 92% -4%, rgba(13,148,136,.07), transparent 56%),
+    linear-gradient(180deg, var(--bg), var(--bg2));
+}
+.progress{position:fixed; top:0; left:0; height:3px; width:0; z-index:70; background:linear-gradient(90deg,var(--primary),var(--teal),var(--violet))}
+
+/* Topbar */
+.topbar{
+  position:sticky; top:0; z-index:50; height:var(--nav);
+  background:color-mix(in srgb, var(--panel) 88%, transparent);
+  backdrop-filter:saturate(180%) blur(14px); -webkit-backdrop-filter:saturate(180%) blur(14px);
+  border-bottom:1px solid var(--line);
+  display:flex; align-items:center; gap:12px; padding:0 clamp(14px,2.5vw,26px);
+}
+.brand{display:flex; align-items:center; gap:9px; font-weight:800; color:var(--ink); white-space:nowrap; text-decoration:none}
+.brand:hover{text-decoration:none}
+.brand .logo{
+  width:28px; height:28px; border-radius:8px; display:grid; place-items:center;
+  background:linear-gradient(135deg, var(--primary), var(--violet)); color:#fff;
+  font-family:var(--mono); font-size:13.5px; font-weight:800;
+}
+.brand small{color:var(--faint); font-weight:600; font-size:11.5px; margin-left:4px}
+.top-links{display:flex; align-items:center; gap:6px; margin-left:auto; flex-wrap:nowrap}
+.chip-link{
+  display:inline-flex; align-items:center; gap:5px; padding:5px 12px; border-radius:999px;
+  font-size:12.5px; font-weight:600; background:var(--panel2); color:var(--ink2);
+  border:1px solid var(--line); transition:.15s; white-space:nowrap;
+}
+.chip-link:hover{border-color:var(--primary); color:var(--primary2); text-decoration:none}
+.chip-link.primary{background:var(--primary); color:#fff; border-color:var(--primary)}
+.chip-link.primary:hover{filter:brightness(1.06); color:#fff}
+.icon-btn{
+  width:34px; height:34px; border-radius:10px; border:1px solid var(--line);
+  background:var(--panel); color:var(--muted); display:grid; place-items:center; font-size:15px;
+}
+.icon-btn:hover{border-color:var(--primary); color:var(--primary)}
+
+/* App Shell */
+.shell{max-width:1420px; margin:0 auto; display:grid; grid-template-columns:var(--side) minmax(0,1fr); gap:22px; padding:22px clamp(14px,2.5vw,26px) 60px}
+.sidebar{
+  position:sticky; top:calc(var(--nav) + 18px); align-self:start;
+  max-height:calc(100vh - var(--nav) - 34px); overflow-y:auto;
+  background:var(--panel); border:1px solid var(--line); border-radius:18px;
+  padding:16px 14px; box-shadow:var(--shadow);
+}
+.side-head{font-size:11.5px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--faint); margin:4px 6px 10px; display:flex; align-items:center; justify-content:space-between}
+.toc{display:flex; flex-direction:column; gap:4px}
+.toc a{
+  display:flex; align-items:flex-start; gap:8px; padding:8px 10px; border-radius:11px;
+  font-size:13px; font-weight:600; color:var(--ink2); transition:.15s; border:1px solid transparent;
+}
+.toc a:hover{background:var(--panel2); border-color:var(--line); text-decoration:none}
+.toc a.active{background:var(--primary-soft); border-color:var(--primary-border); color:var(--primary2)}
+.toc .num{font-family:var(--mono); font-size:11px; font-weight:800; padding:1px 6px; border-radius:6px; background:var(--panel2); color:var(--muted); margin-top:2px; flex:none}
+.toc a.active .num{background:var(--primary); color:#fff}
+.toc .sub{display:block; font-size:11px; font-weight:500; color:var(--faint); margin-top:1px}
+.toc .hot{font-size:10px; font-weight:700; color:var(--danger); background:var(--danger-soft); border:1px solid var(--danger-border); padding:0 5px; border-radius:999px; margin-left:4px}
+.side-progress{margin-top:14px; padding-top:12px; border-top:1px solid var(--line); font-size:12px; color:var(--muted)}
+.sbar{height:7px; border-radius:99px; background:var(--bg2); overflow:hidden; margin:6px 0}
+.sbar i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--primary),var(--ok)); transition:width .3s}
+
+/* Hero Banner */
+.hero{
+  background:var(--panel); border:1px solid var(--line); border-radius:22px;
+  padding:28px clamp(20px,3vw,34px); margin-bottom:24px; box-shadow:var(--shadow-lg);
+  position:relative; overflow:hidden;
+}
+.hero::before{content:""; position:absolute; top:0; left:0; right:0; height:4px; background:linear-gradient(90deg,var(--primary),var(--teal),var(--violet))}
+.hero-tag{display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:var(--primary2); background:var(--primary-soft); border:1px solid var(--primary-border); padding:4px 12px; border-radius:999px; margin-bottom:12px}
+.hero h1{font-size:clamp(24px,3.6vw,36px); margin-bottom:10px}
+.hero h1 span{background:linear-gradient(120deg,var(--primary),var(--teal) 55%,var(--violet)); -webkit-background-clip:text; background-clip:text; color:transparent}
+.hero p{margin:0 0 18px; color:var(--muted); max-width:820px; font-size:14.8px}
+.hero-pills{display:flex; gap:8px; flex-wrap:wrap}
+.hero-pills span{font-size:12.2px; font-weight:600; color:var(--ink2); background:var(--panel2); border:1px solid var(--line); padding:4px 11px; border-radius:999px}
+
+/* Topic Section Card */
+.topic{
+  --hue:var(--primary);
+  background:var(--panel); border:1px solid var(--line); border-radius:22px;
+  padding:26px clamp(18px,3vw,30px); margin-bottom:26px; box-shadow:var(--shadow);
+  scroll-margin-top:calc(var(--nav) + 16px); position:relative; overflow:hidden;
+}
+.topic::before{content:""; position:absolute; left:0; top:0; bottom:0; width:5px; background:var(--hue)}
+.t-head{display:flex; align-items:center; gap:11px; flex-wrap:wrap; margin-bottom:6px}
+.t-badge{font-family:var(--mono); font-size:12px; font-weight:800; color:#fff; background:var(--hue); padding:3px 10px; border-radius:8px}
+.t-head h2{font-size:clamp(19px,2.5vw,24px); color:var(--ink)}
+.t-hot{font-size:11.5px; font-weight:700; color:var(--danger); background:var(--danger-soft); border:1px solid var(--danger-border); padding:2px 9px; border-radius:999px}
+.t-meta{display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:12.5px; color:var(--faint); margin:6px 0 16px}
+.t-meta .done-chk{margin-left:auto; display:inline-flex; align-items:center; gap:6px; cursor:pointer; font-weight:600; color:var(--ink2); background:var(--panel2); border:1px solid var(--line); padding:4px 11px; border-radius:999px}
+.t-meta .done-chk.checked{background:var(--ok-soft); border-color:var(--ok-border); color:var(--ok)}
+.t-meta .done-chk input{accent-color:var(--ok)}
+
+/* Knowledge Grid */
+.k-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(270px,1fr)); gap:14px; margin-bottom:18px}
+.k-card{background:var(--panel2); border:1px solid var(--line); border-radius:14px; padding:15px 17px}
+.k-card h3{font-size:14.2px; color:var(--hue); margin-bottom:8px; display:flex; align-items:center; gap:6px}
+.k-card ul{margin:0; padding-left:18px; font-size:13.5px; color:var(--ink2)}
+.k-card li{margin:4px 0}
+.k-card p{margin:0 0 6px; font-size:13.5px; color:var(--ink2)}
+.k-card p:last-child{margin-bottom:0}
+.k-card b{color:var(--ink)}
+
+/* Interactive Lab Container */
+.viz{
+  background:linear-gradient(180deg, var(--panel2), var(--panel));
+  border:1.5px solid color-mix(in srgb, var(--hue) 30%, var(--line));
+  border-radius:16px; padding:18px 20px; margin:18px 0;
+}
+.viz-head{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:10px}
+.viz-title{font-size:15px; font-weight:800; color:var(--ink); display:flex; align-items:center; gap:8px}
+.viz-title .pill{font-family:var(--mono); font-size:11px; font-weight:700; color:#fff; background:var(--hue); padding:2px 8px; border-radius:6px}
+.viz-sub{font-size:13px; color:var(--muted); margin:0 0 14px}
+.ctrl-row{display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:14px}
+.vbtn{
+  border:1px solid var(--line2); background:var(--panel); color:var(--ink2);
+  padding:6px 12px; border-radius:9px; font-size:12.8px; font-weight:600; transition:.15s;
+}
+.vbtn:hover{border-color:var(--hue); color:var(--ink)}
+.vbtn.on,.vbtn.primary{background:var(--hue); border-color:var(--hue); color:#fff}
+.vbtn.danger{background:var(--danger-soft); border-color:var(--danger-border); color:var(--danger)}
+.vbtn.ok{background:var(--ok-soft); border-color:var(--ok-border); color:var(--ok)}
+input[type=text],input[type=number],select{
+  background:var(--panel); border:1px solid var(--line2); color:var(--ink);
+  border-radius:9px; padding:6px 10px; font-family:var(--mono); font-size:13px;
+}
+input[type=range]{accent-color:var(--hue)}
+
+/* Tables */
+.ntable{width:100%; border-collapse:collapse; font-size:13.2px; margin:8px 0}
+.ntable th{background:var(--panel2); color:var(--ink); font-weight:700; text-align:left; padding:7px 10px; border:1px solid var(--line)}
+.ntable td{padding:7px 10px; border:1px solid var(--line); color:var(--ink2); vertical-align:top}
+
+/* Real Exam Example Box */
+.exam-box{
+  margin-top:16px; background:var(--warn-soft); border:1px solid var(--warn-border);
+  border-left:4px solid var(--warn); border-radius:14px; padding:15px 18px;
+}
+.exam-box-head{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:8px}
+.exam-box-head b{font-size:13.8px; color:var(--warn)}
+.exam-q{font-size:13.8px; color:var(--ink); margin-bottom:8px}
+.exam-box details{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:9px 13px; margin-top:8px}
+.exam-box summary{cursor:pointer; font-size:13px; font-weight:700; color:var(--ok); user-select:none}
+.exam-box details p{margin:8px 0 0; font-size:13.3px; color:var(--ink2)}
+
+/* Viz-specific widgets */
+/* 1. Float & Int Visualizer */
+.mem-bytes{display:flex; gap:6px; flex-wrap:wrap; margin:8px 0}
+.mbyte{background:var(--panel); border:1.5px solid var(--line2); border-radius:9px; padding:6px 10px; text-align:center; font-family:var(--mono); min-width:68px}
+.mbyte b{display:block; font-size:14px; color:var(--primary2)}
+.mbyte span{font-size:10.5px; color:var(--faint)}
+.fplot{width:100%; height:72px; background:var(--panel); border:1px solid var(--line); border-radius:11px; margin:10px 0}
+.ftable-wrap{max-height:210px; overflow-y:auto; border:1px solid var(--line); border-radius:10px}
+
+/* 2. Struct Alignment Visualizer */
+.s-grid{display:flex; flex-wrap:wrap; gap:3px; margin:12px 0; padding:12px; background:var(--panel); border:1px solid var(--line); border-radius:12px}
+.s-cell{
+  width:38px; height:40px; border-radius:7px; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  font-family:var(--mono); font-size:10.5px; font-weight:700; border:1px solid transparent;
+}
+.s-cell.data{color:#fff}
+.s-cell.pad{
+  background:repeating-linear-gradient(45deg,var(--bg2),var(--bg2) 4px,var(--line) 4px,var(--line) 8px);
+  color:var(--faint); border-color:var(--line2);
+}
+.s-cell small{font-size:9px; opacity:.85}
+.s-stats{display:flex; gap:10px; flex-wrap:wrap; font-family:var(--mono); font-size:12.5px}
+.s-stat{background:var(--panel); border:1px solid var(--line); border-radius:9px; padding:6px 12px}
+.s-stat b{color:var(--primary2); font-size:15px}
+
+/* 3. PIPE Pipeline Visualizer */
+.pipe-table{width:100%; border-collapse:separate; border-spacing:4px; font-family:var(--mono); font-size:12px}
+.pipe-table th{color:var(--faint); font-size:11px; text-align:center; padding:4px}
+.pipe-table td.inst{text-align:left; font-weight:700; color:var(--ink); white-space:nowrap; padding:6px 10px; background:var(--panel); border:1px solid var(--line); border-radius:8px}
+.pipe-cell{text-align:center; padding:6px 4px; border-radius:8px; font-weight:800; min-width:44px; border:1px solid transparent; transition:.15s}
+.pipe-cell.F{background:#dbeafe; color:#1e40af}
+.pipe-cell.D{background:#ede9fe; color:#5b21b6}
+.pipe-cell.E{background:#fef3c7; color:#92400e}
+.pipe-cell.M{background:#d1fae5; color:#065f46}
+.pipe-cell.W{background:#fce7f3; color:#9d174d}
+.pipe-cell.STALL{background:#fee2e2; color:#b91c1c; border-style:dashed; border-color:#f87171}
+.pipe-cell.BUBBLE{background:#f1f5f9; color:#64748b; border-style:dashed; border-color:#94a3b8}
+.pipe-cell.cur{box-shadow:0 0 0 2.5px var(--primary); transform:scale(1.06)}
+.pipe-cell.dim{opacity:.22}
+html[data-theme="dark"] .pipe-cell.F{background:rgba(37,99,235,.28); color:#93c5fd}
+html[data-theme="dark"] .pipe-cell.D{background:rgba(109,40,217,.28); color:#c4b5fd}
+html[data-theme="dark"] .pipe-cell.E{background:rgba(217,119,6,.28); color:#fcd34d}
+html[data-theme="dark"] .pipe-cell.M{background:rgba(5,150,105,.28); color:#6ee7b7}
+html[data-theme="dark"] .pipe-cell.W{background:rgba(219,39,119,.28); color:#f9a8d4}
+html[data-theme="dark"] .pipe-cell.STALL{background:rgba(225,29,72,.28); color:#fda4af}
+html[data-theme="dark"] .pipe-cell.BUBBLE{background:rgba(100,116,139,.25); color:#cbd5e1}
+
+/* 4. AMAT Bar */
+.amat-bar{display:flex; height:28px; border-radius:10px; overflow:hidden; margin:10px 0; border:1px solid var(--line)}
+.amat-seg{display:flex; align-items:center; justify-content:center; font-family:var(--mono); font-size:11px; font-weight:700; color:#fff; white-space:nowrap; overflow:hidden; transition:width .3s}
+
+/* 6. SysIO 3-Table Diagram */
+.io-tables{display:grid; grid-template-columns:1fr 1.1fr 1fr; gap:12px; margin:10px 0}
+.io-col{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px}
+.io-col h4{font-size:12.5px; color:var(--primary2); margin-bottom:8px; text-transform:uppercase; font-family:var(--mono)}
+.io-row{background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:7px 10px; margin-bottom:7px; font-family:var(--mono); font-size:12px; display:flex; justify-content:space-between; gap:6px}
+.io-row.hl{border-color:var(--ok); background:var(--ok-soft)}
+.io-file-strip{display:flex; gap:4px; margin-top:8px; font-family:var(--mono)}
+.io-ch{width:30px; height:30px; border-radius:7px; display:grid; place-items:center; border:1px solid var(--line2); background:var(--panel2); font-weight:700}
+.io-ch.cur{background:var(--primary); color:#fff; border-color:var(--primary)}
+.io-ch.read{background:var(--ok-soft); color:var(--ok); border-color:var(--ok-border)}
+
+/* 7. VM Translation Stepper */
+.vm-steps{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:12px 0}
+.vm-box{background:var(--panel); border:1.5px solid var(--line); border-radius:12px; padding:11px 12px; font-size:12.5px}
+.vm-box.ok{border-color:var(--ok); background:var(--ok-soft)}
+.vm-box.warn{border-color:var(--warn); background:var(--warn-soft)}
+.vm-box.bad{border-color:var(--danger); background:var(--danger-soft)}
+.vm-box b{display:block; font-family:var(--mono); font-size:12px; margin-bottom:4px; color:var(--ink)}
+
+/* 8. Concurrency Semaphore Sim */
+.buf-slots{display:flex; gap:8px; margin:10px 0; flex-wrap:wrap}
+.bslot{width:54px; height:46px; border-radius:10px; border:1.5px dashed var(--line2); background:var(--panel); display:grid; place-items:center; font-family:var(--mono); font-weight:800; font-size:13px; color:var(--faint)}
+.bslot.full{border-style:solid; border-color:var(--primary); background:var(--primary-soft); color:var(--primary2)}
+.sem-row{display:flex; gap:10px; flex-wrap:wrap; margin:10px 0}
+.sem-pill{font-family:var(--mono); font-size:13px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:7px 13px}
+.sem-pill b{font-size:16px; color:var(--primary2)}
+.sem-pill.dead{border-color:var(--danger); background:var(--danger-soft); color:var(--danger)}
+.var-chips{display:flex; gap:8px; flex-wrap:wrap; margin:10px 0}
+.vchip{padding:6px 12px; border-radius:10px; border:1.5px solid var(--line2); background:var(--panel); font-family:var(--mono); font-size:12.8px; font-weight:600; color:var(--ink2); transition:.15s}
+.vchip.picked{border-color:var(--primary); background:var(--primary-soft); color:var(--primary2)}
+.vchip.right{border-color:var(--ok); background:var(--ok-soft); color:var(--ok)}
+.vchip.wrong{border-color:var(--danger); background:var(--danger-soft); color:var(--danger)}
+
+footer{max-width:1420px; margin:0 auto; padding:24px clamp(14px,2.5vw,26px) 44px; border-top:1px solid var(--line); display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; font-family:var(--mono); font-size:12.5px; color:var(--faint)}
+footer a{color:var(--muted); font-weight:600}
+
+@media (max-width:980px){
+  .shell{grid-template-columns:1fr}
+  .sidebar{position:static; max-height:none}
+  .io-tables,.vm-steps{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="bg-wash" aria-hidden="true"></div>
+<div class="progress" id="progress"></div>
+
+<header class="topbar">
+  <a class="brand" href="../" title="返回 ICS 题库首页">
+    <span class="logo">∑</span>
+    <span>ICS 知识点复习站<small>可视化 · 讲义精讲</small></span>
+  </a>
+  <div class="top-links">
+    <a class="chip-link" href="../">首页</a>
+    <a class="chip-link" href="../lab/">LAB 中枢</a>
+    <a class="chip-link primary" href="../final/">去期末刷题 (224 题) →</a>
+    <button class="icon-btn" id="themeBtn" title="切换浅色 / 深色主题" aria-label="切换主题">☀️</button>
+  </div>
+</header>
+
+<div class="shell">
+  <aside class="sidebar">
+    <div class="side-head"><span>全学期知识树</span><span class="mono" id="doneCount">0 / 8</span></div>
+    <nav class="toc" id="tocNav">
+      <a href="#t1"><span class="num">01</span><span>信息表示与浮点<span class="sub">Note 02–03 · 补码 / IEEE-754</span></span></a>
+      <a href="#t2"><span class="num">02</span><span>机器级与栈帧对齐<span class="sub">Note 04–08 · 汇编 / 对齐 / 溢出</span></span></a>
+      <a href="#t3"><span class="num">03</span><span>Y86-64 与 PIPE 流水线<span class="sub">Note 09–11 · 冒险 / 前递 / ret</span></span></a>
+      <a href="#t4"><span class="num">04</span><span>存储层次、Cache 与优化<span class="sub">Note 12–14 · 3C / AMAT / 别名</span></span></a>
+      <a href="#t5"><span class="num">05</span><span>链接与异常控制流<span class="sub">Note 15–17 · 强弱符号 / 信号</span></span></a>
+      <a href="#t6"><span class="num">06</span><span>系统级 I/O <span class="hot">新</span><span class="sub">Note 18 · 内核三张表 / dup2</span></span></a>
+      <a href="#t7"><span class="num">07</span><span>虚拟内存与 COW <span class="hot">新</span><span class="sub">Note 19–20 · TLB / 多级页表</span></span></a>
+      <a href="#t8"><span class="num">08</span><span>堆分配、网络与并发 <span class="hot">新</span><span class="sub">Note 21–24 · 信号量 / 死锁</span></span></a>
+    </nav>
+    <div class="side-progress">
+      <div>专题复习进度 <b id="donePct" class="mono">0%</b></div>
+      <div class="sbar"><i id="doneBar"></i></div>
+      <div style="font-size:11.5px;color:var(--faint)">依据 <code>sources/note/02–24</code> 提炼，配合 8 个互动可视化与真题示例。</div>
+    </div>
+  </aside>
+
+  <main>
+    <section class="hero">
+      <div class="hero-tag">📘 基于 PKU ICS Note 02–24 &amp; Slides 深度提炼</div>
+      <h1>把抽象系统原理变成<span>看得见、点得动</span>的知识图谱</h1>
+      <p>不只靠硬刷题！本站把全学期 23 份课程讲义（从二进制补码到并发信号量）拆成 8 大知识专题——每个专题都有<strong>讲义精讲</strong>、<strong>专属交互可视化模拟器</strong>和<strong>北大历年期末真题分步拆解</strong>。带 <span class="t-hot">期末新范围</span> 标的是第 19–25 讲重点。</p>
+      <div class="hero-pills">
+        <span>🔢 迷你 IEEE-754 数轴实验室</span>
+        <span>🧱 结构体 Padding 内存画板</span>
+        <span>⚙️ PIPE 五级流水线步进器</span>
+        <span>📊 两级 Cache AMAT 分析</span>
+        <span>🔗 强弱符号 &amp; fork 树推演</span>
+        <span>📂 内核 FD 三张表模拟器</span>
+        <span>🗺️ 虚拟地址 TLB/页表翻译</span>
+        <span>🔒 生产者-消费者死锁实验室</span>
+      </div>
+    </section>
+
+    <!-- ================= TOPIC 1 ================= -->
+    <article class="topic" id="t1" style="--hue:#0284c7">
+      <div class="t-head">
+        <span class="t-badge">专题 01</span>
+        <h2>信息的表示与浮点数（补码 · 大小端 · IEEE-754）</h2>
+      </div>
+      <div class="t-meta">
+        <span>对应讲义：Note 02 位、字节与整数 · Note 03 浮点数（第 2–3 讲）</span>
+        <label class="done-chk"><input type="checkbox" data-topic="t1"> 标记已掌握</label>
+      </div>
+      <div class="k-grid">
+        <div class="k-card">
+          <h3>📐 补码与无符号转换核心</h3>
+          <ul>
+            <li><b>T2U / U2T</b>：位模式不变，只改变最高位权重（<code>-2^(w-1)</code> ↔ <code>+2^(w-1)</code>）；负补码转无符号 <code>T2U(x) = x + 2^w</code>。</li>
+            <li><b>C 隐式转换坑</b>：同一表达式同时含 <code>int</code> 和 <code>unsigned</code>，有符号数自动转为无符号！（如 <code>-1 &lt; 0U</code> 为 <b>假</b>）。</li>
+            <li><b>不对称性</b>：<code>|TMin| = TMax + 1</code>，故 <code>-TMin == TMin</code>！</li>
+            <li><b>移位取整</b>：补码算术右移向下取整；除以 <code>2^k</code> 想向零取整需先加偏置 <code>(1&lt;&lt;k)-1</code>（仅当 <code>x &lt; 0</code>）。</li>
+          </ul>
+        </div>
+        <div class="k-card">
+          <h3>🌊 IEEE-754 浮点编码与舍入</h3>
+          <ul>
+            <li>通用格式 <code>(1 + k + n)</code>：偏置 <code>Bias = 2^(k-1) - 1</code>。</li>
+            <li><b>规格化</b>（<code>0 &lt; exp &lt; 2^k-1</code>）：<code>E = exp - Bias</code>，<code>M = 1.frac</code>。</li>
+            <li><b>非规格化</b>（<code>exp = 0</code>）：<code>E = 1 - Bias</code>，<code>M = 0.frac</code>（与最小规格化平滑衔接！）。</li>
+            <li><b>向偶数舍入（Round-to-Even）</b>：恰好在一半（<code>1000...</code>）时向最低有效位为 <b>0</b> 的方向舍入，避免统计偏差。</li>
+            <li><b>精度界限</b>：单精度 <code>float</code> 有效位 24 位，<code>[0, 2^24]</code> 整数全部精确；超过 <code>2^24 = 16777216</code> 后间隔 ≥ 2，奇数无法精确表示。</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- VIZ 1 -->
+      <div class="viz">
+        <div class="viz-head">
+          <div class="viz-title"><span class="pill">交互可视化 1</span>自定义迷你 IEEE-754 浮点实验室 &amp; 字节序查看器</div>
+        </div>
+        <p class="viz-sub">选择考试常见迷你浮点格式（含 2024 期末真题 <code>float4</code> 与 2024 期中 <code>FP8</code>），直观观察非规格化与规格化在数轴上的非均匀分布；下方实时对比 32 位有符号/无符号转换与大小端字节序。</p>
+        <div class="ctrl-row">
+          <button class="vbtn on" data-fp="1,2,1">float4 (1+2+1 · 2024期末)</button>
+          <button class="vbtn" data-fp="1,3,2">float6 (1+3+2)</button>
+          <button class="vbtn" data-fp="1,4,3">float8 (1+4+3 · CSAPP)</button>
+          <button class="vbtn" data-fp="1,5,2">FP8 (1+5+2 · 2024期中)</button>
+        </div>
+        <div id="fpSummary" class="s-stats" style="margin-bottom:8px"></div>
+        <svg id="fpSvg" class="fplot" viewBox="0 0 800 72" preserveAspectRatio="none"></svg>
+        <div class="ftable-wrap"><table class="ntable"><thead><tr><th>位模式 (s | exp | frac)</th><th>类别</th><th>E</th><th>M</th><th>精确分数值</th><th>十进制</th></tr></thead><tbody id="fpTbody"></tbody></table></div>
+
+        <div style="margin-top:16px;padding-top:14px;border-top:1px dashed var(--line)">
+          <div class="ctrl-row" style="margin-bottom:6px">
+            <b style="font-size:13.5px">🔁 32 位整数位模式 &amp; 大小端查看：</b>
+            <input type="number" id="intIn" value="-20" style="width:130px">
+            <button class="vbtn" data-int="-20">x = -20 (2025期末A1)</button>
+            <button class="vbtn" data-int="-2147483648">TMin</button>
+            <button class="vbtn" data-int="305419896">0x12345678</button>
+          </div>
+          <div id="intOut" class="s-stats" style="margin-bottom:8px"></div>
+          <div id="endianOut" class="mem-bytes"></div>
+        </div>
+      </div>
+
+      <div class="exam-box">
+        <div class="exam-box-head"><b>📌 北大真题示例 · 2025 期末 A1 &amp; A2</b><a href="../final/" style="font-size:12.5px;font-weight:700">去期末刷题台练更多 →</a></div>
+        <div class="exam-q"><b>[2025 期末 A1]</b> <code>int x = -20; unsigned u = (unsigned)x; unsigned v = u + 50u;</code> 问 <code>u</code> 的十六进制、<code>v</code> 的值及 <code>(x &lt; u)</code> 真假？</div>
+        <details>
+          <summary>展开分步解析</summary>
+          <p>① <code>-20</code> 的 32 位补码 = <code>2^32 - 20 = 0xFFFFFFEC</code>（可在上方输入框直接验证）；② <code>u + 50u</code> 发生模 <code>2^32</code> 回绕，<code>(-20 + 50) mod 2^32 = 30</code>，故 <code>v = 30 &lt; u</code>；③ 比较 <code>x &lt; u</code> 时有符号 <code>x</code> 隐式转为 <code>unsigned</code>，二者值相等，故 <code>x &lt; u</code> 为假！</p>
+        </details>
+      </div>
+    </article>
+
+    <!-- ================= TOPIC 2 ================= -->
+    <article class="topic" id="t2" style="--hue:#7c3aed">
+      <div class="t-head">
+        <span class="t-badge">专题 02</span>
+        <h2>机器级表示：汇编、栈帧、结构体对齐与溢出</h2>
+      </div>
+      <div class="t-meta">
+        <span>对应讲义：Note 04–08（第 4–8 讲）</span>
+        <label class="done-chk"><input type="checkbox" data-topic="t2"> 标记已掌握</label>
+      </div>
+      <div class="k-grid">
+        <div class="k-card">
+          <h3>⚙️ 汇编与过程调用铁律</h3>
+          <ul>
+            <li><b>AT&amp;T 语法</b>：源在前、目的在后；<code>D(Rb, Ri, S)</code> = <code>Rb + Ri*S + D</code>（<code>S ∈ {1,2,4,8}</code>）。</li>
+            <li><b><code>leaq</code> 两大考点</b>：只做地址算术，<b>不访存</b>、<b>不改条件码</b>（CF/ZF/SF/OF）。</li>
+            <li><b>6 整型传参寄存器</b>：<code>%rdi, %rsi, %rdx, %rcx, %r8, %r9</code>；第 7/8 个参数通过栈传，被调函数入口 <code>0(%rsp)</code> 是返回地址，故第 7 个参数在 <code>8(%rsp)</code>、第 8 个在 <code>16(%rsp)</code>。</li>
+            <li><b><code>leave</code> 等价指令</b>：<code>movq %rbp, %rsp; popq %rbp</code>。</li>
+          </ul>
+        </div>
+        <div class="k-card">
+          <h3>🧱 结构体对齐 &amp; 缓冲区防御</h3>
+          <ul>
+            <li><b>对齐双规则</b>：任意基本类型（大小 <code>k</code>）起始偏移必须是 <code>k</code> 的倍数；整个结构体总大小必须是<b>最大成员对齐值 <code>K</code></b> 的倍数（尾部补 Padding）。</li>
+            <li><b>省空间绝招</b>：将成员按对齐大小<b>从大到小排列</b>（8 → 4 → 2 → 1）即可最小化内部碎片。</li>
+            <li><b>三大防御分工</b>：<b>ASLR</b> 随机化地址；<b>Canary</b>（<code>%fs:0x28</code>）防覆写返回地址；<b>NX</b> 禁栈执行代码。</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- VIZ 2 -->
+      <div class="viz">
+        <div class="viz-head">
+          <div class="viz-title"><span class="pill">交互可视化 2</span>x86-64 结构体对齐 &amp; Padding 内存画板</div>
+        </div>
+        <p class="viz-sub">点击添加字段或载入 2022 期中/2024 期中真题结构体，逐字节查看数据与灰色 Padding 分布，一键「✨ 重排优化」对比节省的字节数！</p>
+        <div class="ctrl-row">
+          <button class="vbtn" data-add="char:1">+ char (1B)</button>
+          <button class="vbtn" data-add="short:2">+ short (2B)</button>
+          <button class="vbtn" data-add="int:4">+ int (4B)</button>
+          <button class="vbtn" data-add="long:8">+ long / ptr (8B)</button>
+          <button class="vbtn primary" id="btnOptStruct">✨ 降序重排优化</button>
+          <button class="vbtn" id="btnPresetStruct">载入真题示例</button>
+          <button class="vbtn danger" id="btnClearStruct">清空</button>
+        </div>
+        <div id="structFields" class="ctrl-row" style="margin-bottom:8px"></div>
+        <div id="structStats" class="s-stats"></div>
+        <div id="structGrid" class="s-grid"></div>
+      </div>
+
+      <div class="exam-box">
+        <div class="exam-box-head"><b>📌 北大真题示例 · 2025 期末 A6 &amp; A7</b><a href="../final/" style="font-size:12.5px;font-weight:700">去刷相关汇编题 →</a></div>
+        <div class="exam-q"><b>[2025 期末 A6]</b> <code>baz: pushq %rbp; movq %rsp, %rbp; subq $48, %rsp; ... callq qux; ... leave; retq</code>。入口时 <code>%rsp ≡ 8 (mod 16)</code>，调用 <code>qux</code> 前 <code>%rsp</code> 对齐吗？<code>0(%rbp)</code> 与 <code>8(%rbp)</code> 存什么？</div>
+        <details>
+          <summary>展开分步解析</summary>
+          <p>① 入口 <code>%rsp ≡ 8 (mod 16)</code>；<code>pushq %rbp</code> 减 8 后 <code>%rsp ≡ 0 (mod 16)</code>；再 <code>subq $48, %rsp</code>（48 是 16 的倍数），故 <code>callq qux</code> 前满足 <b>16 字节对齐</b>！② <code>0(%rbp)</code> 存调用者旧 <code>%rbp</code>，上方 <code>8(%rbp)</code> 存返回地址。</p>
+        </details>
+      </div>
+    </article>
+
+    <!-- ================= TOPIC 3 ================= -->
+    <article class="topic" id="t3" style="--hue:#4f46e5">
+      <div class="t-head">
+        <span class="t-badge">专题 03</span>
+        <h2>处理器体系结构与 PIPE 五级流水线</h2>
+      </div>
+      <div class="t-meta">
+        <span>对应讲义：Note 09 指令集与逻辑 · Note 10 SEQ · Note 11 PIPE 流水线（第 10–12 讲）</span>
+        <label class="done-chk"><input type="checkbox" data-topic="t3"> 标记已掌握</label>
+      </div>
+      <div class="k-grid">
+        <div class="k-card">
+          <h3>🔄 SEQ 六阶段与 PIPE 前递优先级</h3>
+          <ul>
+            <li><b>六阶段</b>：Fetch → Decode → Execute → Memory → Write Back → PC Update。</li>
+            <li><b>数据前递（Forwarding）优先级（新到旧）</b>：<code>e_valE</code>（E 阶段 ALU 结果）&gt; <code>m_valM</code>（M 阶段读出内存）&gt; <code>M_valE</code> &gt; <code>W_valM</code> &gt; <code>W_valE</code> &gt; 寄存器文件。</li>
+            <li><b>精确异常</b>：异常随指令在流水线中传递，直到到达 <b>W 阶段</b>才真正处理，并禁止后续指令修改条件码或写内存。</li>
+          </ul>
+        </div>
+        <div class="k-card">
+          <h3>🚦 三大流水线冒险速记表</h3>
+          <ul>
+            <li><b>Load-Use 冒险</b>：<code>E_icode ∈ {IMRMOVQ, IPOPQ}</code> 且 <code>E_dstM ∈ {d_srcA, d_srcB}</code> → <b>F/D stall，E bubble（停 1 拍）</b>。</li>
+            <li><b>分支预测错误</b>：<code>pipe_std</code> 静态预测<b>总是跳转</b>；E 阶段发现 <code>!e_Cnd</code> → <b>D/E bubble（冲刷 2 拍）</b>。</li>
+            <li><b><code>ret</code> 控制冒险</b>：<code>IRET ∈ {D, E, M}</code> → <b>F stall，D bubble（连续停 3 拍）</b>，直到 W 阶段拿到 <code>W_valM</code>。</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- VIZ 3 -->
+      <div class="viz">
+        <div class="viz-head">
+          <div class="viz-title"><span class="pill">交互可视化 3</span>PIPE 五级流水线（F-D-E-M-W）时空图步进器</div>
+        </div>
+        <p class="viz-sub">切换 4 种核心冒险场景，点击「单周期步进」或「全部展开」，观察 <code>STALL</code>、<code>BUBBLE</code> 与数据前递如何协作！</p>
+        <div class="ctrl-row">
+          <button class="vbtn on" data-pipe="fwd">① 数据前递（0 停顿）</button>
+          <button class="vbtn" data-pipe="lu">② Load-Use（停 1 拍）</button>
+          <button class="vbtn" data-pipe="mis">③ 分支预测错（冲 2 拍）</button>
+          <button class="vbtn" data-pipe="ret">④ ret 冒险（停 3 拍）</button>
+          <span style="flex:1"></span>
+          <button class="vbtn" id="pipePrev">← 上一拍</button>
+          <button class="vbtn primary" id="pipeNext">下一拍 →</button>
+          <button class="vbtn" id="pipeAll">显示全图</button>
+        </div>
+        <div style="overflow-x:auto"><table class="pipe-table" id="pipeTable"></table></div>
+        <div id="pipeExplain" style="margin-top:10px;padding:10px 14px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-size:13.2px;color:var(--ink2)"></div>
+      </div>
+
+      <div class="exam-box">
+        <div class="exam-box-head"><b>📌 北大真题示例 · 2025 期末 A9</b><a href="../stage2/memorize.html" style="font-size:12.5px;font-weight:700">去 FEDMW 默写台 →</a></div>
+        <div class="exam-q"><b>[2025 期末 A9]</b> 关于 <code>ret</code> 指令在 PIPE 流水线中引发的控制冒险，为何要设 <code>F_stall=1</code> 且 <code>D_bubble=1</code>？</div>
+        <details>
+          <summary>展开分步解析</summary>
+          <p><code>ret</code> 的目标返回地址存在栈里，必须等到 <b>M 阶段</b>读内存后才能得到 <code>valM</code>。在此之前的 3 个周期里，取指阶段不知道下一条指令地址，因此令 <code>F_stall=1</code> 冻结 PC，并在 D 阶段持续注入 <code>bubble</code> 防止错误指令进入 E/M/W 修改机器状态；等 <code>ret</code> 抵达 W 阶段，用 <code>W_valM</code> 更新 PC 继续取指。</p>
+        </details>
+      </div>
+    </article>
+
+    <!-- ================= TOPIC 4 ================= -->
+    <article class="topic" id="t4" style="--hue:#059669">
+      <div class="t-head">
+        <span class="t-badge">专题 04</span>
+        <h2>存储器层次结构、高速缓存与程序优化</h2>
+      </div>
+      <div class="t-meta">
+        <span>对应讲义：Note 12 存储层次 · Note 13 高速缓存 · Note 14 程序优化（第 13–15 讲）</span>
+        <label class="done-chk"><input type="checkbox" data-topic="t4"> 标记已掌握</label>
+      </div>
+      <div class="k-grid">
+        <div class="k-card">
+          <h3>💾 Cache 组织、写策略与 3C</h3>
+          <ul>
+            <li><b>地址切分</b>：<code>b = log2(B)</code> 块内偏移，<code>s = log2(S)</code> 组索引，剩余高位为 <code>Tag</code>。</li>
+            <li><b>写策略黄金搭配</b>：<b>写回（Write-back，需脏位）+ 写分配（Write-allocate）</b>；<b>直写（Write-through）+ 非写分配（No-write-allocate）</b>。</li>
+            <li><b>多级 Cache 公式</b>：<code>Global Miss Rate = MR1 × Local_MR2</code>；<code>AMAT = T1 + MR1 × (T2 + Local_MR2 × Tmem)</code>。</li>
+          </ul>
+        </div>
+        <div class="k-card">
+          <h3>🚀 编译优化障碍与 CPE 极限</h3>
+          <ul>
+            <li><b>两大优化障碍（必考！）</b>：① <b>存储器别名（Memory Aliasing）</b>——两个指针可能指向同一地址，编译器不敢把内存读写提到循环外；② <b>函数副作用</b>——函数可能改全局变量，不敢只调一次（如循环条件里的 <code>strlen(s)</code>）。</li>
+            <li><b>吞吐量界限 vs 延迟界限</b>：单累积器受限于数据相关链的<b>延迟界限</b>；通过 <b>k×k 循环展开 + 多路独立累积变量</b>打破数据相关，逼近功能单元的<b>吞吐量界限</b>！</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- VIZ 4 -->
+      <div class="viz">
+        <div class="viz-head">
+          <div class="viz-title"><span class="pill">交互可视化 4</span>两级 Cache AMAT &amp; 开销构成分析器</div>
+          <button class="vbtn primary" id="amatPreset2025">载入 2025 期末 A12 原题参数</button>
+        </div>
+        <p class="viz-sub">拖动滑块观察 L1/L2 命中率与主存惩罚如何共同决定 AMAT（平均访存时间），直观理解为什么降低 L1 Miss Rate 收益极高。</p>
+        <div class="ctrl-row">
+          <label class="mono" style="font-size:12.5px">L1 Hit: <b id="vL1h">1</b> cyc <input type="range" id="rL1h" min="1" max="5" value="1"></label>
+          <label class="mono" style="font-size:12.5px">L1 MR: <b id="vL1m">5</b>% <input type="range" id="rL1m" min="1" max="30" value="5"></label>
+          <label class="mono" style="font-size:12.5px">L2 Hit: <b id="vL2h">10</b> cyc <input type="range" id="rL2h" min="4" max="30" value="10"></label>
+          <label class="mono" style="font-size:12.5px">L2 Local MR: <b id="vL2m">20</b>% <input type="range" id="rL2m" min="5" max="60" value="20"></label>
+          <label class="mono" style="font-size:12.5px">主存 Penalty: <b id="vMem">100</b> cyc <input type="range" id="rMem" min="40" max="300" step="10" value="100"></label>
+        </div>
+        <div id="amatStats" class="s-stats"></div>
+        <div class="amat-bar" id="amatBar"></div>
+      </div>
+
+      <div class="exam-box">
+        <div class="exam-box-head"><b>📌 北大真题示例 · 2025 期末 A12</b><a href="../lab/#cache-widget" style="font-size:12.5px;font-weight:700">去 LAB 玩 Cache 模拟器 →</a></div>
+        <div class="exam-q"><b>[2025 期末 A12]</b> L1 hit = 1 cycle，L1 miss rate = 5%；L2 hit = 10 cycles，L2 local miss rate = 20%；主存 miss penalty = 100 cycles。求 Global miss rate、L1 平均 miss penalty 与 AMAT。</div>
+        <details>
+          <summary>展开分步解析</summary>
+          <p>① <b>Global miss rate</b> = <code>5% × 20% = 1%</code>；② <b>L1 平均 miss penalty</b> = <code>10 + 0.20 × 100 = 30 cycles</code>；③ <b>AMAT</b> = <code>1 + 0.05 × 30 = 2.5 cycles</code>（= 1 + 0.5 + 1.0，可见主存惩罚虽然只占 1% 访问，却贡献了 40% 的平均时间！）。</p>
+        </details>
+      </div>
+    </article>
+
+    <!-- ================= TOPIC 5 ================= -->
+    <article class="topic" id="t5" style="--hue:#d97706">
+      <div class="t-head">
+        <span class="t-badge">专题 05</span>
+        <h2>链接（ELF · 符号解析 · 重定位）与异常控制流</h2>
+      </div>
+      <div class="t-meta">
+        <span>对应讲义：Note 15 链接 · Note 16 异常与进程 · Note 17 信号与非局部跳转（第 16–18 讲）</span>
+        <label class="done-chk"><input type="checkbox" data-topic="t5"> 标记已掌握</label>
+      </div>
+      <div class="k-grid">
+        <div class="k-card">
+          <h3>🔗 链接器符号解析三大规则</h3>
+          <ul>
+            <li><b>强符号</b>：函数、已初始化的全局变量；<b>弱符号</b>：未初始化的全局变量（注：<code>static</code> 是局部符号，不参与跨模块解析！）。</li>
+            <li><b>规则 1</b>：不允许多个同名强符号 → 链接报错；<b>规则 2</b>：一强多弱 → 选强符号；<b>规则 3</b>：多弱 → 任选其一（极其危险，类型不同会悄悄写坏邻近变量！）。</li>
+            <li><b>静态库（.a）扫描顺序</b>：链接器<b>从左到右只扫一遍</b>，维护 <code>E</code>（合并文件）、<code>U</code>（未解析引用）、<code>D</code>（已定义）。被依赖的库必须放在<b>右边</b>！</li>
+            <li><b>PC 相对重定位</b>：<code>*refptr = ADDR(symbol) + r.addend - (ADDR(sec) + r.offset)</code>（x86-64 中 <code>r.addend</code> 常为 <code>-4</code>）。</li>
+          </ul>
+        </div>
+        <div class="k-card">
+          <h3>⚡ 四类异常 &amp; 信号核心法则</h3>
+          <table class="ntable">
+            <thead><tr><th>类别</th><th>同步/异步</th><th>返回行为</th><th>典型例子</th></tr></thead>
+            <tbody>
+              <tr><td><b>中断 Interrupt</b></td><td>异步</td><td>下一条指令</td><td>时钟、I/O 完成</td></tr>
+              <tr><td><b>陷阱 Trap</b></td><td>同步</td><td>下一条指令</td><td>系统调用 <code>syscall</code>、<code>INT3</code></td></tr>
+              <tr><td><b>故障 Fault</b></td><td>同步</td><td><b>重执行当前指令</b>（或终止）</td><td><b>缺页异常</b>、保护故障</td></tr>
+              <tr><td><b>终止 Abort</b></td><td>同步</td><td>永不返回</td><td>硬件校验错误</td></tr>
+            </tbody>
+          </table>
+          <p style="margin-top:8px"><b>信号不排队</b>：阻塞期间多次收到同种标准信号，<code>pending</code> 位向量只记 <b>1 次</b>，解阻塞后 handler 只跑 1 次！</p>
+        </div>
+      </div>
+
+      <!-- VIZ 5 -->
+      <div class="viz">
+        <div class="viz-head">
+          <div class="viz-title"><span class="pill">交互可视化 5</span>链接器强弱符号 &amp; 静态库顺序模拟器</div>
+        </div>
+        <p class="viz-sub">点击不同链接组合，实时推演链接器的符号归属（<code>.data/.bss/.text/LOCAL</code>）、<code>E/U/D</code> 集合变化与是否报错。</p>
+        <div class="ctrl-row" id="linkBtns">
+          <button class="vbtn on" data-lk="s_s">强 + 强 (int x=1; int x=2;)</button>
+          <button class="vbtn" data-lk="s_w">强 + 弱 (int x=1; double x;)</button>
+          <button class="vbtn" data-lk="static">static 局部 (不冲突)</button>
+          <button class="vbtn" data-lk="lib_bad">gcc libm.a main.o (顺序错!)</button>
+          <button class="vbtn" data-lk="lib_ok">gcc main.o libm.a (顺序对)</button>
+        </div>
+        <div id="linkOut" style="background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:13.5px;color:var(--ink2)"></div>
+      </div>
+
+      <div class="exam-box">
+        <div class="exam-box-head"><b>📌 北大真题示例 · 2025 期末 A19</b><a href="../final/" style="font-size:12.5px;font-weight:700">去练链接与 ECF 大题 →</a></div>
+        <div class="exam-q"><b>[2025 期末 A19]</b> 主程序先屏蔽 <code>SIGINT</code>，连续调用两次 <code>raise(SIGINT)</code>，再解除屏蔽。handler 每次执行 <code>count++</code>，最终 <code>count</code> 是多少？</div>
+        <details>
+          <summary>展开分步解析</summary>
+          <p>答案：<b>一定为 1</b>。Linux 对每种标准信号只维护 1 个 <code>pending</code> 比特位，不会计数排队。阻塞期间两次 <code>raise(SIGINT)</code> 合并为 1 个未决信号，解除阻塞后 handler 仅执行一次。</p>
+        </details>
+      </div>
+    </article>
+
+    <!-- ================= TOPIC 6 (FINAL NEW) ================= -->
+    <article class="topic" id="t6" style="--hue:#0891b2">
+      <div class="t-head">
+        <span class="t-badge">专题 06</span>
+        <h2>系统级 I/O：内核三张表、共享文件偏移与重定向</h2>
+        <span class="t-hot">🔥 期末新范围 · 第 19 讲</span>
+      </div>
+      <div class="t-meta">
+        <span>对应讲义：Note 18 系统级输入输出（第 19 讲）</span>
+        <label class="done-chk"><input type="checkbox" data-topic="t6"> 标记已掌握</label>
+      </div>
+      <div class="k-grid">
+        <div class="k-card">
+          <h3>📂 内核三张表决定一切 I/O 考题</h3>
+          <ul>
+            <li><b>1. 描述符表（每进程私有）</b>：下标 <code>0=STDIN, 1=STDOUT, 2=STDERR</code>；<code>open</code> 总是返回<b>最小可用非负整数</b>。</li>
+            <li><b>2. 打开文件表（系统共享）</b>：保存关键的 <b><code>file position</code>（当前偏移）</b>、打开模式和引用计数 <b><code>refcnt</code></b>。</li>
+            <li><b>3. v-node 表（系统共享）</b>：保存文件元数据（类型、大小、权限等）。</li>
+            <li><b>核心推论</b>：同一文件 <code>open</code> 两次 → 两个独立表项（offset 独立）；<b><code>fork()</code> 后父子共享同一个打开文件表项</b>（<code>refcnt++</code>，offset 共享！）；<code>dup2(oldfd, newfd)</code> 让 <code>newfd</code> 指向 <code>oldfd</code> 的表项。</li>
+          </ul>
+        </div>
+        <div class="k-card">
+          <h3>🛡️ 短计数与 RIO / 标准 I/O 对比</h3>
+          <ul>
+            <li><b>短计数（Short Count）</b>：<code>read/write</code> 实际传输字节数小于请求值（遇到 EOF、从终端读、读网络 socket 缓冲不足、被信号中断）。</li>
+            <li><b>RIO 健壮 I/O 包</b>：无缓冲 <code>rio_readn/rio_writen</code> 自动重启处理短计数；带缓冲 <code>rio_readlineb</code> 内部维护用户态缓冲区，专治网络按行读取且不丢数据。</li>
+            <li><b>标准 I/O 混用陷阱</b>：<code>printf/fopen</code> 带用户态缓冲（行缓冲/全缓冲），与裸系统调用 <code>write</code> 混用或 <code>fork</code> 前未 <code>fflush</code> 会导致输出乱序或重复打印！</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- VIZ 6 -->
+      <div class="viz">
+        <div class="viz-head">
+          <div class="viz-title"><span class="pill">交互可视化 6</span>内核三张表（FD → Open File → v-node）交互模拟器</div>
+        </div>
+        <p class="viz-sub">假设文件 <code>foobar.txt</code> 内容为 <code>"abcdef"</code>。切换三种经典考试场景，点击「读 1 字节」或「close」，直观看到 <code>offset</code> 与 <code>refcnt</code> 如何联动！</p>
+        <div class="ctrl-row">
+          <button class="vbtn on" data-io="two_open">场景 A：两次 open 同一文件</button>
+          <button class="vbtn" data-io="fork_share">场景 B：open 后 fork（2025期末Q17）</button>
+          <button class="vbtn" data-io="dup2">场景 C：dup2(fd, 1) 输出重定向</button>
+        </div>
+        <div class="ctrl-row" id="ioActions"></div>
+        <div class="io-tables" id="ioTables"></div>
+        <div id="ioLog" style="font-family:var(--mono);font-size:12.5px;background:var(--code-bg);border:1px solid var(--line);border-radius:10px;padding:10px 13px;color:var(--ink2)"></div>
+      </div>
+
+      <div class="exam-box">
+        <div class="exam-box-head"><b>📌 北大真题示例 · 2025 期末 Q17（第 19 讲高频）</b><a href="../final/" style="font-size:12.5px;font-weight:700">去期末刷第 19 讲 →</a></div>
+        <div class="exam-q"><b>[2025 期末 Q17]</b> 父进程 <code>fd = open("foo.txt", O_RDONLY)</code> 打开内容为 <code>"abcdef"</code> 的文件后 <code>fork()</code>，父子进程各自 <code>read(fd, &amp;c, 1)</code> 并打印 <code>c</code>。可能输出 <code>"aa"</code> 吗？</div>
+        <details>
+          <summary>展开分步解析</summary>
+          <p><b>不可能输出 <code>"aa"</code>！</b>因为 <code>fork()</code> 在 <code>open()</code> 之后调用，父子进程的 FD 表项指向<b>同一个打开文件表项</b>，共享同一个 <code>file offset</code>。先执行的进程读走 <code>'a'</code> 并把 <code>offset</code> 推到 1，后执行的进程必然读到 <code>'b'</code>（输出只能是 <code>"ab"</code> 或因并发打印交错仍是 a 与 b 各一个）。如果在 <code>fork()</code> <b>之后</b>各自 <code>open()</code>，才会各自读到 <code>'a'</code>。</p>
+        </details>
+      </div>
+    </article>
+
+    <!-- ================= TOPIC 7 (FINAL NEW) ================= -->
+    <article class="topic" id="t7" style="--hue:#6d28d9">
+      <div class="t-head">
+        <span class="t-badge">专题 07</span>
+        <h2>虚拟内存、TLB、多级页表与写时复制（COW）</h2>
+        <span class="t-hot">🔥 期末新范围 · 第 20–21 讲</span>
+      </div>
+      <div class="t-meta">
+        <span>对应讲义：Note 19 虚拟内存基础篇 · Note 20 虚拟内存系统篇（第 20–21 讲）</span>
+        <label class="done-chk"><input type="checkbox" data-topic="t7"> 标记已掌握</label>
+      </div>
+      <div class="k-grid">
+        <div class="k-card">
+          <h3>🗺️ 地址翻译与多级页表访存计数</h3>
+          <ul>
+            <li><b>基本划分</b>：<code>VA = VPN + VPO</code>，<code>PA = PPN + PPO</code>；页大小 <code>P = 2^p</code> 决定 <code>VPO = PPO = p</code> 位（翻译前后<b>低 p 位原样不动</b>！）。</li>
+            <li><b>TLB（快表）</b>：缓存最近用到的 <b>PTE（页表项）</b>，按 <code>VPN = TLBT | TLBI</code> 查。上下文切换是否必须刷空取决于硬件有无 <b>ASID / PCID</b>！</li>
+            <li><b>k 级页表访存次数</b>：TLB 命中 = <b>0 次查页表 + 1 次取数据</b>；TLB 未命中且不缺页 = <b>k 次查页表 + 1 次取数据</b>（x86-64 Core i7 为 4 级页表 <code>9+9+9+9+12 = 48 位 VA</code>）。</li>
+            <li><b>缺页异常（Page Fault）</b>：PTE 有效位 <code>valid = 0</code> 触发 <b>Fault</b> → 内核从磁盘调入物理页、更新 PTE → <b>重新执行触发缺页的指令</b>！</li>
+          </ul>
+        </div>
+        <div class="k-card">
+          <h3>🐑 写时复制（COW）与 <code>mmap</code></h3>
+          <ul>
+            <li><b><code>fork()</code> 的 COW 优化</b>：创建子进程时<b>不立刻拷贝物理内存</b>，而是让父子页表指向相同物理页，并把可写页权限标为<b>只读</b>。</li>
+            <li>当任一方尝试<b>写入</b>该页 → 触发保护故障（Protection Fault）→ 内核识别为 COW 页 → 分配新物理页、复制内容、改回可写并更新写方页表 → 重启写指令！</li>
+            <li><b><code>mmap</code> 映射</b>：<code>MAP_PRIVATE</code> 写时复制（修改不写回文件、其他进程不可见）；<code>MAP_SHARED</code> 修改对共享该映射的父子进程互相可见并可写回文件。</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- VIZ 7 -->
+      <div class="viz">
+        <div class="viz-head">
+          <div class="viz-title"><span class="pill">交互可视化 7</span>虚拟地址翻译流水线模拟器（CS:APP 14-bit VA → 12-bit PA）</div>
+        </div>
+        <p class="viz-sub">系统参数：14 位虚拟地址、12 位物理地址、页大小 <code>P = 64B</code>（<code>VPO = 6 bit</code>，<code>VPN = 8 bit</code>）、4 组 4 路 TLB（<code>TLBI = 2 bit</code>，<code>TLBT = 6 bit</code>）。点击预设或输入 14 位地址，一步步看懂地址翻译！</p>
+        <div class="ctrl-row">
+          <input type="text" id="vmAddr" value="0x03d4" style="width:110px">
+          <button class="vbtn primary" id="vmRun">翻译地址</button>
+          <button class="vbtn ok" data-va="0x03d4">✅ TLB 命中 (0x03d4)</button>
+          <button class="vbtn" data-va="0x0020">⚡ TLB 未中→页表命中 (0x0020)</button>
+          <button class="vbtn danger" data-va="0x0071">💥 缺页异常 Fault (0x0071)</button>
+        </div>
+        <div id="vmBits" class="s-stats" style="margin-bottom:10px"></div>
+        <div class="vm-steps" id="vmSteps"></div>
+      </div>
+
+      <div class="exam-box">
+        <div class="exam-box-head"><b>📌 北大真题示例 · 2025 期末 A21 &amp; A22</b><a href="../final/" style="font-size:12.5px;font-weight:700">去期末刷第 20–21 讲 →</a></div>
+        <div class="exam-q"><b>[2025 期末 A21]</b> <code>*p = 10; if (fork() == 0) { *p = 20; _exit(0); } wait(NULL); printf("%d", *p);</code> 问打印几？谁触发了 COW 缺页？</div>
+        <details>
+          <summary>展开分步解析</summary>
+          <p>打印 <b><code>10</code></b>！<code>fork()</code> 后父子通过 COW 共享 <code>p</code> 所在只读物理页；子进程写 <code>*p = 20</code> 时触发一次 COW 缺页异常并复制出私有页修改，父进程全程只读、不会因 COW 缺页，读到的仍是 <code>10</code>。</p>
+        </details>
+      </div>
+    </article>
+
+    <!-- ================= TOPIC 8 (FINAL NEW) ================= -->
+    <article class="topic" id="t8" style="--hue:#be123c">
+      <div class="t-head">
+        <span class="t-badge">专题 08</span>
+        <h2>动态内存分配、网络编程与并发同步</h2>
+        <span class="t-hot">🔥 期末新范围 · 第 22–25 讲</span>
+      </div>
+      <div class="t-meta">
+        <span>对应讲义：Note 21 动态内存分配 · Note 22–23 网络与编程 · Note 24 并发编程（第 22–25 讲）</span>
+        <label class="done-chk"><input type="checkbox" data-topic="t8"> 标记已掌握</label>
+      </div>
+      <div class="k-grid">
+        <div class="k-card">
+          <h3>🧩 DMM 碎片 &amp; 网络并发防泄漏</h3>
+          <ul>
+            <li><b>碎片别说反</b>：<b>内部碎片</b> = 已分配块比请求大（对齐/头部/不分割）；<b>外部碎片</b> = 空闲总量够但分散放不下大请求。</li>
+            <li><b><code>listenfd</code> vs <code>connfd</code></b>：<code>listenfd</code> 全程唯一，仅用于 <code>accept</code>；<code>connfd</code> 每客户端一个。<code>fork</code> 并发服务器中：<b>父关 <code>connfd</code>，子关 <code>listenfd</code></b>（只关自己副本，引用计数归 0 才真断连接）。</li>
+            <li><b>三种并发模型</b>：① <b>多进程</b>（地址隔离安全、开销大、需回收防僵尸）；② <b>I/O 多路复用</b>（<code>select/epoll</code> 单线程省切换、编码复杂、不能用多核）；③ <b>多线程</b>（共享堆/全局/FD 表、独立栈与寄存器、切换轻、需同步防竞态）。</li>
+          </ul>
+        </div>
+        <div class="k-card">
+          <h3>🔒 并发同步、信号量与死锁铁律</h3>
+          <ul>
+            <li><b>共享变量判据</b>：某线程写它，能否改变另一线程读到的值？<b>全局变量、<code>static</code> 局部变量、共享指针指向的堆</b> = 共享；普通自动局部变量在各线程独立栈上 = 私有。</li>
+            <li><b>生产者-消费者顺序铁律</b>：<code>mutex=1, empty=n, full=0</code>。<b>必须先 P(计数信号量) 再 P(mutex)</b>！反了会「抱着 mutex 睡在 empty/full 上」直接死锁！</li>
+            <li><b>读者-写者 Lightswitch</b>：第 1 个读者 <code>P(wmutex)</code>，最后 1 个读者 <code>V(wmutex)</code>；允许读者并发、写者独占。</li>
+            <li><b>打破死锁最实用方法</b>：给所有互斥锁定义<b>严格全序</b>，每个线程都按相同顺序加锁（打破循环等待）。</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- VIZ 8 -->
+      <div class="viz">
+        <div class="viz-head">
+          <div class="viz-title"><span class="pill">交互可视化 8</span>生产者-消费者信号量步进器（亲手触发一次死锁！）</div>
+        </div>
+        <p class="viz-sub">有界缓冲区容量 <code>N = 3</code>。先试「✅ 正确加锁顺序」，再切到「❌ 反转 P 顺序（先 P(mutex) 再 P(empty)）」：当缓冲区满时点「生产者」，看它如何抱着 <code>mutex=0</code> 阻塞导致消费者也卡死！</p>
+        <div class="ctrl-row">
+          <button class="vbtn on" data-pc="good">✅ 正确：P(empty) → P(mutex)</button>
+          <button class="vbtn danger" data-pc="bad">❌ 错误：P(mutex) → P(empty)</button>
+          <span style="flex:1"></span>
+          <button class="vbtn ok" id="pcProd">➕ 生产者入队 1 项</button>
+          <button class="vbtn" id="pcCons">➖ 消费者出队 1 项</button>
+          <button class="vbtn" id="pcReset">重置</button>
+        </div>
+        <div class="sem-row" id="pcSems"></div>
+        <div class="buf-slots" id="pcBuf"></div>
+        <div id="pcLog" style="font-family:var(--mono);font-size:12.5px;background:var(--code-bg);border:1px solid var(--line);border-radius:10px;padding:10px 13px;color:var(--ink2)"></div>
+
+        <div style="margin-top:16px;padding-top:14px;border-top:1px dashed var(--line)">
+          <b style="font-size:13.5px">🎯 随堂小测（2025 期末第四大题原题）：点击你认为是「多线程共享变量」的项，再点核对</b>
+          <div class="var-chips" id="shareChips"></div>
+          <div class="ctrl-row" style="margin-bottom:0">
+            <button class="vbtn primary" id="btnCheckShare">核对答案</button>
+            <span id="shareRes" style="font-size:13px;font-weight:600;color:var(--muted)"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="exam-box">
+        <div class="exam-box-head"><b>📌 北大真题示例 · 2025 期末第四大题</b><a href="../final/" style="font-size:12.5px;font-weight:700">去期末刷第 25 讲全题 →</a></div>
+        <div class="exam-q"><b>[2025 期末 四]</b> 为什么生产者代码把 <code>P(&amp;empty)</code> 与 <code>P(&amp;mutex)</code> 写反会导致死锁？而把 <code>V(&amp;mutex)</code> 与 <code>V(&amp;full)</code> 互换会不会死锁？</div>
+        <details>
+          <summary>展开分步解析</summary>
+          <p>① <b>P 顺序不可换</b>：若缓冲区已满（<code>empty=0</code>），生产者先 <code>P(mutex)</code> 拿走锁再 <code>P(empty)</code> 睡眠，此时消费者想取数据腾空位，却在 <code>P(mutex)</code> 处被阻塞——双方互相等待，发生<b>死锁</b>！② <b>V 顺序可换（不会死锁）</b>：<code>V</code> 操作是非阻塞的，互换 <code>V(mutex)</code> 与 <code>V(full)</code> 不会死锁，只是先 <code>V(full)</code> 可能唤醒消费者后立刻又在 <code>P(mutex)</code> 上撞锁多一次上下文切换，性能略差。</p>
+        </details>
+      </div>
+    </article>
+  </main>
+</div>
+
+<footer>
+  <div>ICS 全学期知识点可视化复习站 · 参考 <code>sources/note/02–24</code> · 更新于 <time data-updated>2026-12-16 20:53</time>（UTC+8） · Powered by Sept, 2026.</div>
+  <div><a href="../">← 首页</a> · <a href="../final/">期末刷题台 (224 题)</a> · <a href="../lab/">LAB 复习中枢</a> · <a href="../stage2/memorize.html">默写台</a></div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+
+  /* ================= THEME & PROGRESS ================= */
+  function syncTheme(){
+    const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    $('#themeBtn').textContent = dark ? '🌙' : '☀️';
+  }
+  $('#themeBtn').addEventListener('click', () => {
+    const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    try { localStorage.setItem('icsnotes.theme', next); } catch(e){}
+    syncTheme();
+  });
+  syncTheme();
+
+  // Topic mastered checkboxes
+  let doneMap = {};
+  try { doneMap = JSON.parse(localStorage.getItem('icsnotes.done') || '{}'); } catch(e){}
+  function refreshDone(){
+    const boxes = $$('input[data-topic]');
+    let cnt = 0;
+    boxes.forEach(cb => {
+      const ok = !!doneMap[cb.dataset.topic];
+      cb.checked = ok;
+      cb.closest('.done-chk').classList.toggle('checked', ok);
+      if (ok) cnt++;
+    });
+    const pct = Math.round(cnt / boxes.length * 100);
+    $('#doneCount').textContent = cnt + ' / ' + boxes.length;
+    $('#donePct').textContent = pct + '%';
+    $('#doneBar').style.width = pct + '%';
+  }
+  $$('input[data-topic]').forEach(cb => {
+    cb.addEventListener('change', () => {
+      doneMap[cb.dataset.topic] = cb.checked;
+      try { localStorage.setItem('icsnotes.done', JSON.stringify(doneMap)); } catch(e){}
+      refreshDone();
+    });
+  });
+  refreshDone();
+
+  // Scroll progress + TOC spy
+  const tocLinks = $$('#tocNav a');
+  const topicEls = tocLinks.map(a => $(a.getAttribute('href')));
+  function onScroll(){
+    const st = window.scrollY, h = document.documentElement.scrollHeight - window.innerHeight;
+    $('#progress').style.width = (h > 0 ? st / h * 100 : 0) + '%';
+    let cur = 0;
+    topicEls.forEach((el, i) => { if (el && el.getBoundingClientRect().top <= 140) cur = i; });
+    tocLinks.forEach((a, i) => a.classList.toggle('active', i === cur));
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  /* ================= VIZ 1: MINI IEEE-754 & INT/ENDIAN ================= */
+  function gcd(a, b){ return b ? gcd(b, a % b) : a; }
+  function renderMiniFloat(sBits, kBits, nBits){
+    const total = 1 << (sBits + kBits + nBits);
+    const bias = (1 << (kBits - 1)) - 1;
+    const expMax = (1 << kBits) - 1;
+    const denomBase = 1 << nBits;
+    const rows = [];
+    const finiteVals = [];
+    for (let u = 0; u < total; u++){
+      const s = (u >> (kBits + nBits)) & 1;
+      const exp = (u >> nBits) & expMax;
+      const frac = u & (denomBase - 1);
+      const bin = s + ' ' + exp.toString(2).padStart(kBits, '0') + ' ' + frac.toString(2).padStart(nBits, '0');
+      let kind, E, M, fracStr, val;
+      if (exp === expMax){
+        kind = frac ? 'NaN' : (s ? '-∞' : '+∞');
+        E = '全 1'; M = '—'; fracStr = kind; val = null;
+      } else if (exp === 0){
+        kind = frac ? '非规格化' : (s ? '-0' : '+0');
+        E = 1 - bias;
+        M = frac + '/' + denomBase;
+        val = (s ? -1 : 1) * (frac / denomBase) * Math.pow(2, E);
+        if (frac === 0) fracStr = s ? '-0' : '0';
+        else {
+          let num = frac, den = denomBase * Math.pow(2, -E);
+          const g = gcd(num, den);
+          fracStr = (s ? '-' : '') + (num / g) + '/' + (den / g);
+        }
+      } else {
+        kind = '规格化';
+        E = exp - bias;
+        const numer = denomBase + frac;
+        M = numer + '/' + denomBase;
+        val = (s ? -1 : 1) * (numer / denomBase) * Math.pow(2, E);
+        let num = numer, den = denomBase;
+        if (E >= 0) num *= Math.pow(2, E); else den *= Math.pow(2, -E);
+        const g = gcd(num, den);
+        fracStr = (s ? '-' : '') + (den / g === 1 ? (num / g) : (num / g) + '/' + (den / g));
+      }
+      if (val !== null) finiteVals.push({ val, kind });
+      rows.push({ bin, kind, E, M, fracStr, val });
+    }
+    const maxVal = Math.max(...finiteVals.map(x => Math.abs(x.val)));
+    $('#fpSummary').innerHTML =
+      '<div class="s-stat">总编码数 <b>' + total + '</b></div>' +
+      '<div class="s-stat">Bias = <b>' + bias + '</b></div>' +
+      '<div class="s-stat">最大有限正数 <b>' + maxVal + '</b></div>' +
+      '<div class="s-stat">最小正非规格化 <b>2^' + (1 - bias - nBits) + '</b></div>';
+
+    // Draw SVG number line
+    const svg = $('#fpSvg');
+    let dots = '<line x1="28" y1="42" x2="772" y2="42" stroke="var(--line2)" stroke-width="2"/>' +
+               '<line x1="400" y1="22" x2="400" y2="56" stroke="var(--faint)" stroke-dasharray="3,3"/>' +
+               '<text x="400" y="67" text-anchor="middle" font-size="11" fill="var(--faint)" font-family="var(--mono)">0</text>' +
+               '<text x="28" y="67" font-size="11" fill="var(--faint)" font-family="var(--mono)">-' + maxVal + '</text>' +
+               '<text x="772" y="67" text-anchor="end" font-size="11" fill="var(--faint)" font-family="var(--mono)">+' + maxVal + '</text>';
+    finiteVals.forEach(p => {
+      const x = 400 + (p.val / (maxVal || 1)) * 365;
+      const col = p.kind === '非规格化' ? '#059669' : '#2563eb';
+      dots += '<circle cx="' + x.toFixed(1) + '" cy="42" r="' + (total > 64 ? 2.8 : 4.5) + '" fill="' + col + '" opacity="0.82"><title>' + p.val + ' (' + p.kind + ')</title></circle>';
+    });
+    dots += '<text x="28" y="16" font-size="11" fill="#059669" font-weight="700">● 绿色 = 非规格化（0 附近密集均匀）</text>' +
+            '<text x="275" y="16" font-size="11" fill="#2563eb" font-weight="700">● 蓝色 = 规格化（离 0 越远间距翻倍）</text>';
+    svg.innerHTML = dots;
+
+    // Show non-negative half (or up to 64 rows for clarity)
+    const showRows = total <= 32 ? rows : rows.slice(0, total / 2);
+    $('#fpTbody').innerHTML = showRows.map(r =>
+      '<tr><td class="mono">' + r.bin + '</td><td>' + r.kind + '</td><td class="mono">' + r.E +
+      '</td><td class="mono">' + r.M + '</td><td class="mono"><b>' + r.fracStr + '</b></td><td class="mono">' +
+      (r.val === null ? r.kind : Number(r.val.toPrecision(5))) + '</td></tr>'
+    ).join('');
+  }
+  $$('[data-fp]').forEach(b => {
+    b.addEventListener('click', () => {
+      $$('[data-fp]').forEach(x => x.classList.remove('on'));
+      b.classList.add('on');
+      const [s, k, n] = b.dataset.fp.split(',').map(Number);
+      renderMiniFloat(s, k, n);
+    });
+  });
+  renderMiniFloat(1, 2, 1);
+
+  function renderIntEndian(){
+    const n = parseInt($('#intIn').value, 10) || 0;
+    const i32 = n | 0;
+    const u32 = i32 >>> 0;
+    const hex = u32.toString(16).toUpperCase().padStart(8, '0');
+    $('#intOut').innerHTML =
+      '<div class="s-stat">int32: <b>' + i32 + '</b></div>' +
+      '<div class="s-stat">unsigned: <b>' + u32 + '</b></div>' +
+      '<div class="s-stat">Hex: <b>0x' + hex + '</b></div>';
+    const bytes = [hex.slice(0,2), hex.slice(2,4), hex.slice(4,6), hex.slice(6,8)];
+    const le = [...bytes].reverse();
+    $('#endianOut').innerHTML =
+      '<div style="width:100%;font-size:12px;font-weight:700;color:var(--muted)">小端法（x86-64，低字节在低地址）：</div>' +
+      le.map((b, i) => '<div class="mbyte"><b>0x' + b + '</b><span>addr+' + i + '</span></div>').join('') +
+      '<div style="width:100%;font-size:12px;font-weight:700;color:var(--muted);margin-top:4px">大端法（网络字节序，高字节在低地址）：</div>' +
+      bytes.map((b, i) => '<div class="mbyte"><b>0x' + b + '</b><span>addr+' + i + '</span></div>').join('');
+  }
+  $('#intIn').addEventListener('input', renderIntEndian);
+  $$('[data-int]').forEach(b => b.addEventListener('click', () => { $('#intIn').value = b.dataset.int; renderIntEndian(); }));
+  renderIntEndian();
+
+  /* ================= VIZ 2: STRUCT ALIGNMENT ================= */
+  const COLORS = ['#2563eb','#7c3aed','#0d9488','#d97706','#e11d48','#0284c7','#059669','#9333ea'];
+  let sFields = [
+    { name: 'a', type: 'char', size: 1 },
+    { name: 'b', type: 'long', size: 8 },
+    { name: 'c', type: 'short', size: 2 },
+    { name: 'd', type: 'int', size: 4 },
+    { name: 'e', type: 'char', size: 1 }
+  ];
+  function renderStruct(){
+    const fWrap = $('#structFields');
+    fWrap.innerHTML = sFields.map((f, idx) =>
+      '<button class="vbtn" data-rm="' + idx + '" title="点击移除">' + f.type + ' ' + f.name + ' (' + f.size + 'B) ✕</button>'
+    ).join('') || '<span style="color:var(--faint);font-size:13px">暂无字段，点上方按钮添加</span>';
+    $$('[data-rm]', fWrap).forEach(b => b.addEventListener('click', () => { sFields.splice(+b.dataset.rm, 1); renderStruct(); }));
+
+    let offset = 0, maxAlign = 1, dataBytes = 0;
+    const cells = [];
+    sFields.forEach((f, idx) => {
+      maxAlign = Math.max(maxAlign, f.size);
+      const rem = offset % f.size;
+      const pad = rem ? f.size - rem : 0;
+      for (let p = 0; p < pad; p++) cells.push({ pad: true, addr: offset++ });
+      const col = COLORS[idx % COLORS.length];
+      for (let k = 0; k < f.size; k++) cells.push({ pad: false, name: f.name, addr: offset++, col });
+      dataBytes += f.size;
+    });
+    const tailRem = offset % maxAlign;
+    const tailPad = tailRem ? maxAlign - tailRem : 0;
+    for (let p = 0; p < tailPad; p++) cells.push({ pad: true, addr: offset++, tail: true });
+
+    const totalSize = offset;
+    const waste = totalSize - dataBytes;
+    $('#structStats').innerHTML =
+      '<div class="s-stat">sizeof = <b>' + totalSize + ' B</b></div>' +
+      '<div class="s-stat">最大对齐 K = <b>' + maxAlign + ' B</b></div>' +
+      '<div class="s-stat">有效数据 <b>' + dataBytes + ' B</b></div>' +
+      '<div class="s-stat">浪费 Padding <b style="color:' + (waste ? 'var(--danger)' : 'var(--ok)') + '">' + waste + ' B</b></div>';
+
+    $('#structGrid').innerHTML = cells.map(c =>
+      c.pad
+        ? '<div class="s-cell pad" title="偏移 ' + c.addr + '：' + (c.tail ? '尾部对齐填充' : '内部对齐填充') + '">PAD<small>+' + c.addr + '</small></div>'
+        : '<div class="s-cell data" style="background:' + c.col + '" title="偏移 ' + c.addr + '：字段 ' + c.name + '">' + c.name + '<small>+' + c.addr + '</small></div>'
+    ).join('');
+  }
+  $$('[data-add]').forEach(b => b.addEventListener('click', () => {
+    const [type, sz] = b.dataset.add.split(':');
+    const name = String.fromCharCode(97 + (sFields.length % 26));
+    sFields.push({ name, type, size: +sz });
+    renderStruct();
+  }));
+  $('#btnOptStruct').addEventListener('click', () => { sFields.sort((a, b) => b.size - a.size); renderStruct(); });
+  $('#btnPresetStruct').addEventListener('click', () => {
+    sFields = [
+      { name: 'a', type: 'char*', size: 8 },
+      { name: 'b', type: 'short', size: 2 },
+      { name: 'c', type: 'double', size: 8 },
+      { name: 'd', type: 'char', size: 1 },
+      { name: 'e', type: 'int', size: 4 },
+      { name: 'f', type: 'char', size: 1 }
+    ];
+    renderStruct();
+  });
+  $('#btnClearStruct').addEventListener('click', () => { sFields = []; renderStruct(); });
+  renderStruct();
+
+  /* ================= VIZ 3: PIPE PIPELINE STEPPER ================= */
+  const PIPE_SCENES = {
+    fwd: {
+      cycles: 8,
+      rows: [
+        { inst: 'irmovq $10, %rdx', seq: ['F','D','E','M','W','','',''] },
+        { inst: 'irmovq $3, %rax',  seq: ['','F','D','E','M','W','',''] },
+        { inst: 'addq %rdx, %rax',  seq: ['','','F','D','E','M','W',''] },
+        { inst: 'halt',             seq: ['','','','F','D','E','M','W'] }
+      ],
+      notes: {
+        1:'Cycle 1：第 1 条 irmovq 取指 (F)。',
+        2:'Cycle 2：第 1 条译码 (D)，第 2 条取指 (F)。',
+        3:'Cycle 3：第 1 条执行 (E)，第 2 条译码 (D)，addq 取指 (F)。',
+        4:'Cycle 4（关键前递！）：addq 在 D 阶段需要 %rdx 和 %rax，此时它们尚未写回寄存器文件，但硬件通过前递把 M_valE (%rdx=10) 与 e_valE (%rax=3) 直接送入 addq，零停顿！',
+        5:'Cycle 5：addq 在 E 阶段顺利算出 13，无需任何气泡。'
+      },
+      summary: '普通 ALU→ALU 数据冒险完全通过数据前递解决，0 周期气泡。'
+    },
+    lu: {
+      cycles: 9,
+      rows: [
+        { inst: 'mrmovq 0(%rdx), %rax', seq: ['F','D','E','M','W','','','',''] },
+        { inst: 'addq %rbx, %rax',      seq: ['','F','D','STALL','E','M','W','',''] },
+        { inst: '  (bubble in E)',      seq: ['','','','BUBBLE','','','','',''] },
+        { inst: 'halt',                 seq: ['','','F','STALL','D','E','M','W',''] }
+      ],
+      notes: {
+        3:'Cycle 3（检测 Load-Use！）：mrmovq 刚进入 E 阶段（数据要到 Cycle 4 的 M 阶段才从内存读出），而 addq 已在 D 阶段急需 %rax！',
+        4:'Cycle 4（停顿 1 拍）：F_stall=1、D_stall=1 冻结 addq 和 halt，同时 E_bubble=1 插入气泡；本周期末尾 mrmovq 在 M 阶段读出 m_valM 并前递给 D 阶段的 addq。',
+        5:'Cycle 5：addq 拿到前递来的 %rax 顺利进入 E 阶段执行。'
+      },
+      summary: 'Load-Use 冒险无法仅靠前递消除，PIPE 必须停顿 1 拍（F/D stall + E bubble）。'
+    },
+    mis: {
+      cycles: 9,
+      rows: [
+        { inst: 'jg target (预测跳)',  seq: ['F','D','E','M','W','','','',''] },
+        { inst: 'target: irmovq $1',   seq: ['','F','D','BUBBLE','','','','',''] },
+        { inst: 'target+1: addq ...',  seq: ['','','F','BUBBLE','','','','',''] },
+        { inst: 'fallthrough: subq',   seq: ['','','','F','D','E','M','W',''] }
+      ],
+      notes: {
+        2:'Cycle 2：PIPE 静态预测条件跳转「总是跳转」，F 阶段沿着 target 取指。',
+        3:'Cycle 3（发现预测失败！）：jg 在 E 阶段算出 e_Cnd = 0（不该跳！），已取入 D/F 的两条 target 指令全部作废。',
+        4:'Cycle 4（冲刷 2 拍）：令 D_bubble=1、E_bubble=1 清除错误指令，同时 F 阶段改从 M_valA（fallthrough 顺序下一条）重新取指！'
+      },
+      summary: '分支预测失败在 E 阶段发现，冲刷 D/E 两条指令，损失 2 个周期。'
+    },
+    ret: {
+      cycles: 9,
+      rows: [
+        { inst: 'ret',              seq: ['F','D','E','M','W','','','',''] },
+        { inst: '  (bubble #1)',    seq: ['','','BUBBLE','','','','','',''] },
+        { inst: '  (bubble #2)',    seq: ['','','','BUBBLE','','','','',''] },
+        { inst: '  (bubble #3)',    seq: ['','','','','BUBBLE','','','',''] },
+        { inst: 'caller: next_inst',seq: ['','','','','F','D','E','M','W'] }
+      ],
+      notes: {
+        2:'Cycle 2：ret 在 D 阶段，F_stall=1 冻结 PC，D_bubble=1 注入第 1 个气泡。',
+        3:'Cycle 3：ret 在 E 阶段，继续 F_stall + D_bubble（第 2 个气泡）。',
+        4:'Cycle 4：ret 在 M 阶段读栈得到真正返回地址 valM，D 继续注入第 3 个气泡。',
+        5:'Cycle 5：ret 抵达 W 阶段，用 W_valM 更新 PC，caller 下一条指令终于开始 F！'
+      },
+      summary: 'ret 必须等 M 阶段读出返回地址，连续注入 3 个气泡，损失 3 个周期。'
+    }
+  };
+  let curPipe = 'fwd', curCycle = 0; // 0 = show all
+  function renderPipe(){
+    const sc = PIPE_SCENES[curPipe];
+    let html = '<thead><tr><th>指令</th>';
+    for (let c = 1; c <= sc.cycles; c++) html += '<th style="' + (c === curCycle ? 'color:var(--primary);font-weight:800' : '') + '">C' + c + '</th>';
+    html += '</tr></thead><tbody>';
+    sc.rows.forEach(r => {
+      html += '<tr><td class="inst">' + r.inst + '</td>';
+      for (let c = 0; c < sc.cycles; c++){
+        const st = r.seq[c] || '';
+        const dim = curCycle > 0 && (c + 1) > curCycle ? ' dim' : '';
+        const hi = curCycle > 0 && (c + 1) === curCycle ? ' cur' : '';
+        html += '<td>' + (st ? '<div class="pipe-cell ' + st + dim + hi + '">' + st + '</div>' : '') + '</td>';
+      }
+      html += '</tr>';
+    });
+    html += '</tbody>';
+    $('#pipeTable').innerHTML = html;
+    const msg = curCycle === 0 ? ('<b>全景说明：</b>' + sc.summary) : ('<b>Cycle ' + curCycle + '：</b>' + (sc.notes[curCycle] || sc.summary));
+    $('#pipeExplain').innerHTML = msg;
+  }
+  $$('[data-pipe]').forEach(b => b.addEventListener('click', () => {
+    $$('[data-pipe]').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    curPipe = b.dataset.pipe; curCycle = 0; renderPipe();
+  }));
+  $('#pipeNext').addEventListener('click', () => {
+    const maxC = PIPE_SCENES[curPipe].cycles;
+    curCycle = curCycle >= maxC ? 1 : curCycle + 1;
+    renderPipe();
+  });
+  $('#pipePrev').addEventListener('click', () => {
+    const maxC = PIPE_SCENES[curPipe].cycles;
+    curCycle = curCycle <= 1 ? maxC : curCycle - 1;
+    renderPipe();
+  });
+  $('#pipeAll').addEventListener('click', () => { curCycle = 0; renderPipe(); });
+  renderPipe();
+
+  /* ================= VIZ 4: TWO-LEVEL CACHE AMAT ================= */
+  function renderAmat(){
+    const l1h = +$('#rL1h').value, l1m = +$('#rL1m').value / 100;
+    const l2h = +$('#rL2h').value, l2m = +$('#rL2m').value / 100;
+    const mem = +$('#rMem').value;
+    $('#vL1h').textContent = l1h; $('#vL1m').textContent = Math.round(l1m * 100);
+    $('#vL2h').textContent = l2h; $('#vL2m').textContent = Math.round(l2m * 100);
+    $('#vMem').textContent = mem;
+
+    const gmr = l1m * l2m;
+    const l1Pen = l2h + l2m * mem;
+    const cL1 = l1h;
+    const cL2 = l1m * l2h;
+    const cMem = gmr * mem;
+    const amat = cL1 + cL2 + cMem;
+
+    $('#amatStats').innerHTML =
+      '<div class="s-stat">Global MR = <b>' + (gmr * 100).toFixed(2) + '%</b></div>' +
+      '<div class="s-stat">L1 平均 Penalty = <b>' + l1Pen.toFixed(1) + ' cyc</b></div>' +
+      '<div class="s-stat">最终 AMAT = <b style="color:var(--ok)">' + amat.toFixed(2) + ' cyc</b></div>';
+
+    const p1 = cL1 / amat * 100, p2 = cL2 / amat * 100, p3 = cMem / amat * 100;
+    $('#amatBar').innerHTML =
+      '<div class="amat-seg" style="width:' + p1.toFixed(1) + '%;background:#059669" title="L1 命中开销">L1 ' + cL1.toFixed(2) + '</div>' +
+      '<div class="amat-seg" style="width:' + p2.toFixed(1) + '%;background:#0284c7" title="L2 惩罚开销">L2 ' + cL2.toFixed(2) + '</div>' +
+      '<div class="amat-seg" style="width:' + p3.toFixed(1) + '%;background:#e11d48" title="主存惩罚开销">Mem ' + cMem.toFixed(2) + '</div>';
+  }
+  ['rL1h','rL1m','rL2h','rL2m','rMem'].forEach(id => $('#' + id).addEventListener('input', renderAmat));
+  $('#amatPreset2025').addEventListener('click', () => {
+    $('#rL1h').value = 1; $('#rL1m').value = 5; $('#rL2h').value = 10; $('#rL2m').value = 20; $('#rMem').value = 100;
+    renderAmat();
+  });
+  renderAmat();
+
+  /* ================= VIZ 5: LINKER SYMBOLS ================= */
+  const LINK_CASES = {
+    s_s: '<b>❌ 链接失败（Multiple definition of `x`）</b><br>原因：<code>a.c</code> 的 <code>int x = 1;</code> 与 <code>b.c</code> 的 <code>int x = 2;</code> 均为<b>已初始化全局变量（强符号，位于 <code>.data</code>）</b>，违反规则 1。',
+    s_w: '<b>⚠️ 链接通过但存在严重隐患！</b><br>原因：<code>int x = 1;</code> 是强符号，<code>double x;</code> 是弱符号（<code>COMMON</code>）。按规则 2 选 <code>int x</code>（4 字节），但在 <code>b.c</code> 里写 <code>x = 0.0</code> 会覆盖 8 字节，悄无声息地写坏 <code>a.c</code> 中紧邻 <code>x</code> 的变量！',
+    static: '<b>✅ 安全隔离，互不冲突</b><br>原因：<code>static</code> 全局变量或 <code>static</code> 局部变量在符号表中绑定类型为 <b><code>LOCAL</code></b>，链接器不参与跨模块解析（但注意：函数内 <code>static</code> 局部变量在多线程间是<b>共享</b>的！）。',
+    lib_bad: '<b>❌ 链接报错：undefined reference to `sin`</b><br>扫描 <code>libm.a</code> 时，集合 <code>U</code>（未解析符号）还是空的！因此链接器直接跳过 <code>libm.a</code>；随后扫到 <code>main.o</code> 时把 <code>sin</code> 加入 <code>U</code>，但后面再无库可解，最终 <code>U ≠ ∅</code> 报错！',
+    lib_ok: '<b>✅ 链接成功！</b><br>先扫 <code>main.o</code>：将 <code>main.o</code> 加入 <code>E</code>，把引用 <code>sin</code> 加入 <code>U</code>；再扫 <code>libm.a</code>：发现其中成员定义了 <code>U</code> 中的 <code>sin</code>，提取该模块加入 <code>E</code>，把 <code>sin</code> 从 <code>U</code> 移到 <code>D</code>，最终 <code>U = ∅</code> 成功！'
+  };
+  $$('[data-lk]').forEach(b => b.addEventListener('click', () => {
+    $$('[data-lk]').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    $('#linkOut').innerHTML = LINK_CASES[b.dataset.lk];
+  }));
+  $('#linkOut').innerHTML = LINK_CASES.s_s;
+
+  /* ================= VIZ 6: SYSIO 3-TABLE SIM ================= */
+  const FILE_STR = 'abcdef';
+  let ioMode = 'two_open', ioState = null;
+  function initIo(mode){
+    ioMode = mode;
+    if (mode === 'two_open'){
+      ioState = {
+        fds: [{ proc: '进程 P', fd: 3, oft: 0 }, { proc: '进程 P', fd: 4, oft: 1 }],
+        ofts: [{ id: 0, pos: 0, ref: 1, vn: 0 }, { id: 1, pos: 0, ref: 1, vn: 0 }],
+        logs: ['// 两次 open("foobar.txt")：创建两个独立打开文件表项 OFT#0 与 OFT#1，各自维护独立 offset。']
+      };
+    } else if (mode === 'fork_share'){
+      ioState = {
+        fds: [{ proc: '父进程', fd: 3, oft: 0 }, { proc: '子进程', fd: 3, oft: 0 }],
+        ofts: [{ id: 0, pos: 0, ref: 2, vn: 0 }],
+        logs: ['// open 后 fork()：父子进程 FD 3 指向同一个 OFT#0（refcnt=2），共享同一 file offset！']
+      };
+    } else {
+      ioState = {
+        fds: [{ proc: '进程 P', fd: 1, oft: 0, label: 'stdout' }, { proc: '进程 P', fd: 3, oft: 1, label: 'foobar.txt' }],
+        ofts: [{ id: 0, pos: 0, ref: 1, vn: 1, name: 'terminal' }, { id: 1, pos: 0, ref: 1, vn: 0, name: 'foobar.txt' }],
+        duped: false,
+        logs: ['// 初始状态：FD 1 指向终端 (OFT#0)，FD 3 指向 foobar.txt (OFT#1)。点击执行 dup2(3, 1)！']
+      };
+    }
+    renderIo();
+  }
+  function renderIo(){
+    const act = $('#ioActions');
+    act.innerHTML = '';
+    if (ioMode === 'two_open'){
+      [['读 fd=3 (1B)', () => ioRead(0)], ['读 fd=4 (1B)', () => ioRead(1)], ['重置', () => initIo('two_open')]]
+      .forEach(([t, fn]) => { const b = document.createElement('button'); b.className = 'vbtn'; b.textContent = t; b.onclick = fn; act.appendChild(b); });
+    } else if (ioMode === 'fork_share'){
+      [['父进程 read(fd,1)', () => ioRead(0)], ['子进程 read(fd,1)', () => ioRead(1)], ['父进程 close(fd)', () => ioClose(0)], ['重置', () => initIo('fork_share')]]
+      .forEach(([t, fn]) => { const b = document.createElement('button'); b.className = 'vbtn'; b.textContent = t; b.onclick = fn; act.appendChild(b); });
+    } else {
+      [['执行 dup2(3, 1)', () => {
+        if (!ioState.duped){
+          ioState.duped = true;
+          ioState.fds[0].oft = 1;
+          ioState.ofts[0].ref = 0;
+          ioState.ofts[1].ref = 2;
+          ioState.logs.push('dup2(3, 1) → FD 1 先关闭旧终端引用(OFT#0 refcnt=0)，再指向 OFT#1 (foobar.txt, refcnt=2)！此后 printf 输出全部进文件！');
+          renderIo();
+        }
+      }], ['重置', () => initIo('dup2')]].forEach(([t, fn]) => { const b = document.createElement('button'); b.className = 'vbtn'; b.textContent = t; b.onclick = fn; act.appendChild(b); });
+    }
+
+    const col1 = '<div class="io-col"><h4>1. 描述符表 (每进程)</h4>' +
+      ioState.fds.map(f => '<div class="io-row' + (f.closed ? '' : ' hl') + '"><span>' + f.proc + ' fd=' + f.fd + '</span><span>' + (f.closed ? '已关闭' : '→ OFT#' + f.oft) + '</span></div>').join('') + '</div>';
+    const col2 = '<div class="io-col"><h4>2. 打开文件表 (系统共享)</h4>' +
+      ioState.ofts.map(o => '<div class="io-row' + (o.ref > 0 ? ' hl' : '') + '"><span>OFT#' + o.id + ' (ref=' + o.ref + ')</span><span>pos=' + o.pos + ' → vnode#' + o.vn + '</span></div>').join('') + '</div>';
+    const maxPos = Math.max(...ioState.ofts.filter(o => o.vn === 0).map(o => o.pos));
+    const col3 = '<div class="io-col"><h4>3. v-node 表 (foobar.txt)</h4><div class="io-row hl"><span>vnode#0</span><span>size=6B</span></div>' +
+      '<div class="io-file-strip">' + FILE_STR.split('').map((ch, idx) => '<div class="io-ch' + (idx === maxPos ? ' cur' : (idx < maxPos ? ' read' : '')) + '">' + ch + '</div>').join('') + '</div></div>';
+    $('#ioTables').innerHTML = col1 + col2 + col3;
+    $('#ioLog').innerHTML = ioState.logs.slice(-4).map(l => '<div>' + l + '</div>').join('');
+  }
+  function ioRead(fdIdx){
+    const f = ioState.fds[fdIdx];
+    if (f.closed){ ioState.logs.push(f.proc + ' fd=' + f.fd + ' 已关闭，无法读取'); renderIo(); return; }
+    const o = ioState.ofts[f.oft];
+    if (o.pos >= FILE_STR.length){ ioState.logs.push(f.proc + ' read() → EOF (返回 0)'); renderIo(); return; }
+    const ch = FILE_STR[o.pos++];
+    ioState.logs.push(f.proc + ' read(fd=' + f.fd + ', 1) → 读到 \'' + ch + '\'，OFT#' + o.id + ' 的 pos 推进至 ' + o.pos);
+    renderIo();
+  }
+  function ioClose(fdIdx){
+    const f = ioState.fds[fdIdx];
+    if (f.closed) return;
+    f.closed = true;
+    ioState.ofts[f.oft].ref--;
+    ioState.logs.push(f.proc + ' close(fd=' + f.fd + ') → OFT#' + f.oft + ' refcnt 减为 ' + ioState.ofts[f.oft].ref + '（另一进程仍可继续读！）');
+    renderIo();
+  }
+  $$('[data-io]').forEach(b => b.addEventListener('click', () => {
+    $$('[data-io]').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    initIo(b.dataset.io);
+  }));
+  initIo('two_open');
+
+  /* ================= VIZ 7: VM TRANSLATION SIM ================= */
+  // Classic CS:APP 14-bit VA -> 12-bit PA (P=64B, VPO=6, VPN=8, TLBI=2, TLBT=6)
+  const TLB = {
+    3: [{ tag: 0x03, ppn: 0x0d, valid: 1 }], // VPN 0x0f -> 0x03d4 hits!
+    0: [{ tag: 0x09, ppn: 0x17, valid: 1 }]
+  };
+  const PT = {
+    0x0f: { valid: 1, ppn: 0x0d },
+    0x00: { valid: 1, ppn: 0x28 }, // 0x0020: TLB miss, PT hit!
+    0x01: { valid: 0, ppn: null }, // 0x0071: Page fault!
+    0x0e: { valid: 1, ppn: 0x11 },
+    0x02: { valid: 1, ppn: 0x33 }
+  };
+  function runVm(){
+    const raw = $('#vmAddr').value.trim().replace(/^0x/i, '');
+    const va = parseInt(raw, 16);
+    if (isNaN(va) || va < 0 || va > 0x3fff){
+      $('#vmSteps').innerHTML = '<div class="vm-box bad"><b>输入无效</b>请输入 0x0000 ~ 0x3FFF 的 14 位十六进制虚拟地址</div>';
+      return;
+    }
+    const vpo = va & 0x3f;
+    const vpn = (va >> 6) & 0xff;
+    const tlbi = vpn & 0x3;
+    const tlbt = (vpn >> 2) & 0x3f;
+
+    $('#vmBits').innerHTML =
+      '<div class="s-stat">VA = <b>0x' + va.toString(16).padStart(4,'0') + '</b></div>' +
+      '<div class="s-stat">VPN (8b) = <b>0x' + vpn.toString(16).padStart(2,'0') + '</b> (TLBT=0x' + tlbt.toString(16) + ', TLBI=' + tlbi + ')</div>' +
+      '<div class="s-stat">VPO (6b) = <b>0x' + vpo.toString(16).padStart(2,'0') + '</b></div>';
+
+    const tlbEntries = TLB[tlbi] || [];
+    const tlbHit = tlbEntries.find(e => e.valid && e.tag === tlbt);
+    const ptEntry = PT[vpn];
+
+    let s1 = '<div class="vm-box ok"><b>Step 1 · 拆解 VA</b>VPN = 0x' + vpn.toString(16).padStart(2,'0') + '，VPO = 0x' + vpo.toString(16).padStart(2,'0') + '（低 6 位直接作为 PPO）。</div>';
+    let s2, s3, s4;
+    if (tlbHit){
+      const pa = (tlbHit.ppn << 6) | vpo;
+      s2 = '<div class="vm-box ok"><b>Step 2 · 查 TLB ✅ 命中！</b>在 Set ' + tlbi + ' 找到 Tag 0x' + tlbt.toString(16) + ' → <b>PPN = 0x' + tlbHit.ppn.toString(16).padStart(2,'0') + '</b>。</div>';
+      s3 = '<div class="vm-box"><b>Step 3 · 查页表（已跳过）</b>TLB 命中直接省去访问内存页表！</div>';
+      s4 = '<div class="vm-box ok"><b>Step 4 · 拼接物理地址 PA</b>PA = (0x' + tlbHit.ppn.toString(16).padStart(2,'0') + ' &lt;&lt; 6) | 0x' + vpo.toString(16).padStart(2,'0') + ' = <b>0x' + pa.toString(16).padStart(3,'0') + '</b>（总计 0 次页表访存 + 1 次取数）。</div>';
+    } else if (ptEntry && ptEntry.valid){
+      const pa = (ptEntry.ppn << 6) | vpo;
+      s2 = '<div class="vm-box warn"><b>Step 2 · 查 TLB ❌ 未命中</b>Set ' + tlbi + ' 中无 Tag 0x' + tlbt.toString(16) + '，转去内存查页表。</div>';
+      s3 = '<div class="vm-box ok"><b>Step 3 · 查内存页表 ✅ 命中</b>PTE[0x' + vpn.toString(16).padStart(2,'0') + '] valid=1 → <b>PPN = 0x' + ptEntry.ppn.toString(16).padStart(2,'0') + '</b>，顺手写入 TLB。</div>';
+      s4 = '<div class="vm-box ok"><b>Step 4 · 拼接物理地址 PA</b>PA = <b>0x' + pa.toString(16).padStart(3,'0') + '</b>（单级页表：1 次页表访存 + 1 次取数；4 级页表则需 4 + 1 = 5 次）。</div>';
+    } else {
+      s2 = '<div class="vm-box warn"><b>Step 2 · 查 TLB ❌ 未命中</b>Set ' + tlbi + ' 无匹配项，转查内存页表。</div>';
+      s3 = '<div class="vm-box bad"><b>Step 3 · 查页表 💥 缺页异常！</b>PTE[0x' + vpn.toString(16).padStart(2,'0') + '] <b>valid = 0</b>，MMU 触发 Page Fault！</div>';
+      s4 = '<div class="vm-box bad"><b>Step 4 · 内核缺页处理</b>陷入内核 → 从磁盘调页到物理页帧（必要时驱逐牺牲页）→ 更新 PTE valid=1 → <b>重启当前指令</b>！</div>';
+    }
+    $('#vmSteps').innerHTML = s1 + s2 + s3 + s4;
+  }
+  $('#vmRun').addEventListener('click', runVm);
+  $$('[data-va]').forEach(b => b.addEventListener('click', () => { $('#vmAddr').value = b.dataset.va; runVm(); }));
+  runVm();
+
+  /* ================= VIZ 8: PRODUCER-CONSUMER & SHARED VARS ================= */
+  let pcMode = 'good', pcBuf = [], pcEmpty = 3, pcFull = 0, pcMutex = 1, pcDead = false, pcSeq = 1, pcLogs = [];
+  function resetPc(){
+    pcBuf = []; pcEmpty = 3; pcFull = 0; pcMutex = 1; pcDead = false; pcSeq = 1;
+    pcLogs = ['// 初始：缓冲区空 (N=3)，empty=3，full=0，mutex=1。'];
+    renderPc();
+  }
+  function renderPc(){
+    $('#pcSems').innerHTML =
+      '<div class="sem-pill' + (pcDead ? ' dead' : '') + '">empty = <b>' + pcEmpty + '</b></div>' +
+      '<div class="sem-pill' + (pcDead ? ' dead' : '') + '">full = <b>' + pcFull + '</b></div>' +
+      '<div class="sem-pill' + (pcDead ? ' dead' : '') + '">mutex = <b>' + pcMutex + '</b>' + (pcDead ? ' 🔒 死锁！' : '') + '</div>';
+    let slots = '';
+    for (let i = 0; i < 3; i++){
+      slots += '<div class="bslot' + (pcBuf[i] ? ' full' : '') + '">' + (pcBuf[i] || '空') + '</div>';
+    }
+    $('#pcBuf').innerHTML = slots;
+    $('#pcLog').innerHTML = pcLogs.slice(-4).map(l => '<div>' + l + '</div>').join('');
+  }
+  $('#pcProd').addEventListener('click', () => {
+    if (pcDead){ pcLogs.push('💥 系统已死锁，请点击重置！'); renderPc(); return; }
+    if (pcMode === 'good'){
+      if (pcEmpty === 0){ pcLogs.push('生产者执行 P(empty) → 缓冲区满，阻塞等待（未持 mutex，消费者可正常取走解除阻塞！）。'); renderPc(); return; }
+      pcEmpty--; pcBuf.push('#' + (pcSeq++)); pcFull++;
+      pcLogs.push('✅ 生产者：P(empty)→P(mutex)→放入→V(mutex)→V(full) 成功！');
+    } else {
+      if (pcEmpty === 0){
+        pcMutex = 0; pcDead = true;
+        pcLogs.push('💥 死锁触发！生产者先 P(mutex) 拿走锁(mutex=0)，接着在 P(empty=0) 处永久睡眠！消费者想取数据却拿不到 mutex，双方彻底卡死！');
+      } else {
+        pcEmpty--; pcBuf.push('#' + (pcSeq++)); pcFull++;
+        pcLogs.push('⚠️ 侥幸通过（缓冲区未满）：继续点「生产者」把 3 槽填满后再点一次即可触发死锁！');
+      }
+    }
+    renderPc();
+  });
+  $('#pcCons').addEventListener('click', () => {
+    if (pcDead){ pcLogs.push('💥 消费者卡在 P(mutex=0)！因为生产者抱着 mutex 睡死在 empty=0 上！'); renderPc(); return; }
+    if (pcFull === 0){
+      if (pcMode === 'bad'){
+        pcMutex = 0; pcDead = true;
+        pcLogs.push('💥 死锁触发！缓冲区为空，消费者先 P(mutex=0) 拿锁，再在 P(full=0) 上永久睡眠，生产者也进不去！');
+      } else {
+        pcLogs.push('消费者执行 P(full) → 缓冲区空，阻塞等待（未持 mutex，生产者可正常放入！）。');
+      }
+      renderPc(); return;
+    }
+    const item = pcBuf.shift(); pcFull--; pcEmpty++;
+    pcLogs.push('✅ 消费者取出 ' + item + '，empty=' + pcEmpty + ', full=' + pcFull);
+    renderPc();
+  });
+  $('#pcReset').addEventListener('click', resetPc);
+  $$('[data-pc]').forEach(b => b.addEventListener('click', () => {
+    $$('[data-pc]').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    pcMode = b.dataset.pc;
+    resetPc();
+  }));
+  resetPc();
+
+  // 2025 Final Q29 shared variables interactive check
+  const SHARE_VARS = [
+    { name: 'i (自动局部)', shared: false },
+    { name: 'niters (自动局部)', shared: false },
+    { name: 'local_thread (自动局部)', shared: false },
+    { name: 'static_local (static 局部)', shared: true },
+    { name: 'cnt (volatile 全局)', shared: true },
+    { name: 'index (自动局部)', shared: false },
+    { name: 'shared_array (全局数组)', shared: true },
+    { name: 'dynamic_ptr (共享堆指针)', shared: true }
+  ];
+  const sharePicked = new Set();
+  function renderShareChips(checked){
+    const w = $('#shareChips'); w.innerHTML = '';
+    SHARE_VARS.forEach((v, i) => {
+      const b = document.createElement('button');
+      let cls = 'vchip';
+      if (checked){
+        if (sharePicked.has(i) && v.shared) cls += ' right';
+        else if (sharePicked.has(i) && !v.shared) cls += ' wrong';
+        else if (!sharePicked.has(i) && v.shared) cls += ' wrong';
+      } else if (sharePicked.has(i)) cls += ' picked';
+      b.className = cls;
+      b.textContent = v.name;
+      b.onclick = () => {
+        if (sharePicked.has(i)) sharePicked.delete(i); else sharePicked.add(i);
+        $('#shareRes').textContent = '';
+        renderShareChips(false);
+      };
+      w.appendChild(b);
+    });
+  }
+  $('#btnCheckShare').addEventListener('click', () => {
+    let ok = true;
+    SHARE_VARS.forEach((v, i) => { if (sharePicked.has(i) !== v.shared) ok = false; });
+    renderShareChips(true);
+    $('#shareRes').style.color = ok ? 'var(--ok)' : 'var(--danger)';
+    $('#shareRes').textContent = ok
+      ? '🎉 全对！正确共享变量为：static_local、cnt、shared_array、dynamic_ptr（特别留意 static 局部变量！）'
+      : '❌ 有漏选或误选！正确答案是 4 项：static_local、cnt、shared_array、dynamic_ptr（红框为误选或漏选项）。';
+  });
+  renderShareChips(false);
+})();
+</script>
+</body>
+</html>
