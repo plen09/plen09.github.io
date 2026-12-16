@@ -313,6 +313,10 @@
     return out;
   }
 
+  function escapeAnglesInTex(expr) {
+    return expr.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
   function renderMath(html) {
     if (!html || html.indexOf('$') === -1) return html;
     // Protect <pre> and <code> blocks
@@ -322,25 +326,64 @@
       return '@@CODE_SLOT_' + (saved.length - 1) + '@@';
     });
 
-    // Display math $$...$$
+    // When bundled MathJax 3 is configured, preserve TeX delimiters for MathJax
+    // while escaping raw < and > inside math so the HTML parser never eats e.g. $x<y$.
+    if (window.MathJax && !window.__MJX_FAILED) {
+      masked = masked.replace(/\$\$([\s\S]+?)\$\$/g, function (_, expr) {
+        return '$$' + escapeAnglesInTex(expr) + '$$';
+      });
+      masked = masked.replace(/\$([^$\n]+?)\$/g, function (_, expr) {
+        return '$' + escapeAnglesInTex(expr) + '$';
+      });
+      return masked.replace(/@@CODE_SLOT_(\d+)@@/g, function (_, idx) {
+        return saved[Number(idx)];
+      });
+    }
+
+    // Fallback offline renderer if MathJax is unavailable
     masked = masked.replace(/\$\$([\s\S]+?)\$\$/g, function (_, expr) {
       return '<div class="math-block">' + texToHtml(expr.trim()) + '</div>';
     });
 
-    // Inline math $...$
     masked = masked.replace(/\$([^$\n]+?)\$/g, function (_, expr) {
       var rendered = texToHtml(expr.trim());
       var wrapCls = expr.length > 42 ? ' m-wrap' : '';
       return '<span class="math-inline' + wrapCls + '">' + rendered + '</span>';
     });
 
-    // Restore code blocks
     return masked.replace(/@@CODE_SLOT_(\d+)@@/g, function (_, idx) {
       return saved[Number(idx)];
     });
   }
 
-  window.DM_MATH = { render: renderMath, texToHtml: texToHtml };
+  var mjxQueue = Promise.resolve();
+  var pendingMjxTargets = [];
+
+  function typesetMath(el) {
+    if (!el || !window.MathJax) return;
+    if (!window.__MJX_READY || typeof window.MathJax.typesetPromise !== 'function') {
+      if (pendingMjxTargets.indexOf(el) === -1) pendingMjxTargets.push(el);
+      return;
+    }
+    mjxQueue = mjxQueue.then(function () {
+      if (typeof window.MathJax.typesetClear === 'function') {
+        window.MathJax.typesetClear([el]);
+      }
+      return window.MathJax.typesetPromise([el]);
+    }).catch(function () {});
+  }
+
+  window.__MJX_ON_READY = function () {
+    var list = pendingMjxTargets.slice();
+    pendingMjxTargets = [];
+    if (!list.length && els && els.viewHost) list.push(els.viewHost);
+    list.forEach(typesetMath);
+  };
+  window.__MJX_ON_FAIL = function () {
+    if (typeof render === 'function') render();
+  };
+
+  window.DM_MATH = { render: renderMath, texToHtml: texToHtml, typeset: typesetMath };
 
   /* ========================================================================
      2. STATE, STORAGE & INDEXING
@@ -483,7 +526,7 @@
 
   document.addEventListener('click', function (e) {
     if (!document.documentElement.classList.contains('recall-mode')) return;
-    var el = e.target.closest('.tip, .proof-box, .card-body strong, .math-block');
+    var el = e.target.closest('.tip, .proof-box, .card-body strong, .math-block, mjx-container[display="true"]');
     if (el) el.classList.toggle('is-revealed');
   });
 
@@ -1079,6 +1122,7 @@
     updateProgress();
     if (state.q) {
       renderSearchResults();
+      typesetMath(els.viewHost);
       return;
     }
     if (state.route === 'dashboard') renderDashboard();
@@ -1088,6 +1132,8 @@
     else if (state.route === 'master-cheats') renderMasterCheats();
     else if (CHAPTER_BY_ID[state.route]) renderChapter(CHAPTER_BY_ID[state.route]);
     else renderDashboard();
+
+    if (state.route !== 'labs') typesetMath(els.viewHost);
   }
 
   /* ========================================================================
@@ -1120,6 +1166,7 @@
     els.quizReveal.textContent = '揭示解答';
     els.quizMaster.textContent = mastered.has(next.id) ? '✓ 已掌握' : '标为已掌握';
     if (!els.quizDialog.open) els.quizDialog.showModal();
+    typesetMath(els.quizBody);
   }
 
   els.randomBtn.addEventListener('click', openRandomQuiz);
@@ -1146,6 +1193,7 @@
     slot.innerHTML = '<div class="answer-inner" style="border:1px solid var(--line);border-radius:10px;background:var(--surface-2)">' + content + '</div>';
     slot.dataset.shown = '1';
     els.quizReveal.textContent = '收起解答';
+    typesetMath(slot);
   });
 
   els.quizMaster.addEventListener('click', function () {

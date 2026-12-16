@@ -558,7 +558,8 @@ html[data-theme="dark"] .sun { display: none; }
 html.recall-mode .tip,
 html.recall-mode .proof-box,
 html.recall-mode .card-body strong,
-html.recall-mode .math-block {
+html.recall-mode .math-block,
+html.recall-mode mjx-container[display="true"] {
   filter: blur(5px);
   cursor: pointer;
   transition: filter .18s;
@@ -570,7 +571,9 @@ html.recall-mode .proof-box.is-revealed,
 html.recall-mode .card-body strong:hover,
 html.recall-mode .card-body strong.is-revealed,
 html.recall-mode .math-block:hover,
-html.recall-mode .math-block.is-revealed {
+html.recall-mode .math-block.is-revealed,
+html.recall-mode mjx-container[display="true"]:hover,
+html.recall-mode mjx-container[display="true"].is-revealed {
   filter: none;
 }
 
@@ -613,7 +616,30 @@ tbody tr:hover td { background: var(--surface-2); }
 .pill-ok { display: inline-block; padding: 1px 7px; border-radius: 5px; background: var(--emerald-soft); color: var(--emerald); font-weight: 700; font-size: 12px; }
 .pill-no { display: inline-block; padding: 1px 7px; border-radius: 5px; background: var(--rose-soft); color: var(--rose); font-weight: 700; font-size: 12px; }
 
-/* Offline Mathematical Typography */
+/* MathJax 3 SVG Container Integration */
+mjx-container[jax="SVG"] {
+  color: inherit;
+  line-height: 1;
+}
+mjx-container[jax="SVG"] > svg {
+  vertical-align: middle;
+  max-width: 100%;
+}
+mjx-container[jax="SVG"][display="true"] {
+  display: block !important;
+  margin: 11px 0 !important;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  overflow-x: auto;
+  overflow-y: hidden;
+  text-align: center;
+}
+mjx-container[jax="SVG"][display="true"]::-webkit-scrollbar { height: 5px; }
+mjx-container[jax="SVG"][display="true"]::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 99px; }
+
+/* Offline Mathematical Typography (Fallback) */
 .math-inline {
   font-family: var(--serif);
   font-size: 1.05em;

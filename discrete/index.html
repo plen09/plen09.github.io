@@ -6,6 +6,53 @@
   <title>离散数学与结构 · 全能复习作战室</title>
   <meta name="description" content="北京大学《离散数学与结构》离线全能复习站：Ch1–17 完整知识精讲与新手导读、HW01–HW12 作业与期中真题全解、48 道概念辨析陷阱刷题、6 大互动数学实验室与终极速查表">
   <link rel="stylesheet" href="styles.css">
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']],
+        processEscapes: true,
+        macros: {
+          Var: ['\\operatorname{Var}'],
+          Cov: ['\\operatorname{Cov}'],
+          Inf: ['\\operatorname{Inf}'],
+          Stab: ['\\operatorname{Stab}'],
+          Bern: ['\\operatorname{Bern}'],
+          Bin: ['\\operatorname{Bin}'],
+          Poisson: ['\\operatorname{Poisson}'],
+          Geom: ['\\operatorname{Geom}'],
+          Unif: ['\\operatorname{Unif}'],
+          ord: ['\\operatorname{ord}'],
+          lcm: ['\\operatorname{lcm}'],
+          im: ['\\operatorname{im}'],
+          Fix: ['\\operatorname{Fix}'],
+          supp: ['\\operatorname{supp}'],
+          Frac: ['\\operatorname{Frac}'],
+          Aut: ['\\operatorname{Aut}'],
+          Inn: ['\\operatorname{Inn}'],
+          Sym: ['\\operatorname{Sym}'],
+          FV: ['\\operatorname{FV}'],
+          TV: ['\\mathrm{TV}'],
+          KL: ['\\mathrm{KL}']
+        }
+      },
+      svg: {
+        fontCache: 'global'
+      },
+      options: {
+        skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+      },
+      startup: {
+        typeset: false,
+        ready: function () {
+          window.MathJax.startup.defaultReady();
+          window.__MJX_READY = true;
+          if (typeof window.__MJX_ON_READY === 'function') window.__MJX_ON_READY();
+        }
+      }
+    };
+  </script>
+  <script defer src="vendor/mathjax/tex-svg.js" onerror="window.__MJX_FAILED=true;if(typeof window.__MJX_ON_FAIL==='function')window.__MJX_ON_FAIL();"></script>
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>

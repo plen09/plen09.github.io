@@ -4,7 +4,7 @@
 
 ## 打开方式
 
-- **直接双击** `index.html` 即可在 Chrome / Edge / Firefox 中离线使用（零外部网络依赖、内置离线 LaTeX 数学排版引擎，无需本地服务器）。
+- **直接双击** `index.html` 即可在 Chrome / Edge / Firefox 中离线使用（内置本地 MathJax 3.2.2 SVG 渲染引擎 `vendor/mathjax/tex-svg.js` + 零依赖兜底排版，无需联网或本地服务器）。
 - 如需通过本地 HTTP 服务打开：
   ```powershell
   python -m http.server 8766
