@@ -17,7 +17,7 @@ window.CONTENT.push({
       tags: ["检索", "ASL", "平均检索长度"],
       body: `<p><strong>检索</strong>：在数据集合中找出满足给定条件的关键码（或记录）。检索运算的主要操作是<strong>关键码比较</strong>。</p>
 <p><strong>平均检索长度</strong>（Average Search Length，ASL）：</p>
-<p class="formula">ASL = Σᵢ Pᵢ · Cᵢ</p>
+<p class="formula">$$\\text{ASL} = \\sum_i P_i \\cdot C_i$$</p>
 <p>其中 <code>Pᵢ</code> 是检索第 i 个元素的概率，<code>Cᵢ</code> 是找到它所需的比较次数。ASL 要分别计算<strong>成功</strong>与<strong>失败</strong>两种情况。</p>
 <ul>
 <li>成功 ASL：对表中每个元素加权；</li>
@@ -39,7 +39,7 @@ window.CONTENT.push({
 <li>若各元素检索概率不同，应把概率大的元素放在前面，可降低 ASL。</li>
 </ul>
 <p>若成功概率为 p、失败概率为 q=1−p，则总 ASL 为</p>
-<p class="formula">ASL = p·(n+1)/2 + q·(n+1) = (n+1)(1 − p/2)</p>`,
+<p class="formula">$$\\text{ASL} = p \\cdot \\frac{n+1}{2} + q \\cdot (n+1) = (n+1)\\left(1 - \\frac{p}{2}\\right)$$</p>`,
       tip: "监视哨省掉的是“是否越界”的判断，不是关键码比较；失败时仍要比较 n+1 次（包括与监视哨的那次）。"
     },
     {
@@ -227,9 +227,9 @@ return -1;</code></pre>
         12      33     54 68  82</code></pre>
 <p><strong>2.</strong> 检索 75：<code>40 → 61 → 75</code>，3 次，成功，下标 10。检索 50：<code>40 → 61 → 47 → 54</code>，4 次后 <code>left=7, right=6</code>，失败。</p>
 <p><strong>3.</strong> 各层结点数为 1、2、4、5，成功 ASL</p>
-<p class="formula">(1 + 2×2 + 3×4 + 4×5) / 12 = 37/12</p>
+<p class="formula">$$\\text{ASL}_{\\text{成功}} = \\frac{1 + 2\\times 2 + 3\\times 4 + 4\\times 5}{12} = \\frac{37}{12}$$</p>
 <p><strong>4.</strong> 失败区间共 13 个。比较次数为：3 次的有 3 个区间，4 次的有 10 个区间，因此</p>
-<p class="formula">ASL失败 = (3×3 + 4×10) / 13 = 49/13</p>`,
+<p class="formula">$$\\text{ASL}_{\\text{失败}} = \\frac{3\\times 3 + 4\\times 10}{13} = \\frac{49}{13}$$</p>`,
       note: "失败区间的个数是 n+1，不是 n。判定树中的外部结点（空指针）才对应失败情况，数的时候不要漏掉两端。"
     },
     {

@@ -4,22 +4,26 @@ window.CONTENT.push({
   num: "A",
   title: "冲刺附录",
   subtitle: "作业索引 · 46 题训练清单 · 七天路线 · 考场策略",
-  intro: "这一章不引入新知识，只把“接下来怎么练、怎么考”整理成可直接执行的材料：hw8–hw10 的题目索引与关键答案、46 道专题训练题（24 道必刷）、七天复习路线、Python 的 I/O 与内存模板，以及机考的时间分配和失分点清单。建议先做一次限时模拟，再按错题回到对应章节。",
+  intro: "这一章不引入新知识，只把“接下来怎么练、怎么考”整理成可直接执行的材料：hw8–hw12 的题目索引与关键答案、46 道专题训练题（24 道必刷）、七天复习路线、C++14 考场快速 I/O 与防溢出模板，以及机考的时间分配和失分点清单。建议先做一次限时模拟，再按错题回到对应章节。",
   links: [
     { label: "练习题单 PDF", href: "assets/reference/DSA_exam_practice_list.pdf" },
     { label: "真题讲义（完整代码）", href: "assets/reference/DSA_previous_exam_solutions.md" },
-    { label: "hw8 排序作业", href: "assets/hw/hw8.md" },
-    { label: "hw9 外排序作业", href: "assets/hw/hw9.md" },
-    { label: "hw10 检索作业", href: "assets/hw/hw10.md" }
+    { label: "hw8 排序", href: "assets/hw/hw8.md" },
+    { label: "hw9 外排序", href: "assets/hw/hw9.md" },
+    { label: "hw10 检索", href: "assets/hw/hw10.md" },
+    { label: "hw11 索引", href: "assets/hw/hw11.md" },
+    { label: "hw12 高级结构", href: "assets/hw/hw12.md" }
   ],
   knowledge: [
     {
       id: "kA-01",
-      title: "hw8–hw10 作业索引与关键答案",
-      tags: ["作业", "hw8", "hw9", "hw10"],
+      title: "hw8–hw12 作业索引与关键答案速核",
+      tags: ["作业", "hw8", "hw9", "hw10", "hw11", "hw12"],
       body: `<p><strong>hw8 内排序</strong>：快排 Lomuto 分割（轴值 40 共 7 次交换、最终下标 6；中间轴值 9 是最坏分割）、MSD/LSD 基数分桶、Shell 增量 5,2,1、稳定性反例、比较下界 <code>n=5 → 7</code> 次、子集和 <code>O(n2^n)</code> 与归并 <code>O(2^n)</code>、建堆 <code>O(n)</code>。</p>
-<p><strong>hw9 外排序</strong>：置换选择得到 <code>R1: 5,8,11,13,14,18,23,29</code>、<code>R2: 7,10,16,17,19,24</code>、<code>R3: 9</code>；<code>n=2026, M=8</code> 时最多 <code>⌈2026/8⌉=254</code> 个顺串；败者树 <code>L=[6,2,4,8,1,3,5,7]</code>，依次输出 4、7、9；三路哈夫曼 WPL 267、I/O 534，比二路 600 少 66；缓冲区限制 <code>k≤B−1</code>、文件限制 <code>k≤F−1</code>。</p>
-<p><strong>hw10 检索</strong>：判定树根 40，查 75 比较 3 次，查 50 失败比较 4 次；<code>ASL<sub>成功</sub>=37/12</code>、<code>ASL<sub>失败</sub>=49/13</code>；散列 <code>1234 mod 97=70</code>、平方取中 22、折叠 46；链地址成功 <code>16/7</code>、线性探测成功 <code>25/7</code>、失败 <code>39/11</code>；双散列终表 <code>0:22, 1:67, 4:33, 5:44, 6:55, 9:89, 10:78</code>，<code>ASL=2</code>；25 条记录顺序 13 次、二分 <code>99/25</code>、分块 <code>6 / 5.6 / 5.2</code>；<code>α=7/11</code> 时理论值 <code>29/22</code>、<code>15/8</code>、<code>137/32</code>。</p>`,
+<p><strong>hw9 外排序</strong>：M=5 置换选择得到 <code>R1: 5,8,11,13,14,18,23,29</code>、<code>R2: 7,10,16,17,19,24</code>、<code>R3: 9</code>；<code>n=2026, M=8</code> 时最多 <code>⌈2026/8⌉=254</code> 个顺串；败者树 <code>L=[6,2,4,8,1,3,5,7]</code>，依次输出 4、7、9；三路哈夫曼 WPL 267、I/O 534，比二路 600 少 66；缓冲区限制 <code>k≤B−1</code>、文件限制 <code>k≤F−1</code>。</p>
+<p><strong>hw10 检索</strong>：判定树根 40，查 75 比较 3 次，查 50 失败比较 4 次；<code>ASL<sub>成功</sub>=37/12</code>、<code>ASL<sub>失败</sub>=49/13</code>；散列 <code>1234 mod 97=70</code>、平方取中 22、折叠 46；链地址成功 <code>16/7</code>、线性探测成功 <code>25/7</code>、失败 <code>39/11</code>；双散列终表 <code>0:22, 1:67, 4:33, 5:44, 6:55, 9:89, 10:78</code>，<code>ASL=2</code>；25 条记录顺序 13 次、二分 <code>99/25</code>、分块 <code>6 / 5.6 / 5.2</code>；<code>α=7/11</code> 时理论值 <code>29/22</code>、<code>15/8</code>、<code>137/32</code>。</p>
+<p><strong>hw11 索引</strong>：主文件 62500 块；稠密 5883 块 / 稀疏 368 块（每块 170 项）；一级稀疏二分最坏 10 次访外，两级常驻 1 块最多管 462400 条，需三级索引（访外 3 次）；倒排 $A\\cap B=\\{8,19,31\\}$（9 次比较），$A\\cap B\\cap C=\\{8,31\\}$；4 阶 B 树插 60 增高至 3 层共 7 次访外（2 读 5 写），删 <code>35,25,60,40</code> 后根为 <code>[15,45]</code>；B+ 树最大阶 $m=171, L=170$（只能 3 层，无缓存读 4 页，范围 1000 条约 8–9 索引页） vs B 树 $m=128$（3 或 4 层）。</p>
+<p><strong>hw12 高级结构</strong>：字母 Trie 共 10 结点（总字符 19）；Patricia 树 5 内部结点（查 43 落 41 须完整比对）；AVL 插 <code>40,20,10,25,30,22,50,60</code> 触发 LL/LR/RL/RR 四次旋转，终根 <code>25(+1)</code>，删 10、22 后左旋根得 <code>40</code>；$N(1..7)=1,2,4,7,12,20,33$（20 结点高 5–6）；1..7 升序插 AVL 做 4 次单旋得 $\\text{ASL}=17/7$ vs BST 4；伸展树链 7..1 找 1 高 5 vs 连续单旋高 7；<code>Find(10)/Find(40)</code> 树高 $4\\to 5\\to 4$；线段树/BIT <code>RangeSum(1,6)=18</code>，<code>Add(2,5)</code> 后为 <code>23</code>。</p>`,
       tip: "作业答案在对应 hw 文件里可展开查看；先遮住答案自己算一遍，再对照“交换次数/比较次数/ASL”这些容易差 1 的数字。"
     },
     {
@@ -56,22 +60,27 @@ window.CONTENT.push({
     },
     {
       id: "kA-04",
-      title: "Python 输入输出与内存模板",
-      tags: ["Python", "I/O", "内存", "模板"],
-      body: `<p><strong>快速读入</strong>：</p>
-<pre><code>import sys
-data = sys.stdin.buffer.read().split()</code></pre>
-<p><strong>快速输出</strong>：结果放列表，最后 <code>sys.stdout.write('\\n'.join(out))</code>；不要在循环里反复 <code>print</code> 大字符串。</p>
-<p><strong>大输入但不想建 token 列表</strong>：用 <code>re.finditer(rb'-?\\d+', data)</code> 逐个取数（数字去重题）。</p>
-<p><strong>内存敏感</strong>：</p>
+      title: "C++14 考场快速 I/O、防溢出与 STL 模板",
+      tags: ["C++14", "I/O", "long long", "STL", "模板"],
+      body: `<p><strong>标准考场框架（严格 C++14）</strong>：</p>
+<pre class="code-block" data-lang="cpp"><code class="language-cpp">#include &lt;bits/stdc++.h&gt;   // 若评测机不支持，按需引入 iostream/vector/algorithm/queue 等
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    // 用 '\\n' 代替 endl；禁用混用 scanf/printf 与 cin/cout
+    return 0;
+}</code></pre>
+<p><strong>C++14 必查坑点</strong>：</p>
 <ul>
-<li><code>next</code> 数组用 <code>array('i')</code>（01961 限 64MB）；</li>
-<li>不要用 <code>re.sub</code> 处理整份输入（树上求和峰值 227MB）；</li>
-<li>百万级去重不要先 <code>split()</code> 再 <code>dict.fromkeys</code>；用 <code>set</code> + 分批写出；</li>
-<li>树很深时不要递归，用显式栈或 BFS 序。</li>
-</ul>
-<p><strong>整数</strong>：Python 无溢出，但 C++ 的 31807、31811 需要 <code>long long</code>。</p>`,
-      tip: "同一份代码在 PyPy 与 CPython 下的内存/常数不同；OpenJudge 的 Python3 是 CPython，按最坏情况估算。"
+<li><strong>64 位整数溢出</strong>：涉及 $n^2$ 对数（逆序对、连通点对、最小完全图 31811）或累加权值（哈夫曼 31807 可达 $10^{17}$）时，务必使用 <code>long long</code>，乘法写 <code>1LL * a * b</code>；</li>
+<li><strong>不要用 C++17 语法</strong>：考场常锁 <code>-std=c++14</code>，禁止写 <code>auto [u, v] = ...</code>，请用 <code>pair::first/second</code> 或自定义 <code>struct</code>；</li>
+<li><strong>防递归爆栈</strong>：树高可达 $5\\times 10^4$（05414、31812、树上求和）时，改用显式 <code>vector</code> 栈或 BFS 序；</li>
+<li><strong>STL 性能</strong>：<code>unordered_map</code> / <code>unordered_set</code> 预先 <code>reserve(n * 2)</code> 避免频繁 rehash；等值保序排序用 <code>stable_sort</code>；小根堆写 <code>priority_queue&lt;int, vector&lt;int&gt;, greater&lt;int&gt;&gt;</code>；</li>
+<li><strong>多组数据清空</strong>：优先在循环内定义局部 <code>vector</code>，或在全局数组使用前严格 <code>assign</code> / <code>fill</code>，防止上一组残留污染。</li>
+</ul>`,
+      tip: "开 <code>ios::sync_with_stdio(false); cin.tie(nullptr);</code> 后，切记不要再混用 <code>scanf/printf</code>；需要格式化小数（如 03702 保留两位）时可直接用 <code>printf</code> 或 <code>fixed &lt;&lt; setprecision(2)</code>。"
     },
     {
       id: "kA-05",

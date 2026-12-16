@@ -219,7 +219,7 @@ window.CONTENT.push({
       title: "比较排序的下界与算法选择",
       tags: ["判定树", "下界", "总结"],
       body: `<p>只通过两两比较确定次序的排序，称为<strong>比较排序</strong>。n 个互异元素有 <code>n!</code> 种排列，判定树至少有 <code>n!</code> 个叶子；高度为 h 的二叉树最多 <code>2^h</code> 个叶子，所以</p>
-<p class="formula">h ≥ ⌈log₂(n!)⌉ = Ω(n log n)</p>
+<p class="formula">$$h \\ge \\lceil \\log_2(n!) \\rceil = \\Omega(n \\log n)$$</p>
 <p>因此归并排序、堆排序是渐进最优的比较排序；快排平均最优但最坏会退化。桶排序、基数排序不是比较排序，可以突破这个下界，但要求关键字有特殊结构。</p>
 <table>
 <tr><th>算法</th><th>平均</th><th>最坏</th><th>空间</th><th>稳定</th></tr>
@@ -379,7 +379,7 @@ window.CONTENT.push({
       star: 2,
       statement: `<p>用判定树证明：对 n 个互异记录的任何比较排序，最坏情况下至少需要 <code>⌈log₂(n!)⌉</code> 次比较；并计算 n=5 时的下界。</p>`,
       answer: `<p>n 个互异元素共有 <code>n!</code> 种可能的初始排列，排序算法必须能够区分全部 <code>n!</code> 种情况，因此判定树至少有 <code>n!</code> 个叶子。高度为 h 的二叉树最多有 <code>2^h</code> 个叶子，故</p>
-<p class="formula">2^h ≥ n!  ⟹  h ≥ ⌈log₂(n!)⌉</p>
+<p class="formula">$$2^h \\ge n! \\implies h \\ge \\lceil \\log_2(n!) \\rceil$$</p>
 <p>又 <code>log₂(n!) = Θ(n log n)</code>，所以比较排序的最坏时间下界为 <code>Ω(n log n)</code>。</p>
 <p>n=5：<code>5! = 120</code>，<code>⌈log₂120⌉ = 7</code>（因为 <code>2^6=64 &lt; 120 ≤ 128=2^7</code>）。教材给出的最多 7 次比较已达到该下界。</p>`,
       note: "判定树的叶子对应“所有可能的输出排列”，不是“所有元素”。下界针对最坏情况；平均情况下界略低，但仍是 Ω(n log n)。"
@@ -421,7 +421,7 @@ for x in A:
     S = merge(S, T)
 output(S)</code></pre>
 <p>第 i 次加入元素时归并 <code>2^i</code> 个数，总时间</p>
-<p class="formula">Σᵢ₌₁ⁿ O(2^i) = O(2^n)</p>
+<p class="formula">$$\\sum_{i=1}^{n} O(2^i) = O(2^n)$$</p>
 <p>空间 <code>O(2^n)</code>。相比“生成后整体排序”的 <code>O(n2^n)</code>，省去了最后排序。</p>`,
       note: "这个方法本质上利用了“给有序序列整体加同一个数仍有序”的性质；归并时相等元素谁先谁后不影响数值结果。"
     },
@@ -440,7 +440,7 @@ output(S)</code></pre>
       answer: `<ol>
 <li>叶子没有孩子，天然满足堆性质；最后一个非叶结点下标为 <code>⌊n/2⌋−1</code>，从它开始向前，能保证处理某个结点时它的左右子树已经是堆。</li>
 <li>高度为 h 的结点最多有 <code>⌈n/2^(h+1)⌉</code> 个，每个下沉最多 h 层，总代价
-<p class="formula">Σₕ h·n/2^(h+1) = O(n)</p>
+<p class="formula">$$\\sum_{h} h \\cdot \\frac{n}{2^{h+1}} = O(n)$$</p>
 因为级数 <code>Σ h/2^h</code> 收敛。直观上，绝大多数结点在底层，下沉距离很短。</li>
 <li>交换后，除堆顶外，左右子树仍然是堆；只有堆顶可能违反堆性质，因此对它做一次向下筛选即可恢复，代价 <code>O(log n)</code>。</li>
 </ol>`,

@@ -7,7 +7,8 @@ window.CONTENT.push({
   pdf: "assets/slide/第11章索引.pdf",
   intro: "索引解决的是“数据在外存、如何少读盘”的问题：用 (关键码, 指针) 把检索导向记录所在页。本章从稠密/稀疏索引、倒排索引讲到动态索引结构 B 树与 B+ 树，最后落到内存中的平衡结构红黑树。B 树的插入分裂、删除借/合并，以及红黑树的双红、双黑调整，是期末最容易被画图题考到的部分。",
   links: [
-    { label: "ch11 课件笔记", href: "assets/reference/chapter12_advanced_data_structures.pdf" }
+    { label: "hw11 索引作业解答", href: "assets/hw/hw11.md" },
+    { label: "ch11 作业题面 PDF", href: "assets/hw/ch11_homework.pdf" }
   ],
   knowledge: [
     {
@@ -79,7 +80,7 @@ window.CONTENT.push({
       body: `<p>检索是“结点内查找 + 沿指针下降”的交替过程：读入根结点，在结点内顺序（或二分）查找；若未命中，根据关键码区间选择子树指针，继续读下一层；遇到外部空指针则失败。</p>
 <p>设 B 树高为 h（独根 h=1），一次检索最多读 <code>h</code> 个结点，最多 <code>h+1</code> 次访外（含主文件）。</p>
 <p>含 N 个关键码的 B 树，外部空指针有 N+1 个。由每层最少结点数可推出</p>
-<p class="formula">h ≤ 1 + log_{⌈m/2⌉}((N+1)/2)</p>
+<p class="formula">$$h \\le 1 + \\log_{\\lceil m/2 \\rceil}\\!\\left(\\frac{N+1}{2}\\right)$$</p>
 <p>例如 N≈2×10⁶、m=199 时，<code>⌈m/2⌉=100</code>，高度不超过 4 层。</p>`,
       tip: "B 树的优势是“矮胖”：一个结点一次读盘，结点内多存关键码，从而把树高压到很小。计算高度时用最小子树数 ⌈m/2⌉，不是 m。"
     },
@@ -170,7 +171,7 @@ window.CONTENT.push({
 <li>k 阶红黑树的树高 <code>h ≤ 2k+1</code>；</li>
 <li>n 个内部结点的红黑树，阶 <code>k ≥ (h−1)/2</code>，且 <code>n ≥ 2^k−1</code>，所以</li>
 </ul>
-<p class="formula">h ≤ 2 log₂(n+1) + 1 = O(log n)</p>
+<p class="formula">$$h \\le 2 \\log_2(n+1) + 1 = O(\\log n)$$</p>
 <p>因此红黑树的检索、插入、删除都是 <code>O(log n)</code>。它不像 AVL 那样严格平衡，但平衡条件更松，插入删除所需的旋转次数更少。</p>`,
       tip: "红黑树的高度上界是 2log₂(n+1)+1，比 AVL 的 1.44log₂n 略松；换来的优势是更新时旋转少、均摊代价低。"
     },
@@ -222,6 +223,102 @@ window.CONTENT.push({
     }
   ],
   questions: [
+    {
+      id: "q11-hw1",
+      title: "线性索引（稠密/稀疏/多级）与倒排索引求交",
+      source: "hw11 · 第 1 题",
+      kind: "作业",
+      star: 4,
+      statement: `<p><strong>线性索引</strong>：主文件有 $10^6$ 条定长记录，每条 128 B（关键码 8 B），有序存放于 2048 B 的磁盘块中（不跨块）。索引项由关键码 8 B + 块地址 4 B = 12 B 组成，索引块同为 2048 B（不跨块）。</p>
+<p><strong>倒排索引</strong>：三词的升序文档号列表为 <code>A(索引): 3, 8, 12, 19, 24, 31, 40</code>；<code>B(排序): 5, 8, 19, 20, 31, 37</code>；<code>C(散列): 8, 31, 40</code>。</p>
+<ol>
+<li>求主文件磁盘块数，以及稠密/稀疏索引的索引项数、字节数、块数及对主文件的要求；</li>
+<li>一级稀疏索引二分检索最坏访外几次？建二级索引后有多少项/块，常驻内存时访外几次？</li>
+<li>若内存只能常驻 1 个索引块，两级结构最多管理多少记录？本题需建几级索引、访外几次？</li>
+<li>用双指针同步扫描求 $A \\cap B$（列出比较步骤与次数）和 $A \\cap B \\cap C$；多词求交应按什么顺序？</li>
+<li>支持短语查询需加什么信息？新增文档如何维护？</li>
+</ol>`,
+      answer: `<p><strong>1.</strong> 每块存 $2048/128 = 16$ 条记录，主文件占 $\\lceil 10^6 / 16 \\rceil = 62500$ 块。每索引块最多存 $\\lfloor 2048 / 12 \\rfloor = 170$ 项。</p>
+<table>
+<tr><th>类型</th><th>索引项数</th><th>纯索引项字节数</th><th>索引块数</th><th>主文件要求</th></tr>
+<tr><td>稠密索引</td><td>$10^6$</td><td>$1.2 \\times 10^7$ B</td><td>$\\lceil 10^6/170 \\rceil = 5883$</td><td>不要求有序</td></tr>
+<tr><td>稀疏索引</td><td>$62500$</td><td>$750000$ B</td><td>$\\lceil 62500/170 \\rceil = 368$</td><td>必须按关键码有序</td></tr>
+</table>
+<p><strong>2.</strong> 368 块上二分检索最坏读 $\\lfloor\\log_2 368\\rfloor + 1 = 9$ 个索引块 + 1 个数据块 = <strong>10 次访外</strong>。二级索引有 368 项，占 $\\lceil 368/170 \\rceil = 3$ 块；常驻内存时只需读一级索引块 + 数据块 = <strong>2 次访外</strong>。</p>
+<p><strong>3.</strong> 顶层 1 块管 170 个一级块，最多管理 $170 \\times 170 \\times 16 = 462400 < 10^6$ 条记录，不够！因此需建<strong>三级索引</strong>（一级 62500 项 / 368 块 → 二级 368 项 / 3 块 → 三级 3 项 / 1 块）。三级 1 块常驻内存，访外 <strong>3 次</strong>（读二级 + 读一级 + 读数据块）。</p>
+<p><strong>4.</strong> $A \\cap B$ 双指针比较 9 次（3&lt;5, 8&gt;5, <strong>8=8</strong>, 12&lt;19, <strong>19=19</strong>, 24&gt;20, 24&lt;31, <strong>31=31</strong>, 40&gt;37），得 $A \\cap B = \\{8, 19, 31\\}$；再与 C 求交得 $A \\cap B \\cap C = \\{8, 31\\}$。多词求交应<strong>按倒排表长度从小到大（C → B → A）</strong>合并，使中间结果最小、尽早剪枝。</p>
+<p><strong>5.</strong> 短语查询需在倒排表中额外保存<strong>词在文档中的出现位置列表</strong>（判断相邻位置 $p$ 与 $p+1$）。新增文档时分配新 docID、分词记录位置，更新各词倒排表（保持 docID 有序）及文档频率，新词则新建词条。</p>`,
+      note: "计算题常考“记录/索引项不跨块”——一定要用向下取整 ⌊块大小/项大小⌋ 算每块容量，再用向上取整 ⌈总数/每块容量⌉ 算块数！"
+    },
+    {
+      id: "q11-hw2",
+      title: "4 阶 B 树完整插入分裂、磁盘 I/O 与删除演练",
+      source: "hw11 · 第 2 题",
+      kind: "作业",
+      star: 4,
+      statement: `<p>从空树建立 4 阶 B 树（每结点 1–3 个关键码，分裂时取排序后第 3 个关键码上移，左 2 右 1）。依次插入：<code>25, 10, 40, 5, 15, 30, 50, 20, 35, 45, 55, 60</code>。</p>
+<ol>
+<li>列出每次分裂（溢出结点、上移码、左右结点）并画出最终 4 阶 B 树；</li>
+<li>哪次插入使树增高到 3 层？无缓存时这次插入共访外几次（读/写明细）？</li>
+<li>依次删除 <code>35, 25, 60, 40</code>（下溢先看左兄弟再看右兄弟，不能借则合并），画出每步结果；</li>
+<li>以 $10^6$ 个关键码为例，解释外存索引为何用 B/B+ 树而不用 AVL/红黑树。</li>
+</ol>`,
+      answer: `<p><strong>1.</strong> 五次分裂记录：</p>
+<table>
+<tr><th>插入</th><th>溢出结点</th><th>上移</th><th>左结点</th><th>右结点</th></tr>
+<tr><td>5</td><td><code>[5,10,25,40]</code></td><td>25</td><td><code>[5,10]</code></td><td><code>[40]</code></td></tr>
+<tr><td>20</td><td><code>[5,10,15,20]</code></td><td>15</td><td><code>[5,10]</code></td><td><code>[20]</code></td></tr>
+<tr><td>35</td><td><code>[30,35,40,50]</code></td><td>40</td><td><code>[30,35]</code></td><td><code>[50]</code></td></tr>
+<tr><td>60</td><td><code>[45,50,55,60]</code></td><td>55</td><td><code>[45,50]</code></td><td><code>[60]</code></td></tr>
+<tr><td>60(根)</td><td><code>[15,25,40,55]</code></td><td>40</td><td><code>[15,25]</code></td><td><code>[55]</code></td></tr>
+</table>
+<pre><code>最终 4 阶 B 树：
+                         [40]
+                     /          \\
+                [15, 25]        [55]
+               /    |    \\      /    \\
+          [5, 10] [20] [30,35] [45,50] [60]</code></pre>
+<p><strong>2.</strong> 插入 <code>60</code> 时树增高到 3 层。访外共 <strong>7 次（读 2 + 写 5）</strong>：读原根 <code>[15,25,40]</code>、读叶 <code>[45,50,55]</code>；写分裂叶左 <code>[45,50]</code>、右 <code>[60]</code>、写原根分裂左 <code>[15,25]</code>、右 <code>[55]</code>、写新根 <code>[40]</code>。</p>
+<p><strong>3.</strong> 依次删除：</p>
+<ul>
+<li><strong>删 35</strong>：叶 <code>[30,35]</code> 直接删 → <code>[30]</code>。</li>
+<li><strong>删 25</strong>：与中序后继 <code>30</code> 对换后删叶变空；左兄 <code>[20]</code> 不能借 → 与左兄及父分界码 <code>30</code> 合并为 <code>[20,30]</code>，父变为 <code>[15]</code>。</li>
+<li><strong>删 60</strong>：叶变空，左兄 <code>[45,50]</code> 有 2 个码可借 → 父 <code>55</code> 下移，左兄 <code>50</code> 上移，右半变为父 <code>[50]</code>、叶 <code>[45]</code> 与 <code>[55]</code>。</li>
+<li><strong>删 40</strong>：与后继 <code>45</code> 对换后删叶变空；无左兄，右兄 <code>[55]</code> 不能借 → 合并为 <code>[50,55]</code>，父 <code>[50]</code> 变空；其左兄 <code>[15]</code> 不能借 → 与左兄及根 <code>45</code> 合并为新根 <code>[15,45]</code>，树高降为 2！</li>
+</ul>
+<pre><code>全部删除后：
+                  [15, 45]
+                 /    |    \\
+            [5, 10] [20,30] [50,55]</code></pre>
+<p><strong>4.</strong> $10^6$ 个关键码的平衡 BST 至少有 $\\lceil\\log_2(10^6+1)\\rceil = 20$ 层，按结点读盘最坏需 20 次 I/O；而 B/B+ 树单块高扇出（阶数百级），树高仅 3–4 层，访外大幅减少。</p>`,
+      note: "可以点击顶部「互动实验室 → B 树模拟器」，直接加载 hw11 预设序列 25,10,40,5,15,30,50,20,35,45,55,60 逐步观察每次分裂与删除！"
+    },
+    {
+      id: "q11-hw3",
+      title: "B+ 树 vs B 树的最大阶、树高界与范围查询 I/O",
+      source: "hw11 · 第 3 题",
+      kind: "作业",
+      star: 4,
+      statement: `<p>主文件 $N=10^6$ 条记录，页大小 4096 B，关键码 16 B，指针 8 B。B+ 树内部结点有 $m$ 个子指针和 $m-1$ 个关键码；叶结点含 $L$ 个 (16+8=24 B) 索引项 + 前后 2 个指针 (16 B)。</p>
+<ol>
+<li>求 B+ 树最大阶 $m$ 和叶容量 $L$；</li>
+<li>写出 $h$ 层 B+ 树最少/最多记录数并判断 $10^6$ 记录的层数；求主码检索读页数，及前两层常驻内存所需空间与读页数；</li>
+<li>改用 B 树（每关键码另带 8 B 记录指针），求最大阶与可能层数，对比说明 B+ 树优势；</li>
+<li>范围查询连续 1000 条记录，叶满时 B+ 树约读多少索引页？B 树有何不便？</li>
+</ol>`,
+      answer: `<p><strong>1.</strong> 内部结点：$8m + 16(m-1) \\le 4096 \\implies 24m \\le 4112 \\implies \\mathbf{m = 171}$。叶结点：$24L + 16 \\le 4096 \\implies \\mathbf{L = 170}$。</p>
+<p><strong>2.</strong> 非根内部结点至少 $\\lceil 171/2 \\rceil = 86$ 子，叶至少 $\\lceil 170/2 \\rceil = 85$ 项。对 $h \\ge 2$：$N_{\\max}(h)=171^{h-1}\\cdot 170$，$N_{\\min}(h)=2\\cdot 86^{h-2}\\cdot 85$。</p>
+<table>
+<tr><th>层数 h</th><th>最少记录数</th><th>最多记录数</th></tr>
+<tr><td>2</td><td>170</td><td>29,070</td></tr>
+<tr><td>3</td><td>14,620</td><td>4,970,970</td></tr>
+<tr><td>4</td><td>1,257,320</td><td>850,035,870</td></tr>
+</table>
+<p>因 $29070 < 10^6 < 1257320$，B+ 树<strong>只能有 3 层</strong>。无缓存读 <strong>4 页</strong>（3 索引页 + 1 主文件页）。若根与第 2 层全常驻内存：按满根估算 $(1+171)\\times 4\\text{ KiB} = 688\\text{ KiB}$（按实际 $k\\in[35,136]$ 则为 $144\\text{–}548\\text{ KiB}$），检索仅需读 <strong>2 页</strong>（叶 + 主文件）。</p>
+<p><strong>3.</strong> B 树：$8m + (16+8)(m-1) \\le 4096 \\implies 32m \\le 4120 \\implies \\mathbf{m = 128}$（非根最少 63 码、最多 127 码）。$N_{\\max}(h)=128^h-1$，$N_{\\min}(h)=2\\cdot 64^{h-1}-1$：$h=3$ 为 $[8191, 2097151]$，$h=4$ 为 $[524287, 2.68\\times 10^8]$，故 B 树可能有 <strong>3 或 4 层</strong>。B+ 树内部结点不放记录地址使阶从 128 升至 171，扇出大、树更矮。</p>
+<p><strong>4.</strong> B+ 树先定位左端点叶页（读 2 个内部页），再顺叶链表扫描：1000 条记录需 $\\lceil 1000/170 \\rceil = 6$ 页（若非首项开始最多 7 页），无缓存共读 <strong>8–9 个索引页</strong>（前两层缓存则仅 6–7 页）。B 树需跨层中序回溯，随机 I/O 多；但单点查找恰好命中高层内部结点时，B 树可比 B+ 树更早结束。</p>`,
+      note: "这道题是期末笔试压轴计算大题的黄金模板！务必熟记公式：$N_{\\max}^{\\text{B+}}(h)=m^{h-1}L$，$N_{\\min}^{\\text{B+}}(h)=2\\lceil m/2\\rceil^{h-2}\\lceil L/2\\rceil$，$N_{\\max}^{\\text{B}}(h)=m^h-1$。"
+    },
     {
       id: "q11-01",
       title: "m 阶 B 树的关键码范围与高度",

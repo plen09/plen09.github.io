@@ -3,11 +3,13 @@ window.CONTENT.push({
   id: "ch12",
   num: "12",
   title: "高级数据结构",
-  subtitle: "矩阵压缩 · 广义表 · Trie · 最佳 BST · AVL · 伸展树",
+  subtitle: "矩阵压缩 · 广义表 · Trie · 最佳 BST · AVL · 伸展树 · 线段树与树状数组",
   pdf: "assets/slide/第12章高级数据结构.pdf",
-  intro: "本章是“数据结构的设计课”：先讲多维数组与特殊矩阵如何压缩存储，再讲广义表与动态存储管理，最后用 Trie、最佳二叉搜索树、AVL 树和伸展树展示“针对不同访问模式改造 BST”的四种思路。期末复习的重点是地址公式、压缩后的下标换算、最佳 BST 的动态规划递推，以及 AVL 四种旋转和伸展树的 zig-zig/zig-zag。",
+  intro: "本章是“数据结构的设计课”：从多维数组与稀疏矩阵压缩、广义表与动态存储管理，到针对特定访问模式优化的 Trie/Patricia、最佳 BST（区间 DP）、AVL 树、伸展树，以及区间查询利器线段树与树状数组（hw12 压轴）。期末重点集中在地址映射、AVL 四种旋转与删除回溯、伸展树 zig-zig 均摊性质，以及线段树/BIT 手算。",
   links: [
-    { label: "ch12 核心笔记", href: "assets/reference/chapter12_advanced_data_structures.pdf" }
+    { label: "hw12 高级结构作业解答", href: "assets/hw/hw12.md" },
+    { label: "ch12 作业题面 PDF", href: "assets/hw/ch12_homework.pdf" },
+    { label: "ch12 核心讲义 PDF", href: "assets/reference/chapter12_advanced_data_structures.pdf" }
   ],
   knowledge: [
     {
@@ -20,8 +22,8 @@ window.CONTENT.push({
 <li><strong>列优先</strong>：先排最左下标，从左到右，最后排最右下标；FORTRAN 采用。</li>
 </ul>
 <p>设各维下界为 0，每个元素占 d 个单元：</p>
-<p class="formula">二维 A[m][n]：LOC(a[i][j]) = LOC(a[0][0]) + (i·n + j)·d</p>
-<p class="formula">三维 A[m][n][p]：LOC(a[i][j][k]) = LOC(a[0][0][0]) + (i·n·p + j·p + k)·d</p>
+<p class="formula">$$\\text{LOC}(a[i][j]) = \\text{LOC}(a[0][0]) + (i \\cdot n + j)\\cdot d$$</p>
+<p class="formula">$$\\text{LOC}(a[i][j][k]) = \\text{LOC}(a[0][0][0]) + (i \\cdot n \\cdot p + j \\cdot p + k)\\cdot d$$</p>
 <p>列优先把公式中的下标顺序反过来：二维为 <code>(j·m + i)·d</code>。</p>`,
       tip: "行优先的“行”变化最慢、列变化最快，所以乘的是列数 n；列优先乘的是行数 m。手算时先写出前缀乘积，再代入下标。"
     },
@@ -30,9 +32,9 @@ window.CONTENT.push({
       title: "对称矩阵的压缩存储",
       tags: ["对称矩阵", "压缩", "下标换算"],
       body: `<p>n 阶对称矩阵满足 <code>a[i][j]=a[j][i]</code>，只需存下三角（含对角线），共</p>
-<p class="formula">1+2+…+n = n(n+1)/2</p>
-<p>个元素。按行优先存下三角，<code>a[i][j]</code>（i≥j）在一维数组中的下标为</p>
-<p class="formula">k = i(i+1)/2 + j</p>
+<p class="formula">$$1 + 2 + \\dots + n = \\frac{n(n+1)}{2}$$</p>
+<p>个元素。按行优先存下三角，<code>a[i][j]</code>（$i \\ge j$）在一维数组中的下标为</p>
+<p class="formula">$$k = \\frac{i(i+1)}{2} + j$$</p>
 <p>若 i&lt;j，则交换 i、j 后套用上式（利用对称性）。</p>
 <p>上三角的公式类似：<code>k = j(j+1)/2 + i</code>（i≤j）。</p>`,
       tip: "对称矩阵只存一半，访问时先判断 i、j 的大小，必要时交换。公式中的 <code>i(i+1)/2</code> 是前 i 行（0..i−1）的元素个数。"
@@ -138,9 +140,9 @@ window.CONTENT.push({
       tags: ["最佳BST", "动态规划", "ASL"],
       body: `<p>同一组关键码，不同插入次序会得到不同形态的 BST，检索代价也不同。给定每个关键码的检索概率 <code>pᵢ</code> 和每个失败区间的概率 <code>qᵢ</code>，使平均检索长度最小的 BST 称为<strong>最佳 BST</strong>。</p>
 <p>定义 <code>C(i,j)</code> 为包含关键码 <code>key[i+1..j]</code> 的最佳子树的代价，<code>W(i,j)</code> 为这些关键码与失败区间的权和：</p>
-<p class="formula">W(i,j) = Σ_{x=i+1..j} pₓ + Σ_{x=i..j} qₓ</p>
-<p>若以 <code>key[k]</code>（i&lt;k≤j）为根，则</p>
-<p class="formula">C(i,j) = W(i,j) + min_{i&lt;k≤j} ( C(i,k−1) + C(k,j) )</p>
+<p class="formula">$$W(i,j) = \\sum_{x=i+1}^{j} p_x + \\sum_{x=i}^{j} q_x$$</p>
+<p>若以 <code>key[k]</code>（$i < k \\le j$）为根，则</p>
+<p class="formula">$$C(i,j) = W(i,j) + \\min_{i < k \\le j} \\bigl( C(i,k-1) + C(k,j) \\bigr)$$</p>
 <p>边界 <code>C(i,i)=0</code>。按区间长度从小到大计算，最后 <code>C(0,n)</code> 即最小代价；用 <code>R(i,j)</code> 记录最优根。</p>`,
       tip: "W(i,j) 是“把整棵子树下移一层”增加的代价；min 部分选最优根。计算顺序必须是区间长度递增，保证子区间已求出。"
     },
@@ -149,7 +151,7 @@ window.CONTENT.push({
       title: "AVL 树：平衡因子与四种旋转",
       tags: ["AVL", "平衡因子", "LL", "RR", "LR", "RL"],
       body: `<p>AVL 树要求每个结点左右子树高度差不超过 1。<strong>平衡因子</strong></p>
-<p class="formula">bf(x) = 右子树高度 − 左子树高度 ∈ {−1,0,1}</p>
+<p class="formula">$$\\text{bf}(x) = h_{\\text{右}} - h_{\\text{左}} \\in \\{-1, 0, +1\\}$$</p>
 <p>插入后若某祖先 <code>|bf|=2</code>，按失衡形态调整（A 为失衡结点，B 为 A 的孩子，C 为 B 的孩子）：</p>
 <ul>
 <li><strong>LL</strong>（bf(A)=−2，B 是左孩子，C 在 B 左侧）：以 B 为轴右旋 A；</li>
@@ -188,9 +190,175 @@ window.CONTENT.push({
 <li>适合局部性强的访问序列；实现比 AVL/红黑树简单，不需要维护高度或颜色。</li>
 </ul>`,
       tip: "zig-zig 必须“先转父、再转子”，不能像 AVL 双旋那样先转 x；这是伸展树摊还分析成立的关键。zig-zag 才是先转 x。"
+    },
+    {
+      id: "k12-14",
+      title: "线段树（Segment Tree）：区间查询与修改",
+      tags: ["线段树", "区间求和", "O(log n)", "懒标记"],
+      body: `<p>线段树把数组下标区间 $[0, n-1]$ 递归二分，每个结点维护一个区间 $[L, R]$ 的聚合信息（如区间和、最值）：</p>
+<ul>
+<li>非叶结点取 $\\text{mid} = \\lfloor(L+R)/2\\rfloor$，左孩子维护 $[L, \\text{mid}]$，右孩子维护 $[\\text{mid}+1, R]$；叶结点对应单点 $[i, i]$；</li>
+<li><strong>区间查询</strong>：当前区间完全包含在查询区间 $[l, r]$ 内时直接返回结点值；否则仅递归有交集的孩子。每层最多访问 2 个需继续劈开的结点，总访问结点数 $O(\\log n)$；</li>
+<li><strong>单点修改</strong>：沿根到叶修改包含该下标的 $O(\\log n)$ 个祖先结点；</li>
+<li><strong>区间修改 + 懒标记（Lazy Propagation）</strong>：区间加值时只给完全覆盖的结点打标记，需要下传时再 <code>pushDown</code>，保持 $O(\\log n)$；</li>
+<li>数组建树通常开 <code>4n</code> 空间，空间复杂度 $O(n)$。</li>
+</ul>`,
+      tip: "线段树通用性极强：不仅能求和，还能维护区间最大/最小值、GCD、最大子段和，加懒标记即可支持区间修改。"
+    },
+    {
+      id: "k12-15",
+      title: "树状数组（Fenwick Tree / BIT）与 lowbit",
+      tags: ["树状数组", "BIT", "lowbit", "前缀和"],
+      body: `<p>树状数组下标从 <code>1</code> 到 <code>n</code>，核心运算为提取二进制最低位的 1：</p>
+<div class="math-block">$$\\operatorname{lowbit}(x) = x \\mathbin{\\&} (-x)$$</div>
+<p><code>C[i]</code> 保存以位置 <code>i</code> 结尾、长度为 $\\operatorname{lowbit}(i)$ 的一段元素之和，即区间 $[i - \\operatorname{lowbit}(i) + 1,\\; i]$。</p>
+<pre class="code-block" data-lang="cpp"><code class="language-cpp">// 单点增加：沿 i += lowbit(i) 向上更新
+void add(int i, int delta) {
+    for (; i &lt;= n; i += i &amp; -i) C[i] += delta;
+}
+// 前缀和 S(i) = A[1..i]：沿 i -= lowbit(i) 累加
+int query(int i) {
+    int s = 0;
+    for (; i &gt; 0; i -= i &amp; -i) s += C[i];
+    return s;
+}</code></pre>
+<ul>
+<li>区间和 $[l, r]$（1-indexed）$= \\text{query}(r) - \\text{query}(l-1)$；</li>
+<li>单点修改与前缀查询均严格 $O(\\log n)$，空间严格 $n+1$，常数极小、代码极短；</li>
+<li>典型考题：逆序对计数、二维偏序（2024 真题 31808）、动态区间和（hw12 第 4 题）。</li>
+</ul>`,
+      tip: "口诀：<strong>修改往上爬（+lowbit），查询往下跳（-lowbit）</strong>。注意原数组 0-indexed 转 BIT 1-indexed 时下标要 +1！"
+    },
+    {
+      id: "k12-16",
+      title: "伸展树区间操作与最佳 BST 完整课件例题",
+      tags: ["伸展树", "区间翻转", "最佳BST", "DP表"],
+      body: `<p><strong>伸展树维护序列区间 $[a, b]$</strong>（按中序次序表示数组位置，结点维护子树大小 <code>sz</code>）：</p>
+<ol>
+<li>将第 $a-1$ 个结点 $L$ 伸展到根；</li>
+<li>将第 $b+1$ 个结点 $R$ 伸展到 $L$ 的右孩子；</li>
+<li>此时 $R$ 的左子树恰好精确对应区间 $[a, b]$！可在其根打翻转/区间加懒标记，或整体切下移动。</li>
+</ol>
+<p><strong>最佳 BST 课件经典例题</strong>（$B, D, F, H$，$p=(3,5,4,1)$，$q=(1,5,4,3,2)$，总权 $W(0,4)=28$）：按区间长度递增填 DP 表，最终枚举 4 个根的代价依次为 $68, \\mathbf{57}, 62, 71$，最优根为 <strong>D</strong>，左子树 $B$，右子树根 $F$（右孩子 $H$），最小总代价 $C(0,4)=57$，平均比较次数 $\\text{ASL}=57/28 \\approx 2.036$。</p>`,
+      tip: "最佳 BST 中“频率最高的结点不一定作根”，必须看整棵树的总带权代价 $W(i,j)+C(i,k-1)+C(k,j)$。"
     }
   ],
   questions: [
+    {
+      id: "q12-hw1",
+      title: "字母 Trie（pass/end/删除）与二叉 Trie → Patricia 压缩",
+      source: "hw12 · 第 1 题",
+      kind: "作业",
+      star: 4,
+      statement: `<p><strong>字母 Trie</strong>：依次插入 <code>he, her, hers, his, she, shed</code>，维护 <code>end</code> 与 <code>pass</code>。</p>
+<p><strong>二叉 Trie</strong>：插入 6 位二进制整数 <code>5, 7, 18, 40, 41, 52</code>（范围内仅剩 1 码停止划分）。</p>
+<ol>
+<li>画出字母 Trie，比较结点数（不含根）与总字符数为何不等；</li>
+<li>写出查找 <code>her, hi, shy</code>、以 <code>he</code> 为前缀的词数，及对 <code>sheds, hero, hit</code> 的最长前缀匹配；</li>
+<li>依次删除 <code>he, hers, his</code>，说明哪些结点被回收；</li>
+<li>画出二叉 Trie 与压缩后的 Patricia 树，说明查找 <code>41</code> 与 <code>43</code> 比较哪些位及结果；</li>
+<li>对比 Trie 与平衡 BST 查找字符串的时间复杂度及 Trie 空间改进办法。</li>
+</ol>`,
+      answer: `<p><strong>1.</strong> 字母 Trie（<code>*</code> 表示 <code>end=true</code>，括号为 <code>pass</code>），不含根共 <strong>10 个结点</strong>，小于总字符数 19，因为 <code>he/her/hers</code>、<code>she/shed</code> 等共享前缀结点。</p>
+<pre><code>root
+|-- h(4)
+|   |-- e(3)* -&gt; r(2)* -&gt; s(1)*
+|   \`-- i(1)  -&gt; s(1)*
+\`-- s(2) -&gt; h(2) -&gt; e(2)* -&gt; d(1)*</code></pre>
+<p><strong>2.</strong> 查 <code>her</code> 成功；查 <code>hi</code> 路径存在但 <code>end=false</code> 失败；查 <code>shy</code> 无 <code>y</code> 分支失败。前缀 <code>he</code> 词数直接读 <code>pass=3</code>。最长前缀匹配：<code>sheds → shed</code>，<code>hero → her</code>，<code>hit → 无匹配</code>。</p>
+<p><strong>3.</strong> 删 <code>he</code>：仅清 <code>end</code>，不回收；删 <code>hers</code>：回收 <code>s</code> 结点；删 <code>his</code>：回收 <code>s</code> 与 <code>i</code> 两结点，剩 <code>her, she, shed</code>。</p>
+<p><strong>4.</strong> 二进制：<code>5=000101, 7=000111, 18=010010, 40=101000, 41=101001, 52=110100</code>。二叉 Trie 共 10 个内部结点（叶深度：5,5,2,6,6,2）。压缩单孩子内部结点得 Patricia 树，恰有 $6-1=\\mathbf{5}$ 个内部结点（<code>b[0]</code>, 左 <code>b[1]→b[4](5,7) / 18</code>, 右 <code>b[1]→b[5](40,41) / 52</code>）。</p>
+<ul>
+<li>查 <code>41(101001)</code>：比第 0,1,5 位 <code>(1,0,1)</code> → 到叶 41，比对完整码，<strong>成功</strong>；</li>
+<li>查 <code>43(101011)</code>：同样比第 0,1,5 位 <code>(1,0,1)</code> → 到叶 41，比对完整码不等，<strong>失败</strong>！</li>
+</ul>
+<p><strong>5.</strong> Trie 形状与插入次序无关。查找长 $L$ 的词，Trie 为 $O(L)$（与词数 $n$ 无关），平衡 BST 最坏 $O(L\\log n)$。空间改进：用链表/哈希/有序数组仅存非空分支，或路径压缩（Patricia）。</p>`,
+      note: "Patricia 树高频陷阱：跳过了中间位，所以走到叶子后<strong>必须核对完整关键码</strong>才能判定成功或失败！"
+    },
+    {
+      id: "q12-hw2",
+      title: "AVL 树完整插入/删除演练与最少结点数 N(h) 递推",
+      source: "hw12 · 第 2 题",
+      kind: "作业",
+      star: 4,
+      statement: `<p>约定 $bf = h_R - h_L$，空树高 0，单结点高 1。依次插入 <code>40, 20, 10, 25, 30, 22, 50, 60</code>：</p>
+<ol>
+<li>写出每次失衡的危急结点、类型与旋转，画出最终树并标出所有平衡因子；</li>
+<li>依次删除 <code>10</code> 和 <code>22</code>，画出调整结果，并解释“插入至多调一次，删除可能调到根”；</li>
+<li>写出高 $h$ 的 AVL 树最少结点数 $N(h)$ 递推式，求 $N(1..6)$ 及 20 个结点的最小/最大高度；</li>
+<li>按 <code>1..7</code> 升序插入普通 BST 与 AVL 树，比较旋转次数与成功 ASL。</li>
+</ol>`,
+      answer: `<p><strong>1.</strong> 四次失衡调整：</p>
+<ul>
+<li>插 <code>10</code>：危急 <code>40</code>（LL）→ 右旋 40，得 <code>20(10, 40)</code>；</li>
+<li>插 <code>30</code>：危急 <code>40</code>（LR）→ 左旋 25、右旋 40，得 <code>20(10, 30(25, 40))</code>；</li>
+<li>插 <code>22</code>：危急 <code>20</code>（RL）→ 右旋 30、左旋 20，得 <code>25(20(10, 22), 30(-, 40))</code>；</li>
+<li>插 <code>50</code>：危急 <code>30</code>（RR）→ 左旋 30，得 <code>25(20(10, 22), 40(30, 50))</code>；插 <code>60</code> 不失衡。</li>
+</ul>
+<pre><code>最终 AVL 树（括号为 bf = hR - hL，树高 4）：
+                 25(+1)
+              /          \\
+           20(0)         40(+1)
+          /    \\         /    \\
+       10(0)  22(0)   30(0)  50(+1)
+                                 \\
+                                 60(0)</code></pre>
+<p><strong>2.</strong> 删 <code>10</code>：20 的 bf 变 +1，高度不变无需调。删 <code>22</code>：20 高度由 2 降为 1，根 <code>25</code> 的 bf 变 +2（RR）→ 左旋 25，新根为 <code>40(25(20, 30), 50(-, 60))</code>，树高降为 3。插入旋转使子树恢复原高即停；删除旋转后子树仍可能矮 1，故需继续向上传播。</p>
+<p><strong>3.</strong> $N(0)=0, N(1)=1, N(h)=1+N(h-1)+N(h-2)$ → $N(1..7) = \\mathbf{1, 2, 4, 7, 12, 20, 33}$。20 个结点最小高度 <strong>5</strong>（$2^4-1 < 20 \\le 2^5-1$），最大高度 <strong>6</strong>（$N(6)=20 < N(7)=33$）。</p>
+<p><strong>4.</strong> 普通 BST 退化为右斜链，$\\text{ASL}_{\\text{BST}}=(1+\\dots+7)/7 = \\mathbf{4}$。AVL 树在插入 3,5,6,7 时做 <strong>4 次 RR 左单旋</strong>，得到 7 结点完美二叉树，$\\text{ASL}_{\\text{AVL}}=(1+2\\times 2+3\\times 4)/7 = \\mathbf{17/7}$。</p>`,
+      note: "可以直接去「互动实验室 → AVL 旋转模拟器」，点击 hw12 预设一键动画演示这 8 次插入和 2 次删除！"
+    },
+    {
+      id: "q12-hw3",
+      title: "伸展树一字/之字旋转、左斜链对比与 Find(10)/Find(40)",
+      source: "hw12 · 第 3 题",
+      kind: "作业",
+      star: 4,
+      statement: `<ol>
+<li>画出左-左一字形（zig-zig）与左-右之字形（zig-zag）旋转前后结构（含子树 $A,B,C,D$）；</li>
+<li>对左斜链 <code>7→6→5→4→3→2→1</code> 访问 <code>1</code>，对比 (a) 伸展树规则 与 (b) 连续单旋父结点 的最终树高，解释为何 zig-zig 不能替代；</li>
+<li>对树 <code>50(30(20(10,-), 40), 70)</code> 依次执行 <code>Find(10)</code> 和 <code>Find(40)</code>，写出旋转类型与树高变化；</li>
+<li>解释“均摊 $O(\\log n)$”含义及与 AVL 树的适用场合差异。</li>
+</ol>`,
+      answer: `<p><strong>1.</strong> zig-zig（先右旋 $z$ 再右旋 $y$）：$x$ 到顶，左 $A$ 右 $y(B, z(C,D))$；zig-zag（先左旋 $y$ 再右旋 $z$）：$x$ 到顶，左 $y(A,B)$ 右 $z(C,D)$。两者均使 $x$ 上升 2 层且保中序。</p>
+<p><strong>2.</strong> 原链高 7。均做 6 次单旋：(a) 按 zig-zig 规则依次对 <code>(1,2,3),(1,4,5),(1,6,7)</code> 旋转，最终树高降为 <strong>5</strong>；(b) 连续单旋只把链 <code>7→6→…→2</code> 挂到 1 右侧，树高仍为 <strong>7</strong>！一字形“先提父再提子”才能同步压扁路径深度，是均摊 $O(\\log n)$ 成立的关键。</p>
+<p><strong>3.</strong> 原树高 4：</p>
+<ul>
+<li><code>Find(10)</code>：先对 <code>10,20,30</code> 做 zig-zig（右旋 30、右旋 20），再对根 50 做 zig（右旋 50）→ 得 <code>10(-, 50(20(-, 30(-, 40)), 70))</code>，树高变 <strong>5</strong>；</li>
+<li><code>Find(40)</code>：路径 <code>10→50→20→30→40</code>，先对 <code>40,30,20</code> 做 zig-zig（左旋 20、左旋 30），再对 <code>40,50,10</code> 做 zig-zag（右旋 50、左旋 10）→ 得 <code>40(10(-, 30(20,-)), 50(-, 70))</code>，树高变 <strong>4</strong>。树高变化为 $4 \\to 5 \\to 4$（伸展不保证每次都变矮）。</li>
+</ul>
+<p><strong>4.</strong> 均摊 $O(\\log n)$ 指连续 $m$ 次操作总代价 $O((m+n)\\log n)$，但<strong>单次最坏仍可达 $\\Theta(n)$</strong>。AVL 保证单次最坏 $O(\\log n)$ 适合稳定延迟需求；伸展树无需平衡因子、热点数据常驻根部，适合访问局部性强的场景。</p>`,
+      note: "伸展树考题几乎必考“为什么 zig-zig 必须先转祖父再转父”——用 7..1 左斜链的高 5 vs 高 7 举例最有说服力！"
+    },
+    {
+      id: "q12-hw4",
+      title: "线段树与树状数组（BIT）：RangeSum(1,6) 与 Add(2,5)",
+      source: "hw12 · 第 4 题",
+      kind: "作业",
+      star: 4,
+      statement: `<p>给定 <code>A[0..7] = [4, -1, 7, 2, 8, -3, 5, 6]</code>。</p>
+<ol>
+<li>画出 15 个结点的线段树；</li>
+<li>写出线段树执行 <code>RangeSum(1, 6)</code> 访问的 9 个结点及直接采用的 4 个区间；</li>
+<li>写出树状数组 <code>C[1..8]</code> 的覆盖范围与初值，并计算 <code>RangeSum(1, 6) = S(7) - S(1)</code>；</li>
+<li>执行 <code>Add(2, 5)</code> 后，分别写出线段树与树状数组修改的结点及新的 <code>RangeSum(1, 6)</code>；</li>
+<li>比较普通数组、前缀和数组、树状数组、线段树的复杂度与特点。</li>
+</ol>`,
+      answer: `<p><strong>1 &amp; 2.</strong> 线段树根 <code>[0,7]=28</code>，左 <code>[0,3]=12</code>（<code>[0,1]=3</code>, <code>[2,3]=9</code>），右 <code>[4,7]=16</code>（<code>[4,5]=5</code>, <code>[6,7]=11</code>）。查询 <code>RangeSum(1,6)</code> 依次访问 9 个结点，<strong>直接采用</strong> 4 个不相交区间：<code>[1,1]=-1</code>、<code>[2,3]=9</code>、<code>[4,5]=5</code>、<code>[6,6]=5</code>，和为 <strong>18</strong>。</p>
+<p><strong>3.</strong> 树状数组 <code>C[1..8] = [4, 3, 7, 12, 8, 5, 5, 28]</code>（覆盖长度依次为 <code>lowbit = 1,2,1,4,1,2,1,8</code>）。</p>
+<ul>
+<li>$S(7) = C[7]+C[6]+C[4] = 5+5+12 = 22$（路径 <code>7→6→4→0</code>）；</li>
+<li>$S(1) = C[1] = 4$（路径 <code>1→0</code>）→ $\\text{RangeSum}(1,6) = 22 - 4 = \\mathbf{18}$。</li>
+</ul>
+<p><strong>4.</strong> <code>Add(2, 5)</code> 使 <code>A[2]</code> 由 7 变 12：</p>
+<ul>
+<li>线段树更新 4 个祖先：<code>[2,2]:7→12</code>、<code>[2,3]:9→14</code>、<code>[0,3]:12→17</code>、<code>[0,7]:28→33</code>；</li>
+<li>树状数组（下标 2 对应 <code>i=3</code>，路径 <code>3→4→8</code>）更新 3 处：<code>C[3]:7→12</code>、<code>C[4]:12→17</code>、<code>C[8]:28→33</code>；</li>
+<li>新查询结果：$S(7)-S(1) = (5+5+17)-4 = \\mathbf{23}$。</li>
+</ul>
+<p><strong>5.</strong> 四种方法对比：普通数组修改 $O(1)$ / 查询 $O(n)$；前缀和修改 $O(n)$ / 查询 $O(1)$；树状数组均 $O(\\log n)$（代码极短、常数小、适合可减前缀和）；线段树均 $O(\\log n)$（常数略大但支持最值与懒标记区间修改）。</p>`,
+      note: "注意 0-indexed 数组 <code>RangeSum(1, 6)</code> 对应 1-indexed 区间 <code>[2, 7]</code>，因此用 $S(7)-S(1)$ 而不是 $S(6)-S(0)$！"
+    },
     {
       id: "q12-01",
       title: "二维/三维数组地址计算",
@@ -339,20 +507,18 @@ window.CONTENT.push({
 <li>说明插入调整为什么最多一次。</li>
 </ol>`,
       answer: `<ul>
-<li>插入 30、20、10：A=30 失衡，LL 型，右旋 30 → 根 20，左 10、右 30。</li>
-<li>插入 40、50：A=30 失衡，RR 型，左旋 30 → 根 20，右子树根 40（左 30、右 50）。</li>
-<li>插入 25：落在 20 的右子树、40 的左子树，A=20 失衡，RL 型；先对 40 右旋、再对 20 左旋，25 上升为右子树根。</li>
+<li>插入 30、20、10：A=30 失衡（bf=−2），LL 型，右旋 30 → 根 20，左 10、右 30。</li>
+<li>插入 40、50：A=30 失衡（bf=+2），RR 型，左旋 30 → 根 20，左 10、右子树根 40（左 30、右 50）。</li>
+<li>插入 25：挂在 30 的左孩子，A=20 失衡（bf=+2，右孩子 40 的 bf=−1），属于 <strong>RL 型</strong>（旋转中心是 40 的左孩子 <code>30</code>，而非新结点 25！）；先对 40 右旋使 30 上移（25 仍在 30 左，40 变 30 右），再对 20 左旋使 30 成为整棵树新根（25 成为 20 的右孩子）！</li>
 </ul>
-<pre><code>最终：
-        20
-       /  \\
-     10    40
-          /  \\
-        30   50
-        /
-       25</code></pre>
+<pre><code>最终平衡的 AVL 树（中序仍为 10,20,25,30,40,50）：
+          30(0)
+         /     \\
+      20(0)    40(+1)
+      /  \\        \\
+   10(0) 25(0)   50(0)</code></pre>
 <p>插入只增加一条路径的高度；找到离新结点最近的失衡祖先 A 后，一次单旋/双旋就能让该子树高度恢复到插入前，更高层祖先的平衡因子不变，所以最多一次调整。</p>`,
-      note: "RL 型是“先右旋孩子、再左旋失衡结点”；最终 25 成为 40 的左孩子、30 的右孩子。画图后要检查中序是否仍为 10,20,25,30,40,50。"
+      note: "极易画错！RL 双旋中 A=20, B=40, C=30，最终升到顶的是 B 的左孩子 C=30（不是新插入的叶子 25），25 会作为 C 的左子树重新挂到 A=20 的右孩子位置。"
     },
     {
       id: "q12-09",

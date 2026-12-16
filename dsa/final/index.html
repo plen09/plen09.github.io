@@ -1,119 +1,181 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="light">
+<html lang="zh-CN" data-theme="light" data-density="normal">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>数据结构与算法 A · 期末复习站</title>
-  <meta name="description" content="从第 8–12 章课件、hw8–hw10、历年机考真题与练习清单整理的《数据结构与算法 A》期末复习站">
+  <title>数据结构与算法 A · 期末全能作战室</title>
+  <meta name="description" content="北京大学《数据结构与算法 A》期末全能复习站：Ch1–12 完整知识与课件、hw8–hw12 全解、2020–2025 28 道机考真题 AC 代码、46 题训练清单、36 道笔试陷阱题与 6 大互动算法可视化实验室">
   <link rel="stylesheet" href="styles.css">
+  <script>
+    window.__MATHJAX_READY = false;
+    window.__MATHJAX_FAILED = false;
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']],
+        processEscapes: true,
+        processEnvironments: true
+      },
+      options: {
+        skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
+        ignoreHtmlClass: 'no-mathjax'
+      },
+      chtml: {
+        scale: 1.02
+      },
+      startup: {
+        typeset: false,
+        ready: function () {
+          MathJax.startup.defaultReady();
+          window.__MATHJAX_READY = true;
+          if (typeof window.__ON_MATHJAX_READY === 'function') window.__ON_MATHJAX_READY();
+        }
+      }
+    };
+    window.__loadMathJaxFallback = function () {
+      if (window.__MJX_TRIED_FALLBACK) {
+        window.__MATHJAX_FAILED = true;
+        if (typeof window.__ON_MATHJAX_FAILED === 'function') window.__ON_MATHJAX_FAILED();
+        return;
+      }
+      window.__MJX_TRIED_FALLBACK = true;
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.min.js';
+      s.onerror = window.__loadMathJaxFallback;
+      document.head.appendChild(s);
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" onerror="window.__loadMathJaxFallback()"></script>
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
 
   <header class="topbar">
-    <div class="brand">
-      <span class="brand-mark">DSA</span>
-      <div class="brand-text">
-        <strong>数据结构与算法 A</strong>
-        <span>内排序 · 外排序 · 检索 · 索引 · 高级结构 · 真题</span>
-      </div>
+    <div class="topbar-left">
+      <button id="menuBtn" class="btn btn-icon mobile-only" type="button" aria-label="展开目录" title="目录">
+        <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <a href="#dashboard" class="brand" id="brandHome">
+        <span class="brand-mark">DSA<small>A</small></span>
+        <div class="brand-text">
+          <strong>数算 A · 期末作战室</strong>
+          <span>Ch1–12 全纲 · 28 真题 AC · 6 大可视化实验室</span>
+        </div>
+      </a>
     </div>
 
-    <label class="search" for="search">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m16.5 16.5 4 4"></path></svg>
-      <input id="search" type="search" placeholder="搜索知识点、题目、公式…   按 / 聚焦" autocomplete="off">
-      <kbd>/</kbd>
-      <button id="searchClear" class="search-clear" type="button" title="清空搜索" hidden>×</button>
-    </label>
+    <nav class="mode-pills" aria-label="主功能切换">
+      <button class="mode-pill is-active" data-route="dashboard" type="button">总览</button>
+      <button class="mode-pill" data-route="ch8" type="button">章节精讲</button>
+      <button class="mode-pill" data-route="labs" type="button">互动实验室</button>
+      <button class="mode-pill" data-route="traps" type="button">笔试刷题</button>
+      <button class="mode-pill" data-route="exam" type="button">机考真题</button>
+      <button class="mode-pill" data-route="practice" type="button">46题清单</button>
+      <button class="mode-pill" data-route="master-cheats" type="button">终极速查</button>
+    </nav>
 
-    <div class="top-actions">
-      <button id="randomBtn" class="btn btn-primary" type="button">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l3 4M4 17h3l10-14h3M14 17l3-4M20 7l-3 4"></path></svg>
-        随机抽题
+    <div class="topbar-right">
+      <label class="search" for="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/></svg>
+        <input id="search" type="search" placeholder="全站检索知识点、公式、真题、课件…" autocomplete="off">
+        <kbd>/</kbd>
+        <button id="searchClear" class="search-clear" type="button" title="清空搜索" hidden>×</button>
+      </label>
+
+      <button id="recallBtn" class="btn btn-ghost" type="button" title="背诵模式：隐藏答案与提示，点击单条揭示">
+        <svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span class="hide-sm">背诵遮罩</span>
       </button>
-      <button id="themeBtn" class="btn btn-ghost icon-only" type="button" title="切换主题" aria-label="切换主题">
-        <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.5 17.5 5 19"></path></svg>
-        <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"></path></svg>
+
+      <button id="randomBtn" class="btn btn-primary" type="button" title="随机抽一道知识点或考题自测">
+        <svg viewBox="0 0 24 24"><path d="M4 7h3l3 4M4 17h3l10-14h3M14 17l3-4M20 7l-3 4"/></svg>
+        <span class="hide-sm">随机抽题</span>
+      </button>
+
+      <button id="densityBtn" class="btn btn-icon" type="button" title="切换紧凑/舒适排版" aria-label="切换排版密度">
+        <svg viewBox="0 0 24 24"><path d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
+      </button>
+
+      <button id="themeBtn" class="btn btn-icon" type="button" title="切换深浅主题" aria-label="切换主题">
+        <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.5 17.5 5 19"/></svg>
+        <svg class="moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
       </button>
     </div>
   </header>
 
-  <div class="shell">
-    <aside class="sidebar">
-      <nav id="chapterNav" class="chapter-nav" aria-label="章节"></nav>
+  <div id="drawerBackdrop" class="drawer-backdrop" hidden></div>
 
-      <section class="progress-card" aria-label="复习进度">
-        <div class="progress-head">
-          <span>复习进度</span>
-          <strong id="progressPct">0%</strong>
-        </div>
-        <div class="progress-track"><div id="progressBar" class="progress-bar"></div></div>
-        <div class="progress-meta">
-          <span id="progressText">0 / 0</span>
-          <button id="resetBtn" class="link-btn" type="button">重置</button>
-        </div>
-      </section>
+  <div class="workspace">
+    <aside id="sidebar" class="sidebar" aria-label="课程导航">
+      <div class="sidebar-scroll">
+        <nav id="chapterNav" class="chapter-nav"></nav>
 
-      <section class="side-note">
-        <h4>资料范围</h4>
-        <p>第 8–12 章课件 · hw8–hw10 · 2020–2025 机考真题 · 46 题练习清单</p>
-        <p class="muted">练习题均给出可展开的参考解答；勾选“已掌握”会保存在本机浏览器中。</p>
-      </section>
+        <section class="progress-panel" aria-label="掌握进度">
+          <div class="progress-head">
+            <span>期末核心掌握率 (Ch8–12+真题)</span>
+            <strong id="corePct">0%</strong>
+          </div>
+          <div class="progress-track"><div id="coreBar" class="progress-bar"></div></div>
+          <div class="progress-meta">
+            <span id="coreText">0 / 0</span>
+            <span id="totalText" class="muted">全站 0 / 0</span>
+          </div>
+          <div class="progress-foot">
+            <span id="pracText" class="muted">46题单 0/46</span>
+            <button id="resetBtn" class="link-btn" type="button">重置进度</button>
+          </div>
+        </section>
+      </div>
     </aside>
 
     <main id="main" class="main">
-      <section id="chapterHead" class="chapter-head"></section>
-
-      <div class="toolbar">
-        <div class="view-tabs" role="tablist" aria-label="内容类型">
-          <button class="tab is-active" data-view="all" role="tab">全部</button>
-          <button class="tab" data-view="knowledge" role="tab">知识点</button>
-          <button class="tab" data-view="questions" role="tab">题目</button>
-          <button class="tab" data-view="cheats" role="tab">速查</button>
-          <button class="tab" data-view="source" role="tab">课件原文</button>
-        </div>
-
-        <div class="toolbar-right">
-          <div id="typeFilter" class="chips" aria-label="题目来源"></div>
-          <label class="switch">
-            <input id="unmasteredOnly" type="checkbox">
-            <span>只看未掌握</span>
-          </label>
-          <button id="expandBtn" class="btn btn-ghost" type="button" hidden>展开全部解答</button>
-        </div>
-      </div>
-
-      <div id="resultMeta" class="result-meta" hidden></div>
-      <section id="cards" class="cards" aria-live="polite"></section>
-      <div id="empty" class="empty" hidden>
-        <strong>没有匹配的内容</strong>
-        <p>试试其他关键词，或清除章节、来源筛选。</p>
-        <button id="clearFilters" class="btn btn-ghost" type="button">清除筛选</button>
-      </div>
+      <div id="viewHost"></div>
     </main>
-  </div>
 
-  <footer class="footer">
-    <p>内容整理自第 8–12 章课件、<code>hw8–hw10</code>、历年机考真题讲义与课程练习清单；公式与结论以课件为准。</p>
-    <p class="muted">离线可用 · 进度保存在本机 · 不依赖网络资源</p>
-  </footer>
+    <aside id="tocRail" class="toc-rail" aria-label="本页目录" hidden>
+      <div class="toc-inner">
+        <div class="toc-title">本页快速跳转</div>
+        <div id="tocList" class="toc-list"></div>
+      </div>
+    </aside>
+  </div>
 
   <dialog id="quizDialog" class="quiz-dialog">
     <div class="quiz-head">
       <div>
-        <span class="eyebrow">随机抽题</span>
+        <span class="eyebrow">随机抽题自测</span>
         <h3 id="quizSource">—</h3>
       </div>
-      <button id="quizClose" class="icon-btn" type="button" aria-label="关闭">×</button>
+      <button id="quizClose" class="btn btn-icon" type="button" aria-label="关闭">×</button>
     </div>
     <div id="quizBody" class="quiz-body"></div>
     <div class="quiz-actions">
-      <button id="quizReveal" class="btn btn-primary" type="button">查看解答</button>
-      <button id="quizNext" class="btn btn-ghost" type="button">换一题</button>
+      <button id="quizReveal" class="btn btn-primary" type="button">揭示解答</button>
+      <button id="quizMaster" class="btn btn-emerald" type="button">标为已掌握</button>
+      <button id="quizNext" class="btn btn-ghost" type="button">下一题 ↵</button>
     </div>
   </dialog>
 
+  <div id="toast" class="toast" hidden></div>
+
+  <!-- 1. Ch1-7 Midterm Foundation Data (reused cleanly from ../midterm/data/) -->
+  <script src="../midterm/data/slides.js"></script>
+  <script>window.__REV_SLIDES = window.SLIDES || {}; window.SLIDES = {};</script>
+  <script src="../midterm/data/ch1.js"></script>
+  <script src="../midterm/data/ch2.js"></script>
+  <script src="../midterm/data/ch3.js"></script>
+  <script src="../midterm/data/ch4.js"></script>
+  <script src="../midterm/data/ch5.js"></script>
+  <script src="../midterm/data/ch6.js"></script>
+  <script src="../midterm/data/ch7.js"></script>
+  <script>
+    (window.CONTENT || []).forEach(function (c) { c.group = 'midterm'; });
+  </script>
+
+  <!-- 2. Ch8-12 Final Core + Exam + Practice + Master Cheats Data -->
   <script src="data/slides.js"></script>
+  <script>window.SLIDES = Object.assign({}, window.__REV_SLIDES, window.SLIDES || {});</script>
   <script src="data/ch8.js"></script>
   <script src="data/ch9.js"></script>
   <script src="data/ch10.js"></script>
@@ -121,6 +183,11 @@
   <script src="data/ch12.js"></script>
   <script src="data/exam.js"></script>
   <script src="data/appendix.js"></script>
+  <script src="data/practice.js"></script>
+  <script src="data/cheats.js"></script>
+
+  <!-- 3. Interactive Visualizers & Core Application -->
+  <script src="labs.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
