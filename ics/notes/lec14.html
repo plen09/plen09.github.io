@@ -1,0 +1,633 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Note 14 · 程序性能优化 | ICS 知识点复习站</title>
+<meta name="theme-color" content="#f5f7fb">
+<script>
+(function(){
+  try{
+    var t = localStorage.getItem('icsnotes.theme') || localStorage.getItem('theme');
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  }catch(e){}
+})();
+</script>
+<style>
+:root{
+  --bg:#f5f7fb; --bg2:#edf1f8; --panel:#ffffff; --panel2:#f8fafd;
+  --line:#e2e8f0; --line2:#cbd5e1;
+  --ink:#0f172a; --ink2:#334155; --muted:#475569; --faint:#64748b;
+  --primary:#2563eb; --primary2:#1d4ed8; --primary-soft:#eff6ff; --primary-border:#bfdbfe;
+  --teal:#0d9488; --teal-soft:#f0fdfa; --teal-border:#99f6e4;
+  --violet:#6d28d9; --violet-soft:#f5f3ff; --violet-border:#ddd6fe;
+  --ok:#059669; --ok-soft:#ecfdf5; --ok-border:#a7f3d0;
+  --warn:#d97706; --warn-soft:#fffbeb; --warn-border:#fde68a;
+  --danger:#e11d48; --danger-soft:#fff1f2; --danger-border:#fecdd3;
+  --code-bg:#f8fafc; --code-ink:#1e293b;
+  --mono:ui-monospace,"Cascadia Code","JetBrains Mono","SFMono-Regular",Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --nav:60px; --r:16px;
+  --shadow:0 1px 2px rgba(15,23,42,.04), 0 8px 24px -16px rgba(15,23,42,.16);
+  --shadow-lg:0 4px 14px rgba(15,23,42,.06), 0 20px 38px -22px rgba(37,99,235,.2);
+}
+html[data-theme="dark"]{
+  --bg:#0b0f17; --bg2:#101624; --panel:#131a28; --panel2:#172033;
+  --line:#233046; --line2:#334563;
+  --ink:#f1f5f9; --ink2:#cbd5e1; --muted:#94a3b8; --faint:#64748b;
+  --primary:#60a5fa; --primary2:#93c5fd; --primary-soft:rgba(37,99,235,.18); --primary-border:rgba(96,165,250,.32);
+  --teal:#2dd4bf; --teal-soft:rgba(13,148,136,.16); --teal-border:rgba(45,212,191,.32);
+  --violet:#a78bfa; --violet-soft:rgba(109,40,217,.18); --violet-border:rgba(167,139,250,.32);
+  --ok:#34d399; --ok-soft:rgba(5,150,105,.16); --ok-border:rgba(52,211,153,.32);
+  --warn:#fbbf24; --warn-soft:rgba(217,119,6,.16); --warn-border:rgba(251,191,36,.32);
+  --danger:#fb7185; --danger-soft:rgba(225,29,72,.16); --danger-border:rgba(251,113,133,.32);
+  --code-bg:#0d1320; --code-ink:#dbe4f0;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 12px 28px -18px rgba(0,0,0,.85);
+  --shadow-lg:0 8px 24px rgba(0,0,0,.55), 0 22px 44px -22px rgba(0,0,0,.95);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--bg); color:var(--ink); font-family:var(--sans);
+  font-size:15px; line-height:1.75; -webkit-font-smoothing:antialiased; overflow-x:hidden;
+}
+::selection{background:var(--primary-soft); color:var(--primary2)}
+a{color:var(--primary); text-decoration:none}
+a:hover{text-decoration:underline}
+code,pre,.mono{font-family:var(--mono)}
+code{background:var(--code-bg); border:1px solid var(--line); padding:1px 5px; border-radius:5px; font-size:12.6px; color:var(--primary2)}
+pre{margin:10px 0; background:var(--code-bg); border:1px solid var(--line); border-radius:11px; padding:12px 14px; overflow-x:auto}
+pre code{background:none; border:0; padding:0; color:var(--code-ink); font-size:12.7px; line-height:1.65; white-space:pre}
+button{font-family:inherit; cursor:pointer}
+h1,h2,h3,h4{margin:0; line-height:1.3; font-weight:800; letter-spacing:-.015em}
+*{scrollbar-width:thin; scrollbar-color:var(--line2) transparent}
+
+.bg-wash{
+  position:fixed; inset:0; z-index:-2; pointer-events:none;
+  background:
+    radial-gradient(1100px 520px at 10% -8%, rgba(37,99,235,.08), transparent 60%),
+    radial-gradient(900px 460px at 92% -4%, rgba(13,148,136,.07), transparent 56%),
+    linear-gradient(180deg, var(--bg), var(--bg2));
+}
+.progress{position:fixed; top:0; left:0; height:3px; width:0; z-index:70; background:linear-gradient(90deg,var(--primary),var(--teal),var(--violet))}
+
+/* Topbar */
+.topbar{
+  position:sticky; top:0; z-index:50; height:var(--nav);
+  background:color-mix(in srgb, var(--panel) 88%, transparent);
+  backdrop-filter:saturate(180%) blur(14px); -webkit-backdrop-filter:saturate(180%) blur(14px);
+  border-bottom:1px solid var(--line);
+  display:flex; align-items:center; gap:10px; padding:0 clamp(14px,2.5vw,26px);
+}
+.brand{display:flex; align-items:center; gap:9px; font-weight:800; color:var(--ink); white-space:nowrap; text-decoration:none}
+.brand:hover{text-decoration:none}
+.brand .logo{
+  width:28px; height:28px; border-radius:8px; display:grid; place-items:center;
+  background:linear-gradient(135deg, var(--primary), var(--teal)); color:#fff;
+  font-family:var(--mono); font-size:13.5px; font-weight:800;
+}
+.brand small{color:var(--faint); font-weight:600; font-size:11.5px; margin-left:4px}
+.top-right{display:flex; align-items:center; gap:7px; margin-left:auto; flex-wrap:nowrap}
+.chip-link{
+  display:inline-flex; align-items:center; gap:5px; padding:5px 12px; border-radius:999px;
+  font-size:12.5px; font-weight:600; background:var(--panel2); color:var(--ink2);
+  border:1px solid var(--line); transition:.15s; white-space:nowrap;
+}
+.chip-link:hover{border-color:var(--primary); color:var(--primary2); text-decoration:none}
+.chip-link.primary{background:var(--primary); color:#fff; border-color:var(--primary)}
+.chip-link.primary:hover{filter:brightness(1.06); color:#fff}
+.lec-select{
+  background:var(--panel); border:1px solid var(--line2); color:var(--ink);
+  border-radius:999px; padding:5px 12px; font-size:12.5px; font-weight:600; max-width:240px;
+}
+.icon-btn{
+  width:34px; height:34px; border-radius:10px; border:1px solid var(--line);
+  background:var(--panel); color:var(--muted); display:grid; place-items:center; font-size:15px; flex:none;
+}
+.icon-btn:hover{border-color:var(--primary); color:var(--primary)}
+
+/* Index Hub Page */
+.hub-wrap{max-width:1280px; margin:0 auto; padding:28px clamp(14px,3vw,28px) 64px}
+.hub-hero{
+  background:var(--panel); border:1px solid var(--line); border-radius:22px;
+  padding:28px clamp(20px,3vw,36px); margin-bottom:26px; box-shadow:var(--shadow-lg);
+  position:relative; overflow:hidden;
+}
+.hub-hero::before{content:""; position:absolute; top:0; left:0; right:0; height:4px; background:linear-gradient(90deg,var(--primary),var(--teal),var(--violet))}
+.hub-hero h1{font-size:clamp(26px,4vw,38px); margin:10px 0}
+.hub-hero h1 span{background:linear-gradient(120deg,var(--primary),var(--teal) 55%,var(--violet)); -webkit-background-clip:text; background-clip:text; color:transparent}
+.hub-hero p{color:var(--muted); max-width:860px; margin:0 0 18px; font-size:15px}
+.hub-bar{display:flex; gap:12px; flex-wrap:wrap; align-items:center}
+.hub-search{
+  flex:1; min-width:240px; background:var(--panel2); border:1.5px solid var(--line2); color:var(--ink);
+  border-radius:12px; padding:9px 14px; font-size:14px;
+}
+.hub-search:focus{outline:none; border-color:var(--primary); background:var(--panel); box-shadow:0 0 0 3px var(--primary-soft)}
+.hub-prog{display:flex; align-items:center; gap:10px; background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:8px 14px; font-size:13px; color:var(--ink2)}
+.hub-prog .bar{width:110px; height:8px; background:var(--bg2); border-radius:99px; overflow:hidden}
+.hub-prog .bar i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--primary),var(--ok)); transition:width .3s}
+
+.phase-sec{margin-bottom:28px}
+.phase-head{display:flex; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap}
+.phase-head h2{font-size:18px; color:var(--ink)}
+.phase-head .cnt{font-family:var(--mono); font-size:12px; color:var(--faint); background:var(--panel); border:1px solid var(--line); padding:2px 9px; border-radius:999px}
+.lec-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(310px,1fr)); gap:15px}
+.lec-btn{
+  --hue:var(--primary);
+  display:flex; flex-direction:column; gap:9px;
+  background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--hue);
+  border-radius:16px; padding:17px 18px 15px; color:var(--ink);
+  box-shadow:var(--shadow); transition:.18s ease; text-decoration:none; position:relative;
+}
+.lec-btn:hover{transform:translateY(-3px); border-color:var(--hue); box-shadow:var(--shadow-lg); text-decoration:none}
+.lec-btn.mastered{background:linear-gradient(180deg, var(--ok-soft), var(--panel) 55%)}
+.lec-btn-top{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+.lec-num{font-family:var(--mono); font-size:12px; font-weight:800; color:#fff; background:var(--hue); padding:2px 9px; border-radius:7px}
+.lec-lid{font-family:var(--mono); font-size:11.5px; font-weight:700; color:var(--muted); background:var(--panel2); border:1px solid var(--line); padding:1px 7px; border-radius:6px}
+.pill-hot{font-size:11px; font-weight:700; color:var(--danger); background:var(--danger-soft); border:1px solid var(--danger-border); padding:1px 8px; border-radius:999px}
+.pill-viz{font-size:11px; font-weight:700; color:var(--teal); background:var(--teal-soft); border:1px solid var(--teal-border); padding:1px 8px; border-radius:999px}
+.pill-done{margin-left:auto; font-size:11px; font-weight:700; color:var(--ok); background:var(--ok-soft); border:1px solid var(--ok-border); padding:1px 8px; border-radius:999px}
+.lec-btn h3{font-size:16.5px; color:var(--ink); margin-top:2px}
+.lec-btn .sub{font-size:12.8px; color:var(--muted); line-height:1.55; margin:0}
+.lec-tags{display:flex; gap:5px; flex-wrap:wrap}
+.lec-tags span{font-size:11.2px; font-family:var(--mono); color:var(--ink2); background:var(--panel2); border:1px solid var(--line); padding:1px 7px; border-radius:6px}
+.lec-foot{display:flex; align-items:center; justify-content:space-between; margin-top:auto; padding-top:9px; border-top:1px solid var(--line); font-size:12px; color:var(--faint); font-family:var(--mono)}
+.lec-foot .go{font-family:var(--sans); font-weight:700; color:var(--hue)}
+
+/* Single Lecture Page Layout */
+.shell{max-width:1380px; margin:0 auto; display:grid; grid-template-columns:256px minmax(0,1fr); gap:24px; padding:22px clamp(14px,2.5vw,26px) 64px}
+.sidebar{
+  position:sticky; top:calc(var(--nav) + 18px); align-self:start;
+  max-height:calc(100vh - var(--nav) - 34px); overflow-y:auto;
+  background:var(--panel); border:1px solid var(--line); border-radius:18px;
+  padding:15px 13px; box-shadow:var(--shadow);
+}
+.side-title{font-size:11.5px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--faint); margin:2px 8px 10px}
+.toc{display:flex; flex-direction:column; gap:3px}
+.toc a{display:block; padding:6px 10px; border-radius:9px; font-size:12.8px; font-weight:600; color:var(--ink2); border:1px solid transparent; transition:.14s}
+.toc a:hover{background:var(--panel2); border-color:var(--line); text-decoration:none}
+.toc a.active{background:var(--primary-soft); border-color:var(--primary-border); color:var(--primary2)}
+.toc .sep{height:1px; background:var(--line); margin:7px 4px}
+
+.lec-hero{
+  --hue:var(--primary);
+  background:var(--panel); border:1px solid var(--line); border-top:4px solid var(--hue);
+  border-radius:20px; padding:24px clamp(18px,3vw,30px); margin-bottom:20px; box-shadow:var(--shadow-lg);
+}
+.lec-hero-top{display:flex; align-items:center; gap:9px; flex-wrap:wrap; margin-bottom:10px}
+.lec-hero h1{font-size:clamp(22px,3.2vw,32px); margin-bottom:8px}
+.lec-hero .sub{font-size:14.2px; font-weight:600; color:var(--muted); margin:0 0 12px}
+.lec-hero .ov{font-size:14.8px; color:var(--ink2); margin:0 0 16px}
+.done-toggle{
+  margin-left:auto; display:inline-flex; align-items:center; gap:6px; cursor:pointer;
+  font-size:13px; font-weight:700; padding:5px 13px; border-radius:999px;
+  background:var(--panel2); border:1px solid var(--line2); color:var(--ink2);
+}
+.done-toggle.on{background:var(--ok-soft); border-color:var(--ok-border); color:var(--ok)}
+
+.sec-card{
+  --hue:var(--primary);
+  background:var(--panel); border:1px solid var(--line); border-radius:18px;
+  padding:22px clamp(16px,2.8vw,28px); margin-bottom:18px; box-shadow:var(--shadow);
+  scroll-margin-top:calc(var(--nav) + 16px);
+}
+.sec-card h2{font-size:19px; color:var(--ink); margin-bottom:10px; display:flex; align-items:center; gap:9px}
+.sec-card h2::before{content:""; width:4px; height:20px; border-radius:3px; background:var(--hue); flex:none}
+.sec-sum{color:var(--muted); font-size:14.4px; margin:0 0 12px}
+.sec-bullets{margin:0; padding-left:20px}
+.sec-bullets li{margin:7px 0; color:var(--ink2); font-size:14.5px}
+.sec-bullets li b{color:var(--ink)}
+
+.table-wrap{overflow-x:auto; margin:14px 0}
+.ntable{width:100%; border-collapse:collapse; font-size:13.4px}
+.ntable th{background:var(--panel2); color:var(--ink); font-weight:700; text-align:left; padding:8px 11px; border:1px solid var(--line); white-space:nowrap}
+.ntable td{padding:8px 11px; border:1px solid var(--line); color:var(--ink2); vertical-align:top}
+.ntable tbody tr:nth-child(even) td{background:color-mix(in srgb, var(--panel2) 55%, var(--panel))}
+
+.code-wrap{margin:14px 0; border:1px solid var(--line); border-radius:12px; overflow:hidden; background:var(--code-bg)}
+.code-bar{display:flex; align-items:center; justify-content:space-between; padding:6px 12px; background:var(--panel2); border-bottom:1px solid var(--line); font-family:var(--mono); font-size:12px; color:var(--muted)}
+.copy-btn{border:1px solid var(--line2); background:var(--panel); color:var(--ink2); border-radius:7px; padding:2px 9px; font-size:11.5px; font-weight:600}
+.copy-btn:hover{border-color:var(--primary); color:var(--primary2)}
+.code-wrap pre{margin:0; border:0; border-radius:0}
+
+.callout{margin:14px 0; padding:12px 15px; border-radius:12px; font-size:13.8px; border:1px solid var(--line); border-left-width:4px}
+.callout b{display:block; margin-bottom:4px}
+.callout.warn{background:var(--warn-soft); border-color:var(--warn-border); border-left-color:var(--warn); color:var(--ink2)}
+.callout.warn b{color:var(--warn)}
+.callout.tip{background:var(--ok-soft); border-color:var(--ok-border); border-left-color:var(--ok); color:var(--ink2)}
+.callout.tip b{color:var(--ok)}
+.callout.info{background:var(--primary-soft); border-color:var(--primary-border); border-left-color:var(--primary); color:var(--ink2)}
+.callout.info b{color:var(--primary2)}
+
+/* API Reference Section */
+.api-search{width:100%; max-width:360px; background:var(--panel2); border:1px solid var(--line2); color:var(--ink); border-radius:10px; padding:7px 12px; font-size:13.2px; margin-bottom:14px}
+.api-group{margin-bottom:18px}
+.api-group:last-child{margin-bottom:0}
+.api-group h3{font-size:14.5px; color:var(--hue); margin-bottom:10px; padding-bottom:5px; border-bottom:1.5px solid var(--line)}
+.api-list{display:flex; flex-direction:column; gap:10px}
+.api-card{background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:12px 15px}
+.api-top{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:6px}
+.api-name{font-family:var(--mono); font-size:14px; font-weight:800; color:var(--hue)}
+.api-sig{font-family:var(--mono); font-size:12.6px; background:var(--code-bg); border:1px solid var(--line); padding:3px 9px; border-radius:7px; color:var(--code-ink); overflow-x:auto; max-width:100%}
+.api-meta{display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:8px; font-size:13px; color:var(--ink2)}
+.api-meta div span{font-weight:700; color:var(--ink)}
+
+/* Traps & Worked Examples & Past Exam Questions */
+.trap-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:9px}
+.trap-list li{background:var(--warn-soft); border:1px solid var(--warn-border); border-left:4px solid var(--warn); border-radius:11px; padding:10px 14px; font-size:14px; color:var(--ink2)}
+.trap-list li b{color:var(--ink)}
+
+.ex-item{background:var(--panel2); border:1px solid var(--line); border-radius:13px; padding:14px 16px; margin-bottom:12px}
+.ex-item:last-child{margin-bottom:0}
+.ex-head{display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:7px}
+.ex-badge{font-family:var(--mono); font-size:11.5px; font-weight:700; color:var(--primary2); background:var(--primary-soft); border:1px solid var(--primary-border); padding:2px 9px; border-radius:999px}
+.ex-q{font-size:14px; color:var(--ink); line-height:1.7}
+.ex-item details{margin-top:9px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:9px 13px}
+.ex-item summary{cursor:pointer; font-size:13px; font-weight:700; color:var(--ok); user-select:none}
+.ex-ans{margin-top:8px; font-size:13.6px; color:var(--ink2); line-height:1.72}
+.ex-q table,.ex-ans table{border-collapse:collapse; width:100%; font-size:12.8px; margin:8px 0}
+.ex-q th,.ex-q td,.ex-ans th,.ex-ans td{border:1px solid var(--line); padding:5px 8px; text-align:left}
+.ex-q img,.ex-ans img{max-width:100%; height:auto; border-radius:8px; background:#fff; padding:4px; border:1px solid var(--line)}
+
+/* Prev / Next Footer Nav */
+.pager{display:grid; grid-template-columns:1fr auto 1fr; gap:12px; margin-top:24px; align-items:stretch}
+.pbtn{
+  display:flex; flex-direction:column; justify-content:center; gap:2px;
+  background:var(--panel); border:1px solid var(--line); border-radius:14px;
+  padding:13px 16px; color:var(--ink); box-shadow:var(--shadow); transition:.16s;
+}
+.pbtn:hover{border-color:var(--primary); transform:translateY(-2px); text-decoration:none}
+.pbtn small{font-size:11.5px; color:var(--faint); font-family:var(--mono)}
+.pbtn b{font-size:14px; color:var(--ink)}
+.pbtn.next{text-align:right}
+.pbtn.center{align-items:center; justify-content:center; font-weight:700; color:var(--primary2)}
+
+/* Embedded Visualizers */
+.viz-box{background:var(--panel2); border:1.5px solid color-mix(in srgb,var(--hue) 32%,var(--line)); border-radius:15px; padding:16px 18px}
+.ctrl-row{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px}
+.vbtn{border:1px solid var(--line2); background:var(--panel); color:var(--ink2); padding:6px 12px; border-radius:9px; font-size:12.6px; font-weight:600; transition:.14s}
+.vbtn:hover{border-color:var(--hue); color:var(--ink)}
+.vbtn.on,.vbtn.primary{background:var(--hue); border-color:var(--hue); color:#fff}
+.vbtn.danger{background:var(--danger-soft); border-color:var(--danger-border); color:var(--danger)}
+.vbtn.ok{background:var(--ok-soft); border-color:var(--ok-border); color:var(--ok)}
+.s-stats{display:flex; gap:9px; flex-wrap:wrap; font-family:var(--mono); font-size:12.5px; margin-bottom:10px}
+.s-stat{background:var(--panel); border:1px solid var(--line); border-radius:9px; padding:6px 11px}
+.s-stat b{color:var(--primary2); font-size:14.5px}
+.mem-bytes{display:flex; gap:6px; flex-wrap:wrap; margin:8px 0}
+.mbyte{background:var(--panel); border:1.5px solid var(--line2); border-radius:9px; padding:6px 10px; text-align:center; font-family:var(--mono); min-width:68px}
+.mbyte b{display:block; font-size:14px; color:var(--primary2)}
+.mbyte span{font-size:10.5px; color:var(--faint)}
+.fplot{width:100%; height:72px; background:var(--panel); border:1px solid var(--line); border-radius:11px; margin:8px 0}
+.ftable-wrap{max-height:220px; overflow-y:auto; border:1px solid var(--line); border-radius:10px}
+.s-grid{display:flex; flex-wrap:wrap; gap:3px; margin:10px 0; padding:12px; background:var(--panel); border:1px solid var(--line); border-radius:12px}
+.s-cell{width:38px; height:40px; border-radius:7px; display:flex; flex-direction:column; align-items:center; justify-content:center; font-family:var(--mono); font-size:10.5px; font-weight:700}
+.s-cell.data{color:#fff}
+.s-cell.pad{background:repeating-linear-gradient(45deg,var(--bg2),var(--bg2) 4px,var(--line) 4px,var(--line) 8px); color:var(--faint); border:1px solid var(--line2)}
+.s-cell small{font-size:9px; opacity:.85}
+.pipe-table{width:100%; border-collapse:separate; border-spacing:4px; font-family:var(--mono); font-size:12px}
+.pipe-table th{color:var(--faint); font-size:11px; text-align:center; padding:4px}
+.pipe-table td.inst{text-align:left; font-weight:700; color:var(--ink); white-space:nowrap; padding:6px 10px; background:var(--panel); border:1px solid var(--line); border-radius:8px}
+.pipe-cell{text-align:center; padding:6px 4px; border-radius:8px; font-weight:800; min-width:44px; border:1px solid transparent}
+.pipe-cell.F{background:#dbeafe; color:#1e40af} .pipe-cell.D{background:#ede9fe; color:#5b21b6}
+.pipe-cell.E{background:#fef3c7; color:#92400e} .pipe-cell.M{background:#d1fae5; color:#065f46}
+.pipe-cell.W{background:#fce7f3; color:#9d174d} .pipe-cell.STALL{background:#fee2e2; color:#b91c1c; border-style:dashed; border-color:#f87171}
+.pipe-cell.BUBBLE{background:#f1f5f9; color:#64748b; border-style:dashed; border-color:#94a3b8}
+.pipe-cell.cur{box-shadow:0 0 0 2.5px var(--primary)} .pipe-cell.dim{opacity:.22}
+.amat-bar{display:flex; height:28px; border-radius:10px; overflow:hidden; margin:10px 0; border:1px solid var(--line)}
+.amat-seg{display:flex; align-items:center; justify-content:center; font-family:var(--mono); font-size:11px; font-weight:700; color:#fff; white-space:nowrap; overflow:hidden}
+.io-tables{display:grid; grid-template-columns:1fr 1.1fr 1fr; gap:12px; margin:10px 0}
+.io-col{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px}
+.io-col h4{font-size:12px; color:var(--primary2); margin-bottom:8px; font-family:var(--mono)}
+.io-row{background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:7px 10px; margin-bottom:6px; font-family:var(--mono); font-size:12px; display:flex; justify-content:space-between; gap:6px}
+.io-row.hl{border-color:var(--ok); background:var(--ok-soft)}
+.io-file-strip{display:flex; gap:4px; margin-top:8px; font-family:var(--mono)}
+.io-ch{width:28px; height:28px; border-radius:7px; display:grid; place-items:center; border:1px solid var(--line2); background:var(--panel2); font-weight:700}
+.io-ch.cur{background:var(--primary); color:#fff} .io-ch.read{background:var(--ok-soft); color:var(--ok)}
+.vm-steps{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:12px 0}
+.vm-box{background:var(--panel); border:1.5px solid var(--line); border-radius:12px; padding:11px 12px; font-size:12.5px}
+.vm-box.ok{border-color:var(--ok); background:var(--ok-soft)} .vm-box.warn{border-color:var(--warn); background:var(--warn-soft)} .vm-box.bad{border-color:var(--danger); background:var(--danger-soft)}
+.vm-box b{display:block; font-family:var(--mono); font-size:12px; margin-bottom:4px; color:var(--ink)}
+.buf-slots{display:flex; gap:8px; margin:10px 0; flex-wrap:wrap}
+.bslot{width:54px; height:44px; border-radius:10px; border:1.5px dashed var(--line2); background:var(--panel); display:grid; place-items:center; font-family:var(--mono); font-weight:800; color:var(--faint)}
+.bslot.full{border-style:solid; border-color:var(--primary); background:var(--primary-soft); color:var(--primary2)}
+.sem-row{display:flex; gap:10px; flex-wrap:wrap; margin:10px 0}
+.sem-pill{font-family:var(--mono); font-size:13px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:6px 12px}
+.sem-pill b{font-size:15px; color:var(--primary2)} .sem-pill.dead{border-color:var(--danger); background:var(--danger-soft); color:var(--danger)}
+.var-chips{display:flex; gap:8px; flex-wrap:wrap; margin:10px 0}
+.vchip{padding:6px 12px; border-radius:10px; border:1.5px solid var(--line2); background:var(--panel); font-family:var(--mono); font-size:12.5px; font-weight:600; color:var(--ink2)}
+.vchip.picked{border-color:var(--primary); background:var(--primary-soft); color:var(--primary2)}
+.vchip.right{border-color:var(--ok); background:var(--ok-soft); color:var(--ok)} .vchip.wrong{border-color:var(--danger); background:var(--danger-soft); color:var(--danger)}
+input[type=text],input[type=number]{background:var(--panel); border:1px solid var(--line2); color:var(--ink); border-radius:9px; padding:6px 10px; font-family:var(--mono); font-size:13px}
+
+footer{max-width:1380px; margin:0 auto; padding:22px clamp(14px,2.5vw,26px) 42px; border-top:1px solid var(--line); display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; font-family:var(--mono); font-size:12.5px; color:var(--faint)}
+footer a{color:var(--muted); font-weight:600}
+
+@media (max-width:960px){
+  .shell{grid-template-columns:1fr}
+  .sidebar{position:static; max-height:none}
+  .io-tables,.vm-steps,.pager{grid-template-columns:1fr}
+  .lec-select{display:none}
+}
+</style>
+</head>
+<body>
+<div class="bg-wash" aria-hidden="true"></div>
+<div class="progress" id="progress"></div>
+
+<header class="topbar">
+  <a class="brand" href="./index.html" title="返回全部 23 讲总览">
+    <span class="logo">∑</span>
+    <span>ICS 23 讲复习站<small>Note 14</small></span>
+  </a>
+  <select class="lec-select" id="lecJump" aria-label="快速切换讲次"><option value="lec02.html">Note 02 · 位、字节与整数</option><option value="lec03.html">Note 03 · 浮点数</option><option value="lec04.html">Note 04 · 机器级编程基础</option><option value="lec05.html">Note 05 · 机器级编程：控制</option><option value="lec06.html">Note 06 · 机器级编程：过程调用</option><option value="lec07.html">Note 07 · 机器级编程：数据</option><option value="lec08.html">Note 08 · 机器级编程：高级主题</option><option value="lec09.html">Note 09 · 指令集架构与逻辑设计</option><option value="lec10.html">Note 10 · 顺序处理器设计</option><option value="lec11.html">Note 11 · 流水线处理器设计</option><option value="lec12.html">Note 12 · 存储层次结构</option><option value="lec13.html">Note 13 · 高速缓存存储器</option><option value="lec14.html" selected>Note 14 · 程序性能优化</option><option value="lec15.html">Note 15 · 链接（Linking）</option><option value="lec16.html">Note 16 · 异常控制流与进程控制</option><option value="lec17.html">Note 17 · 信号与非局部跳转</option><option value="lec18.html">Note 18 · 系统级输入输出（System-Level I/O） 🔥</option><option value="lec19.html">Note 19 · 虚拟内存：基础概念篇 🔥</option><option value="lec20.html">Note 20 · 虚拟内存：系统实现篇 🔥</option><option value="lec21.html">Note 21 · 动态内存分配与垃圾回收 🔥</option><option value="lec22.html">Note 22 · 计算机网络基础 🔥</option><option value="lec23.html">Note 23 · 网络编程：Socket、RIO、HTTP 与 Tiny Web Server 🔥</option><option value="lec24.html">Note 24 · 并发编程与线程同步 🔥</option></select>
+  <div class="top-right">
+    <a class="chip-link" href="./index.html">← 全部 23 讲</a>
+    <a class="chip-link" href="../lab/">LAB 中枢</a>
+    <a class="chip-link primary" href="../final/">期末刷题 →</a>
+    <button class="icon-btn" id="themeBtn" title="切换浅色 / 深色主题" aria-label="切换主题">☀️</button>
+  </div>
+</header>
+
+<div class="shell">
+  <aside class="sidebar">
+    <div class="side-title">本讲目录 · Note 14</div>
+    <nav class="toc" id="tocNav"><a href="#s1">一、优化四层次、编译器边界与 CPE 度量方法</a><a href="#s2">二、机器无关优化三板斧与冒泡排序化简</a><a href="#s3">三、编译器的两大优化障碍：过程调用与内存别名</a><a href="#s4">四、现代超标量乱序 CPU 模型与关键依赖路径</a><a href="#s5">五、循环展开、重新结合与 L×K 多累加器并行归约</a><a href="#s6">六、数据级并行：SIMD 与 AVX2 向量化</a><a href="#s7">七、条件分支、推测执行与系统性调优实践</a><div class="sep"></div><a href="#sec-apis">📚 全量函数 / API / 指令速查</a><a href="#sec-traps">⚠ 高频易错陷阱</a><a href="#sec-worked">💡 讲义经典例题</a><a href="#sec-exams">📌 北大真题精选 (6 / 41)</a></nav>
+  </aside>
+
+  <main>
+    <section class="lec-hero" style="--hue:#0f766e">
+      <div class="lec-hero-top">
+        <span class="lec-num">Note 14</span>
+        <span class="lec-lid">对应 L15</span>
+        <span class="lec-lid">四、存储器层次与性能优化（Note 12–14）</span>
+        
+        <label class="done-toggle" id="doneToggle"><input type="checkbox" id="doneBox"> 标记本讲已掌握</label>
+      </div>
+      <h1>程序性能优化</h1>
+      <p class="sub">代码移动、内存别名障碍、CPE 与关键路径、循环展开与多累加器、SIMD 与分支预测</p>
+      <p class="ov">本讲打通从高级 C 代码到现代超标量乱序 CPU 微架构的性能优化全景。上半部分先建立“算法—数据表示—程序表达—机器执行”四层优化思维与每元素周期数 CPE 回归指标，梳理代码移动、强度削减与公共子表达式消除等机器无关变换，并深入剖析编译器因“过程调用副作用”（如 strlen 导致隐性 Θ(n^2)）和“内存别名（Aliasing）”而不得不保守退却的根本原因；下半部分基于超标量乱序执行模型，对比延迟界（Latency Bound）与吞吐界（Throughput Bound），揭示如何用循环展开、重新结合、L×K 多累加器打破 RAW 关键依赖链，配合 AVX2 SIMD 数据级并行与分支预测/无分支优化逼近硬件极限，同时牢记浮点非结合律与语义安全红线。</p>
+      <div class="lec-tags"><span>代码移动与强度削减</span><span>过程调用与内存别名</span><span>CPE 性能度量</span><span>延迟界 vs 吞吐界</span><span>循环展开与多累加器</span><span>AVX2 SIMD 向量化</span><span>分支预测与推测执行</span></div>
+    </section>
+
+    <section class="sec-card" id="s1" style="--hue:#0f766e">
+<h2>一、优化四层次、编译器边界与 CPE 度量方法</h2>
+<p class="sec-sum">相同渐近复杂度的两段代码性能可能相差数十倍。科学优化必须在明确语义契约与固定测试条件的前提下，以每元素周期数 CPE 的斜率精准刻画大规模循环的真实成本。</p>
+<ul class="sec-bullets"><li><b>渐近复杂度之外的常数因子</b>：真实运行时间模型 <code>T(n) ≈ a·f(n) + b</code>。即便同为 <code>O(n)</code>，是否反复函数调用、边界检查或读写内存会让斜率 <code>a</code> 相差十几倍。</li><li><b>性能优化的四个层次</b>：① <b>算法层</b>（降渐近复杂度，收益往往最大）；② <b>数据表示层</b>（改善布局与缓存局部性）；③ <b>程序表达层</b>（消冗余计算、外提调用、用局部变量）；④ <b>机器执行层</b>（缩短依赖关键路径、暴露 ILP/SIMD 与减少分支误预测）。</li><li><b>编译器的能力与红线</b>：编译器擅长寄存器分配、指令调度、死代码消除、常量传播等，但<b>不会</b>把冒泡排序换成归并排序，更绝不能破坏语言标准允许的任意合法输入的可观察语义。优化档位：<code>-O0</code>（调试）、<code>-O1</code>（基本）、<code>-O2</code>（常用生产）、<code>-O3</code>（激进展开/向量化）；<code>-Ofast</code> 可能放松 IEEE 754 浮点标准，<b>非无条件安全</b>。</li><li><b>每元素周期数（CPE）的精确定义</b>：线性循环总周期拟合为 <code>C(n) ≈ C_0 + CPE · n</code>，其中 <code>C_0</code> 为固定开销，<b>CPE 是斜率</b> <code>(C(n2) - C(n1)) / (n2 - n1)</code>，绝不是单次测量的 <code>C(n) / n</code>（小 <code>n</code> 时 <code>C_0 / n</code> 会严重歪曲每元素成本）。</li><li><b>贯穿全讲的向量归约基准（<code>combine1 → combine4</code>）</b>：消除每轮 <code>vec_length</code> 调用、消除 <code>get_vec_element</code> 边界检查、改用局部寄存器累加器 <code>acc</code> 循环后一次性写回 <code>*dest</code>，使代表性 x86 平台的 <code>Int+</code> 从未优化的 <b>22.68 CPE</b> 骤降至 <b>1.27 CPE</b>，但 <code>Int×(3.01)</code>、<code>Double+(3.01)</code>、<code>Double×(5.01)</code> 却卡在了运算延迟上。</li></ul>
+</section><section class="sec-card" id="s2" style="--hue:#0f766e">
+<h2>二、机器无关优化三板斧与冒泡排序化简</h2>
+<p class="sec-sum">代码移动、强度削减与公共子表达式消除不依赖特定 CPU 型号，它们分别从“什么时候算、用什么算、算了多少遍”三个角度精简循环体内的冗余操作。</p>
+<ul class="sec-bullets"><li><b>循环不变式与代码移动（Code Motion）</b>：将迭代间值不变的表达式（如 <code>set_row</code> 里的 <code>base = n * i</code>）外提到循环前只算一次。安全外提三前提：① 迭代间确实不变；② 提前求值不引入原本不发生的异常/副作用；③ 循环 0 次时不改变条件执行语义。</li><li><b>强度削减（Strength Reduction）</b>：用便宜运算替代昂贵运算，典型如把循环内乘法 <code>base = i * n</code> 改为归纳变量加法递推 <code>base += n</code>。警示：C 语言中不能无条件把 <code>x * 16</code> 换成 <code>x << 4</code>（有符号负数左移或溢出可能触发未定义行为），且现代 CPU 乘法未必显著慢于移位。</li><li><b>公共子表达式消除（CSE）</b>：多次出现且值相同的子式只算一次并复用。如一维展平矩阵读上下左右四邻域 <code>a[(i±1)*n+j], a[i*n+j±1]</code>，先算一次中心索引 <code>p = i*n + j</code>，再算 <code>p-n, p+n, p-1, p+1</code>，将三次乘法减为一次。</li><li><b>三地址代码与冒泡排序逐步化简</b>：把高级循环拆成单步三地址伪指令后，通过① 消除 <code>j+1-1</code> 代数冗余、② 复用比较阶段已装载的 <code>left/right</code> 避免交换时重读内存、③ 合并相同地址偏移、④ 用归纳变量 <code>p0 += 4; p1 += 4</code> 递推偏移替代乘法，可将内层伪指令从约 25 条压到约 9 条（但冒泡排序仍是 <code>O(n^2)</code>，且指令数比例不等于真实加速比）。</li></ul>
+<div class="table-wrap"><table class="ntable"><thead><tr><th>机器无关优化</th><th>核心问题</th><th>典型代码变换</th><th>安全与适用注意</th></tr></thead><tbody><tr><td>代码移动 Code Motion</td><td>什么时候算？</td><td>将循环内不变的 n*i 或 strlen(s) 提到循环外</td><td>确认循环不执行时不会引入新异常或副作用</td></tr><tr><td>强度削减 Strength Reduction</td><td>用什么算？</td><td>将循环内乘法 i*n 改写为归纳递推 base += n</td><td>警惕有符号移位未定义行为与额外寄存器压力</td></tr><tr><td>公共子表达式消除 CSE</td><td>算了多少遍？</td><td>四邻域共享中心偏移 p = i*n + j</td><td>确认两次求值间相关变量/内存未被修改</td></tr></tbody></table></div>
+</section><section class="sec-card" id="s3" style="--hue:#0f766e">
+<h2>三、编译器的两大优化障碍：过程调用与内存别名</h2>
+<p class="sec-sum">许多看似显而易见的优化编译器却“视而不见”，并非编译器不够聪明，而是受限于过程调用可能存在全局副作用以及不同指针可能指向同一块内存（别名）的语义约束。</p>
+<ul class="sec-bullets"><li><b>障碍一：过程调用与隐藏的 <code>Θ(n^2)</code> 陷阱</b>：典型案例如 <code>for (size_t i = 0; i &lt; strlen(s); ++i)</code> 将字符串转小写（<code>lower1</code>）。<code>strlen(s)</code> 单次扫描耗时 <code>Θ(n)</code>，循环体执行 <code>n</code> 轮导致总时间退化为 <b><code>Θ(n^2)</code></b>！仅把 <code>size_t n = strlen(s);</code> 外提到循环前（<code>lower2</code>）即可降回 <code>Θ(n)</code>。</li><li><b>编译器为何不敢随意把函数调用外提</b>：一般函数可能修改全局变量、改变输入字符串、执行 I/O 或像 <code>counted_length</code> 那样递增全局调用计数器（<b>副作用 Side Effect</b>）。除非编译器经内联/过程间分析或内置纯函数（Pure Function）知识严格证明无副作用且返回值不变，否则必须保守地每轮重新调用。</li><li><b>障碍二：内存别名（Memory Aliasing）</b>：两个不同名字的指针可能指向重叠甚至完全相同的内存地址。如矩阵行求和 <code>sum_rows1</code> 在内层直接写 <code>b[i] += a[i*n + j]</code>（每轮都需读 <code>b[i]</code>、加、写回 <code>b[i]</code>）；若改写为局部累加 <code>sum += a[i*n+j]</code> 循环后再 <code>b[i] = sum</code>（<code>sum_rows2</code>），速度大增但<b>在别名存在时结果完全不同</b>！</li><li><b>经典别名追踪（<code>n=3, b = a + 3</code>）</b>：设 <code>a</code> 三行为 <code>[0,1,2], [4,8,16], [32,64,128]</code>，令 <code>b</code> 指向第二行。<code>sum_rows1</code> 在 <code>i=0</code> 改写 <code>b[0]=a[3]=3</code>；<code>i=1</code> 先置 <code>b[1]=a[4]=0</code>，随后累加时 <code>j=0</code> 读 <code>3</code> 写回 <code>b[1]=a[4]=3</code>，<code>j=1</code> 读到刚改写的 <code>a[4]=3</code> 得 <code>6</code>，<code>j=2</code> 加 <code>16</code> 得 <code>22</code>，最终输出 <b><code>[3, 22, 224]</code></b>；而 <code>sum_rows2</code> 未在内层改写 <code>a[4]</code>，第二行算 <code>3+8+16=27</code>，输出 <b><code>[3, 27, 224]</code></b>！</li><li><b>解除别名束缚的手段</b>：在调用约定中保证输出独立、手动引入局部累加变量（前提是语义允许），或使用 C99 <b><code>restrict</code></b> 关键字向编译器立下契约（注意 <code>restrict</code> <b>不做运行时检查</b>，违约即未定义行为）。</li></ul>
+<div class="code-wrap"><div class="code-bar"><span>两大优化障碍对比：外提 strlen 与使用局部变量/restrict 消除冗余访存</span><button type="button" class="copy-btn">复制代码</button></div><pre><code>// 1) 消除隐藏的 O(n^2) 过程调用
+void lower2(char *s) {
+    size_t n = strlen(s);                 // 仅调用一次：O(n^2) -&gt; O(n)
+    for (size_t i = 0; i &lt; n; ++i)
+        if (s[i] &gt;= &#x27;A&#x27; &amp;&amp; s[i] &lt;= &#x27;Z&#x27;)
+            s[i] += (&#x27;a&#x27; - &#x27;A&#x27;);
+}
+
+// 2) 使用局部变量 + restrict 解除内存别名对寄存器累加的阻挠
+void sum_rows_fast(const double *restrict a,
+                   double *restrict b, long n) {
+    for (long i = 0; i &lt; n; ++i) {
+        double sum = 0.0;                 // 驻留寄存器，避免内层反复读写 b[i]
+        for (long j = 0; j &lt; n; ++j)
+            sum += a[i * n + j];
+        b[i] = sum;
+    }
+}</code></pre></div>
+</section><section class="sec-card" id="s4" style="--hue:#0f766e">
+<h2>四、现代超标量乱序 CPU 模型与关键依赖路径</h2>
+<p class="sec-sum">当代码层面冗余已清除，性能天花板由处理器微架构的两条硬边界决定：一是串行数据依赖链的延迟界，二是硬件功能单元与访存端口的吞吐界。</p>
+<ul class="sec-bullets"><li><b>现代超标量乱序处理器流水</b>：取指/预测 → 多路解码 → <b>寄存器重命名与动态调度</b> → 多发射并行送入多个流水化功能单元（整数 ALU、浮点单元、Load/Store 单元）乱序执行（Out-of-Order Execution）→ 最终按程序顺序<b>提交/退役（Retire/Commit）</b>确保架构状态精确。</li><li><b>延迟（Latency）vs 发射间隔（Initiation Interval）vs 吞吐量（Throughput）</b>：<b>延迟 <code>D</code></b> 是单个操作从启动到产出可供依赖者使用的周期数；<b>发射间隔</b>是同一流水单元启动下一次独立操作的最短周期数（如 3 级流水乘法器延迟 3 周期，但每 1 周期就能启动一次新乘法）；<b>吞吐量 <code>R</code></b> 是所有并行同类单元长期每周期总完成数。</li><li><b>三种数据依赖与寄存器重命名</b>：① <b>RAW（写后读，真依赖）</b>：后指令必须等前指令算出真实值，<b>无法被硬件重命名消除</b>；② <b>WAR（读后写，反依赖）</b>与 ③ <b>WAW（写后写，输出依赖）</b>：仅因复用同一寄存器名引发的假依赖，现代 CPU 可靠<b>寄存器重命名</b>分配不同物理寄存器彻底消除。</li><li><b>数据依赖图与关键路径（Critical Path）</b>：以运算为点、RAW 依赖为有向边，最长的延迟路径长度决定了总执行时间的理论下界。单累加器连乘 <code>acc *= d[i]</code> 形成长度为 <code>n</code> 的串行 RAW 链，总周期至少 <code>n·D</code>，导致 <b>延迟界 <code>CPE_serial ≥ D</code></b>——此时再怎么删减循环控制指令也无法突破 <code>D</code>！</li><li><b>Haswell 教学模型核心参数</b>：<code>Int+</code>（延迟 1，多单元并行吞吐下界 0.50）、<code>Int×</code>（延迟 3，吞吐下界 1.00）、<code>FP+</code>（延迟 3，吞吐下界 1.00）、<code>FP×</code>（延迟 5，双单元并行吞吐下界 0.50）、<code>L1 Load</code>（延迟约 4，多端口并行）、除法（非完全流水化，发射间隔远大于 1）。</li></ul>
+<div class="table-wrap"><table class="ntable"><thead><tr><th>运算类型 (Haswell 教学模型)</th><th>延迟界 D (cycles)</th><th>标量吞吐界 1/R (cycles/elem)</th><th>瓶颈解读与所需独立链数 K ≥ D·R</th></tr></thead><tbody><tr><td>整数加法 (Int +)</td><td>1.00</td><td>0.50 (R=2 端口/载入受限)</td><td>延迟仅 1，需 ≥ 2 条链且靠展开减少控制/访存瓶颈</td></tr><tr><td>整数乘法 (Int ×)</td><td>3.00</td><td>1.00 (R=1)</td><td>至少 K = 3 条独立链触及 1.00 吞吐平台</td></tr><tr><td>双精度加法 (Double +)</td><td>3.00</td><td>1.00 (R=1)</td><td>至少 K = 3 条独立链触及 1.00 吞吐平台</td></tr><tr><td>双精度乘法 (Double ×)</td><td>5.00</td><td>0.50 (R=2)</td><td>延迟长且双乘法器并行，至少需 K = 5×2 = 10 条独立链！</td></tr></tbody></table></div>
+</section><section class="sec-card" id="s5" style="--hue:#0f766e">
+<h2>五、循环展开、重新结合与 L×K 多累加器并行归约</h2>
+<p class="sec-sum">单纯循环展开只能削减循环开销；唯有通过重新结合或拆分多个独立累加器，把一条长 RAW 依赖链拆解为 K 条并行短链，才能将 CPE 从延迟界 D 压低至吞吐界 1/R。</p>
+<ul class="sec-bullets"><li><b>普通 <code>2×1</code> 循环展开（不破依赖链）</b>：每轮迭代处理 2 个元素（配末尾 remainder loop 处理奇数长度），循环控制指令减半。但 <code>x = (x * d[i]) * d[i+1]</code> 仍是单条串行链，因此仅让 <code>Int+</code> 从 1.27 降至 1.01，而 <code>Int×(3.01)</code>、<code>FP+(3.01)</code>、<code>FP×(5.01)</code> 纹丝不动！</li><li><b>重新结合（<code>2×1a</code> Reassociation）</b>：仅移动括号改为 <code>x = x * (d[i] * d[i+1])</code>。由于 <code>d[i] * d[i+1]</code> 不依赖旧 <code>x</code> 可提前并行计算，每两个元素在关键链上只做 1 次串行乘法，理论关键路径腰斩至 <code>CPE ≥ D/2</code>（<code>FP×</code> 从 5.01 骤降至 <b>2.51</b>，<code>Int×/FP+</code> 从 3.01 降至 <b>1.51</b>）。</li><li><b>重要警示：IEEE 754 浮点不满足严格结合律</b>：反例——取双精度 <code>a = 10^20, b = -10^20, c = 3</code>，则 <code>(a + b) + c = 0 + 3 = 3</code>，而 <code>b + c</code> 舍入仍为 <code>-10^20</code> 导致 <code>a + (b + c) = 0</code>！因此编译器在严格模式下<b>禁止</b>对浮点自动重结合或多累加器重排，需由程序员评估数值误差可接受性。</li><li><b>多累加器与通用 <code>L × K</code> 模型</b>：用 <code>K</code> 个独立累加器（如 <code>2×2</code> 拆奇偶两条链，<code>4×4</code> 拆四条链），循环后合并结果。综合长期 CPE 下界为：<b><code>CPE ≥ max(D / K, 1 / R, 访存带宽下界)</code></b>。当独立链数达到 <b><code>K ≥ D · R</code></b> 时，延迟项 <code>D/K</code> 不再是瓶颈，性能触及硬件吞吐天花板（如 <code>Double×</code> 需 <code>K = 10</code> 降至 <b>0.51 CPE</b>）。</li><li><b>收益递减与寄存器溢出（Spill）</b>：当 <code>K</code> 超过 <code>D·R</code>（如 <code>Double×</code> 从 <code>10×10</code> 增至 <code>12×12</code>，CPE 反从 0.51 略升至 0.52），不仅无法突破吞吐界，还可能耗尽架构寄存器导致<b>寄存器溢出到栈内存</b>、增大代码体积，并拖慢短数组的初始化与收尾合并。“最高约 42 倍”即指特定平台 <code>Int+</code> 从未优化 <code>22.68</code> 演进到多累加器 <code>0.54 CPE</code> 的端到端比值。</li></ul>
+<div class="code-wrap"><div class="code-bar"><span>四累加器 4×4 向量连乘实现（将依赖链长度缩短为原来的 1/4）</span><button type="button" class="copy-btn">复制代码</button></div><pre><code>double product_4acc(const double *d, size_t n) {
+    double p0 = 1.0, p1 = 1.0, p2 = 1.0, p3 = 1.0;
+    size_t i = 0;
+    for (; i + 3 &lt; n; i += 4) {
+        p0 *= d[i];     // 独立链 0: 下标 0, 4, 8, ...
+        p1 *= d[i+1];   // 独立链 1: 下标 1, 5, 9, ...
+        p2 *= d[i+2];   // 独立链 2: 下标 2, 6, 10, ...
+        p3 *= d[i+3];   // 独立链 3: 下标 3, 7, 11, ...
+    }
+    for (; i &lt; n; ++i)  // 尾部清理剩余 0~3 个元素
+        p0 *= d[i];
+    return (p0 * p1) * (p2 * p3);  // 树形合并（注意改变浮点结合顺序）
+}</code></pre></div>
+</section><section class="sec-card" id="s6" style="--hue:#0f766e">
+<h2>六、数据级并行：SIMD 与 AVX2 向量化</h2>
+<p class="sec-sum">标量多累加器最多达到标量发射吞吐界；SIMD 让单条指令在宽寄存器的多条通道上同时运算多个元素，将指令级并行（ILP）与数据级并行（DLP）叠加以突破标量极限。</p>
+<ul class="sec-bullets"><li><b>SIMD（单指令多数据）与 AVX2 <code>YMM</code> 寄存器</b>：x86-64 AVX/AVX2 提供 16 个 256 位（32 字节）架构寄存器 <code>%ymm0–%ymm15</code>。单个 <code>YMM</code> 可并行打包：<b>32 个 8 位整数</b>、<b>16 个 16 位整数</b>、<b>8 个 32 位整数/float</b>，或 <b>4 个 64 位 double</b>。</li><li><b>严格区分 Packed 向量指令与 Scalar 标量指令</b>：<code>vaddps %ymm0,%ymm1,%ymm1</code> 执行 <b>8 通道单精度</b>向量加（<code>ps</code> = packed single）；<code>vaddpd</code> 执行 <b>4 通道双精度</b>向量加（<code>pd</code> = packed double）；而 <code>vaddss / vaddsd</code> 仅对最低 1 条通道做<b>标量</b>运算，切勿混为一谈！</li><li><b>向量化归约的四阶段结构</b>：① 批量向量装载；② 跨迭代逐通道垂直累加得到向量 <code>s = (s0, s1, s2, s3)</code>；③ 尾部标量循环处理不足一个向量宽度的残余元素；④ <b>水平归约（Horizontal Reduction）</b>将各通道之和合并为最终标量 <code>(s0+s1) + (s2+s3)</code>。</li><li><b>突破标量吞吐界</b>：一条向量指令同时完成 4~8 个元素运算，使每元素周期数远低于 0.5——代表性长向量基准中，<code>Int+</code> 从标量最优 0.54 降至 <b>0.06 CPE</b>，<code>Int×</code> 降至 <b>0.24</b>，<code>Double+</code> 降至 <b>0.25</b>，<code>Double×</code> 降至 <b>0.16 CPE</b>（进一步逼近访存带宽瓶颈）。</li><li><b>编译器自动向量化的五大有利条件</b>：① 连续规律内存访问（如步长 1）；② 已知循环边界且无复杂分支/副作用；③ 可证明无有害读写别名（如 <code>restrict</code>）或运行时检查；④ 输入长度足够摊销启动与尾部开销；⑤ 浮点舍入语义受编译选项允许。</li></ul>
+</section><section class="sec-card" id="s7" style="--hue:#0f766e">
+<h2>七、条件分支、推测执行与系统性调优实践</h2>
+<p class="sec-sum">深流水超标量处理器依赖分支预测与推测执行维持前端供指；面对难以预测的数据依赖分支，可在确保语义安全的前提下考虑无分支改写，并始终以剖析与可复现测量驱动优化。</p>
+<ul class="sec-bullets"><li><b>Taken vs Not Taken 与推测执行</b>：<b>Taken</b> 指跳转指令发生转移，<b>Not Taken</b> 指顺序滑向下一条。处理器借<b>分支预测器</b>猜测方向并提前<b>推测执行（Speculative Execution）</b>——核心铁律：<b>“执行过 ≠ 已提交”</b>。一旦发现误预测，处理器丢弃错误路径上的寄存器/内存暂存结果与推测异常（不提交为架构状态），冲刷流水线并从正确地址重取（但推测执行仍可能留下缓存等微架构痕迹）。</li><li><b>循环末尾的必然误预测</b>：长度 100 的循环体向后跳转前 99 次均为 Taken，动态预测器学会持续猜 Taken，导致第 100 次真正退出循环时几乎必然误预测一次。</li><li><b>误预测期望成本模型</b>：设正确预测单元素成本为 <code>C</code>，误预测概率 <code>p</code>，平均冲刷恢复惩罚 <code>P</code>（现代深流水 CPU 常达 15–20 周期），则期望成本 <b><code>C_avg ≈ C + p · P</code></b>。例如 <code>C=2, p=0.10, P=15</code> 时，仅 10% 误预测就把成本从 2 周期飙升至 <code>3.5</code> 周期！</li><li><b>何时使用无分支代码（Branchless / <code>cmov</code>）及其安全红线</b>：当分支结果高度随机（如 50/50 不可预测）且双分支计算极简时，条件移动或 SIMD mask 可消除昂贵误预测。但<b>绝不能机械替换</b>：若把 <code>if (cond) x = a[i];</code> 改成无条件先读 <code>a[i]</code> 再 <code>cmov</code>，当 <code>cond</code> 为假且 <code>a[i]</code> 越界/空指针解引用时，无分支写法会直接引发<b>段错误（SIGSEGV）</b>或额外副作用！</li><li><b>工程优化五步法</b>：① 建立正确性测试与基线（区分浮点位级一致与受控误差）；② 用剖析工具（Profiler）定位真正热点函数/内层循环；③ 依次检查冗余调用 → 内存别名 → RAW 关键依赖链 → 访存/分支瓶颈；④ 同一环境多规模回归测 <code>C(n)</code> 曲线验证 CPE 变化；⑤ 核查不同输入规模防短数组退化。</li></ul>
+<div class="callout tip"><b>全讲一句话心法</b><div>程序优化的关键不是“代码写得越短越快”或“指令条数越少越快”，而是：<b>消除不必要的工作，解除阻碍编译器的语义障碍，打破最长的 RAW 关键依赖链，让硬件超标量/SIMD/缓存/预测器并行资源持续满载运转</b>。</div></div>
+</section>
+    <section class="sec-card" id="sec-apis" style="--hue:#0f766e"><h2>全量函数 / 指令 / 结构体 / 标志位速查（共 11 项）</h2><input type="search" class="api-search" id="apiFilter" placeholder="过滤本讲函数、指令、结构体或宏…"><div class="api-group"><h3>性能优化度量、依赖下界与分支代价核心公式</h3><div class="api-list"><div class="api-card" data-api-text="线性循环周期模型 c(n) ≈ c_0 + cpe · n 固定开销 c_0，规模 n，每元素周期数 cpe cpe 是斜率 (c2-c1)/(n2-n1)，不要误用单点 c(n)/n"><div class="api-top"><span class="api-name">线性循环周期模型</span><code class="api-sig">C(n) ≈ C_0 + CPE · n</code></div><div class="api-meta"><div><span>参数 / 选项：</span>固定开销 C_0，规模 n，每元素周期数 CPE</div><div><span>返回值 / 效果：</span>总执行周期数</div><div><span>考点 / 注意：</span>CPE 是斜率 (C2-C1)/(n2-n1)，不要误用单点 C(n)/n</div></div></div><div class="api-card" data-api-text="单条串行依赖链下界 cpe_serial ≥ d 关键链操作的依赖延迟 d 普通 l×1 展开无法突破此界"><div class="api-top"><span class="api-name">单条串行依赖链下界</span><code class="api-sig">CPE_serial ≥ D</code></div><div class="api-meta"><div><span>参数 / 选项：</span>关键链操作的依赖延迟 D</div><div><span>返回值 / 效果：</span>延迟界 (Latency Bound)</div><div><span>考点 / 注意：</span>普通 L×1 展开无法突破此界</div></div></div><div class="api-card" data-api-text="l×k 多累加器综合下界 cpe ≥ max(d / k, 1 / r, 访存带宽下界) 延迟 d，独立链数 k，吞吐 r (次/周期) 当 k ≥ d·r 时隐藏全部延迟，触及吞吐界 1/r"><div class="api-top"><span class="api-name">L×K 多累加器综合下界</span><code class="api-sig">CPE ≥ max(D / K, 1 / R, 访存带宽下界)</code></div><div class="api-meta"><div><span>参数 / 选项：</span>延迟 D，独立链数 K，吞吐 R (次/周期)</div><div><span>返回值 / 效果：</span>长期稳态 CPE 理论下界</div><div><span>考点 / 注意：</span>当 K ≥ D·R 时隐藏全部延迟，触及吞吐界 1/R</div></div></div><div class="api-card" data-api-text="分支误预测期望成本 c_avg ≈ c + p · p 正常单次成本 c，误预测率 p，误预测惩罚 p 现代深流水 p 常达 15–20 周期，随机分支代价极高"><div class="api-top"><span class="api-name">分支误预测期望成本</span><code class="api-sig">C_avg ≈ C + p · P</code></div><div class="api-meta"><div><span>参数 / 选项：</span>正常单次成本 C，误预测率 p，误预测惩罚 P</div><div><span>返回值 / 效果：</span>平均每元素周期数</div><div><span>考点 / 注意：</span>现代深流水 P 常达 15–20 周期，随机分支代价极高</div></div></div><div class="api-card" data-api-text="隐藏二次复杂度识别 ∑_{i=0..n} (c1·n + c2) = θ(n^2) 循环条件内每轮调用 o(n) 函数如 strlen 将不变长度外提后降回 θ(n)"><div class="api-top"><span class="api-name">隐藏二次复杂度识别</span><code class="api-sig">∑_{i=0..n} (c1·n + c2) = Θ(n^2)</code></div><div class="api-meta"><div><span>参数 / 选项：</span>循环条件内每轮调用 O(n) 函数如 strlen</div><div><span>返回值 / 效果：</span>二次时间复杂度</div><div><span>考点 / 注意：</span>将不变长度外提后降回 Θ(n)</div></div></div></div></div><div class="api-group"><h3>向量归约 CPE 演进与 SIMD 指令速查</h3><div class="api-list"><div class="api-card" data-api-text="combine1 (未优化 / -o1) int+ 22.68 / 10.12; fp× 20.18 / 11.14 每轮调用长度+取值函数+写内存 代表性 haswell 教学数据，非跨代硬件恒定值"><div class="api-top"><span class="api-name">Combine1 (未优化 / -O1)</span><code class="api-sig">Int+ 22.68 / 10.12; FP× 20.18 / 11.14</code></div><div class="api-meta"><div><span>参数 / 选项：</span>每轮调用长度+取值函数+写内存</div><div><span>返回值 / 效果：</span>高 CPE（函数调用与访存受限）</div><div><span>考点 / 注意：</span>代表性 Haswell 教学数据，非跨代硬件恒定值</div></div></div><div class="api-card" data-api-text="combine4 (局部累加器) int+ 1.27, int× 3.01, fp+ 3.01, fp× 5.01 外提长度+直接指针+寄存器累加 消除内存别名写回后受 raw 关键链限制"><div class="api-top"><span class="api-name">Combine4 (局部累加器)</span><code class="api-sig">Int+ 1.27, Int× 3.01, FP+ 3.01, FP× 5.01</code></div><div class="api-meta"><div><span>参数 / 选项：</span>外提长度+直接指针+寄存器累加</div><div><span>返回值 / 效果：</span>逼近各自延迟界 D (1, 3, 3, 5)</div><div><span>考点 / 注意：</span>消除内存别名写回后受 RAW 关键链限制</div></div></div><div class="api-card" data-api-text="2×1 vs 2×1a / 2×2 2×1: fp× 5.01 → 2×1a/2×2: fp× 2.51 2×1 普通展开；2×1a 重结合；2×2 双累加器 int+ 2×2 降至 0.81；fp× 10×10 降至 0.51"><div class="api-top"><span class="api-name">2×1 vs 2×1a / 2×2</span><code class="api-sig">2×1: FP× 5.01 → 2×1a/2×2: FP× 2.51</code></div><div class="api-meta"><div><span>参数 / 选项：</span>2×1 普通展开；2×1a 重结合；2×2 双累加器</div><div><span>返回值 / 效果：</span>2×1a/2×2 将延迟项减半至 D/2</div><div><span>考点 / 注意：</span>Int+ 2×2 降至 0.81；FP× 10×10 降至 0.51</div></div></div><div class="api-card" data-api-text="avx2 ymm 打包容量 256 bit = 32 b (%ymm0–%ymm15) 16 个架构向量寄存器 需配合水平归约 (horizontal reduction) 合并通道"><div class="api-top"><span class="api-name">AVX2 YMM 打包容量</span><code class="api-sig">256 bit = 32 B (%ymm0–%ymm15)</code></div><div class="api-meta"><div><span>参数 / 选项：</span>16 个架构向量寄存器</div><div><span>返回值 / 效果：</span>32×i8 | 16×i16 | 8×i32/float | 4×double</div><div><span>考点 / 注意：</span>需配合水平归约 (Horizontal Reduction) 合并通道</div></div></div><div class="api-card" data-api-text="vaddps / vaddpd vs vaddss / vaddsd packed (多通道) vs scalar (单通道) ps=8×f32, pd=4×f64; ss=1×f32, sd=1×f64 看到 ymm/xmm 需核对助记符后缀确认是否真向量化"><div class="api-top"><span class="api-name">vaddps / vaddpd vs vaddss / vaddsd</span><code class="api-sig">Packed (多通道) vs Scalar (单通道)</code></div><div class="api-meta"><div><span>参数 / 选项：</span>ps=8×f32, pd=4×f64; ss=1×f32, sd=1×f64</div><div><span>返回值 / 效果：</span>AVX 三操作数浮点加</div><div><span>考点 / 注意：</span>看到 YMM/XMM 需核对助记符后缀确认是否真向量化</div></div></div><div class="api-card" data-api-text="c99 restrict / 编译档位 t *restrict p; -o0/-o1/-o2/-o3/-ofast 无重叠指针契约与 gcc/clang 选项 restrict 无运行时检查；-ofast 放松 ieee 754 严格性"><div class="api-top"><span class="api-name">C99 restrict / 编译档位</span><code class="api-sig">T *restrict p; -O0/-O1/-O2/-O3/-Ofast</code></div><div class="api-meta"><div><span>参数 / 选项：</span>无重叠指针契约与 GCC/Clang 选项</div><div><span>返回值 / 效果：</span>允许编译器激进寄存器化与向量化</div><div><span>考点 / 注意：</span>restrict 无运行时检查；-Ofast 放松 IEEE 754 严格性</div></div></div></div></div></section>
+    
+    <section class="sec-card" id="sec-traps" style="--hue:#0f766e"><h2>高频易错陷阱与干扰项排雷</h2><ul class="trap-list"><li><b>把单点测量的 <code>C(n) / n</code> 误当成 CPE</b>：总周期 <code>C(n) = C_0 + CPE·n</code> 含固定初始化/函数调用开销 <code>C_0</code>；当 <code>n</code> 较小时 <code>C_0 / n</code> 占比很大，必须用多规模回归斜率 <code>(C2 - C1)/(n2 - n1)</code> 求真正 CPE。</li><li><b>以为普通循环展开（<code>L×1</code>）就能降低浮点乘法的 CPE</b>：普通 <code>x = (x * d[i]) * d[i+1]</code> 仅减少循环计数与跳转开销，依然维持同一条长度为 <code>n</code> 的串行 RAW 依赖链，无法突破延迟界 <code>D</code>；必须配合<b>重新结合（<code>L×1a</code>）</b>或<b>多累加器（<code>L×K</code>）</b>。</li><li><b>误认为内存别名只是“编译器太保守”，直接把指针累加改成局部变量永远等价</b>：当输入输出指针存在重叠（如 <code>sum_rows</code> 中 <code>b = a + 3</code>），局部累加版本会产出与原版<b>截然不同的数值结果</b>，是真实语义差异而非纯性能问题。</li><li><b>认为浮点数满足结合律，随意开启重结合或多累加器并期待位级一致</b>：如 <code>(10^20 + (-10^20)) + 3 = 3</code> 而 <code>10^20 + ((-10^20) + 3) = 0</code>；浮点舍入使结合顺序影响结果，严格精度需求下不可随意改写或滥用 <code>-Ofast</code>。</li><li><b>盲目加大展开因子与累加器个数（如 <code>K=20</code>）期待无限加速</b>：一旦 <code>K ≥ D·R</code> 触及硬件吞吐界 <code>1/R</code>，继续增大 <code>K</code> 毫无收益，反而会耗尽可用寄存器触发<b>寄存器溢出（Spill）</b>到栈内存，使性能倒退！</li><li><b>混淆 AVX 向量指令 <code>vaddpd/vaddps</code> 与标量指令 <code>vaddsd/vaddss</code></b>：带 <code>p</code>（packed）才是多通道 SIMD 并发运算；带 <code>s</code>（scalar）只算最低 1 个标量元素，不能看见 <code>vadd</code> 就以为实现了 4 路或 8 路并行。</li><li><b>无条件用无分支/条件移动替换 <code>if (cond) x = *p;</code></b>：无分支写法会<b>提前无条件求值两个分支</b>，若 <code>cond</code> 为假时 <code>p</code> 为空指针、数组越界或含副作用，原代码安全跳过，改写后却会直接崩溃（段错误）！</li></ul></section>
+    <section class="sec-card" id="sec-worked" style="--hue:#0f766e"><h2>讲义经典例题精讲</h2><div class="ex-item"><div class="ex-head"><b>例 1 · 例题 1：内存别名（Aliasing）逐行追踪——&lt;code&gt;sum_rows1&lt;/code&gt; vs &lt;code&gt;sum_rows2&lt;/code&gt;</b><span class="ex-badge">讲义经典例题</span></div><div class="ex-q">给定 <code>3×3</code> 行优先矩阵 <code>a = [0, 1, 2, 4, 8, 16, 32, 64, 128]</code>，调用时传入 <code>b = a + 3</code>（即 <code>b[0..2]</code> 与矩阵第二行 <code>a[3..5]</code> 重叠）。分别追踪直接写内存的 <code>sum_rows1</code> 与使用局部累加变量的 <code>sum_rows2</code> 结束后 <code>b[0], b[1], b[2]</code> 的值。</div><details><summary>展开分步解析</summary><div class="ex-ans">1. <b><code>sum_rows1</code>（内层直接 <code>b[i] += a[i*n+j]</code>）</b>：<br>• <code>i = 0</code>：置 <code>b[0]=0</code>（即 <code>a[3]=0</code>），累加第 0 行 <code>0+1+2 = 3</code> 写回 <code>b[0]</code>，此时第二行变为 <code>[3, 8, 16]</code>。<br>• <code>i = 1</code>：先置 <code>b[1]=0</code>（<b>把 <code>a[4]</code> 从 8 清零为 0！</b>）；<code>j=0</code> 读 <code>a[3]=3</code> 写入 <code>b[1]=a[4]=3</code>；<code>j=1</code> 读 <code>a[4]</code> 拿到刚写入的 <b>3</b> 而非旧的 8，写入 <code>b[1]=6</code>；<code>j=2</code> 读 <code>a[5]=16</code>，写入 <code>b[1]=22</code>。此时 <code>b = [3, 22, 16]</code>。<br>• <code>i = 2</code>：累加第 2 行 <code>32+64+128 = 224</code> 写入 <code>b[2]</code>，最终结果 <b><code>[3, 22, 224]</code></b>。<br>2. <b><code>sum_rows2</code>（内层局部 <code>sum</code>，循环后写 <code>b[i]</code>）</b>：<br>• <code>i = 0</code>：算得 <code>sum=3</code>，写 <code>b[0]=a[3]=3</code>，第二行变为 <code>[3, 8, 16]</code>。<br>• <code>i = 1</code>：内层不修改 <code>b[1] (a[4])</code>，故完整累加 <code>3 + 8 + 16 = 27</code>，最后写 <code>b[1]=27</code>。<br>• <code>i = 2</code>：算得 <code>224</code> 写 <code>b[2]</code>，最终结果 <b><code>[3, 27, 224]</code></b>。两者语义确实不等价，这就是编译器不敢擅自把 <code>b[i]</code> 寄存器化的根本原因。</div></details></div><div class="ex-item"><div class="ex-head"><b>例 2 · 例题 2：多累加器 &lt;code&gt;L×K&lt;/code&gt; 理论 CPE 下界与关键路径计算</b><span class="ex-badge">讲义经典例题</span></div><div class="ex-q">① 某处理器整数乘法延迟 <code>D = 3</code>、发射吞吐 <code>R = 1</code> 次/周期；浮点乘法延迟 <code>D = 5</code>、双单元发射吞吐 <code>R = 2</code> 次/周期。忽略访存瓶颈，求整数乘法在 <code>K = 1, 2, 3, 4</code> 时的理想 CPE 下界，以及浮点乘法隐藏全部延迟所需的最小独立累加链数 <code>K</code>；② 计算 <code>t1 = a*b; t2 = c*d; out = t1 + t2;</code>（乘延迟 5、加延迟 3）的理想关键路径长度。</div><details><summary>展开分步解析</summary><div class="ex-ans">1. <b>整数乘法 <code>CPE ≥ max(D/K, 1/R) = max(3/K, 1)</code></b>：<br>• <code>K = 1</code>：<code>max(3, 1) = 3.0</code>；<br>• <code>K = 2</code>：<code>max(1.5, 1) = 1.5</code>；<br>• <code>K = 3</code>：<code>max(1.0, 1) = 1.0</code>（已触及吞吐界）；<br>• <code>K = 4</code>：<code>max(0.75, 1) = 1.0</code>（继续加链不再提速）。<br>2. <b>浮点乘法最小饱和链数</b>：要求 <code>D / K ≤ 1 / R</code>，即 <code>5 / K ≤ 0.5</code> ⟹ <b><code>K ≥ 10</code></b> 条独立累加链才能打满双乘法器 <code>0.5 CPE</code> 的吞吐上限。<br>3. <b>表达式关键路径</b>：<code>t1 = a*b</code> 与 <code>t2 = c*d</code> 之间无 RAW 依赖，在双乘法器上可并行执行（共耗 5 周期）；随后 <code>out = t1 + t2</code> 依赖两者结果再耗 3 周期，因此理想关键路径长度为 <b><code>5 + 3 = 8 周期</code></b>（而非串行相加的 13 周期）。</div></details></div><div class="ex-item"><div class="ex-head"><b>例 3 · 例题 3：CPE 斜率辨析与分支误预测期望代价估算</b><span class="ex-badge">讲义经典例题</span></div><div class="ex-q">① 某归约函数实测总周期满足 <code>C(n) = 1200 + 2.5n</code>，计算 <code>n = 100</code> 与 <code>n = 10000</code> 时的 <code>C(n)/n</code> 并指出真正的 CPE；② 某热点循环单元素正常成本为 <code>2.0</code> 周期，内含一个难以预测的条件分支，误预测率 <code>p = 8%</code>，平均冲刷惩罚 <code>P = 15</code> 周期，估算平均每元素周期数；若试图将其改成无分支代码，何时绝对不能改？</div><details><summary>展开分步解析</summary><div class="ex-ans">1. <b>CPE 与固定开销分离</b>：<br>• <code>n = 100</code> 时总周期 <code>1450</code>，表观 <code>C(100)/100 = 14.5</code> 周期/元素（固定开销占了 <code>12.0</code>）；<br>• <code>n = 10000</code> 时总周期 <code>26200</code>，表观 <code>C(10000)/10000 = 2.62</code> 周期/元素；<br>• 真正的 <b><code>CPE = (26200 - 1450) / (10000 - 100) = 2.5</code></b> 周期/元素，是与 <code>n</code> 无关的渐近斜率。<br>2. <b>分支误预测与无分支红线</b>：期望成本 <code>C_avg ≈ 2.0 + 0.08 × 15 = 3.2 周期/元素</code>（误预测白白增加了 60% 耗时）。若被跳过的分支内包含<b>可能越界/空指针的内存解引用、除零异常、昂贵函数调用或写全局状态等副作用</b>，则绝对不能改成无条件求值再条件移动的无分支代码，否则会破坏程序正确性或引发崩溃。</div></details></div></section>
+    <section class="sec-card" id="sec-exams" style="--hue:#0f766e"><h2>北大历年真题精选（展示 6 / 共收录 41 题）</h2><p class="sec-sum">以下题目直接取自本站真题库（优先展示 2025 / 2024 期末与阶段测验）。想刷全套 41 题请前往 <a href="../stage2/"><b>对应刷题台 →</b></a></p><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 期末 · A26</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>本题基于下列两个 C 语言文件编译生成的 <code>main.o</code> 和 <code>sum.o</code>，编译和运行在 x86-64/Linux 环境下完成，未开启优化选项。</p>
+<div class="code-block lang-c"><div class="code-lang">C</div><pre><code>// main.c
+#include &lt;stdio.h&gt;
+extern int sum_array(int *arr, int n);
+int arr[5] = {1, 2, 3, 4, 5}, result;
+static int fix = 2010;
+int main() {
+    result = sum_array(arr, 5) + fix;
+    printf(&quot;sum = %d\n&quot;, res1);   // 原卷如此，应为 result
+    return 0;
+}
+
+// sum.c
+int sum_array(int *arr, int n) {
+    int sum = 0;
+    for (int i = 0; i &lt; n; i++) {
+        sum += arr[i];
+    }
+    return sum;
+}</code></pre></div>
+<p>符号表分析（7 分，每行 1 分）：对于下表给出的每个符号，用「是」或「否」指出它是否在模块 <code>main.o</code> 的 <code>.symtab</code> 节中有符号表条目。如果存在条目，请指出符号类型（局部、全局、外部）以及定义该符号的模块（<code>main.o</code>、<code>sum.o</code>、<code>libc.so</code> 或「无」）和所在节名（或伪节名）。如果不存在条目，则填写「/」。</p>
+<div class="table-wrap"><table><thead><tr><th>#</th><th>符号</th><th><code>.symtab</code> 有条目?</th><th>符号类型</th><th>定义符号的模块</th><th>节或伪节名</th></tr></thead><tbody><tr><td>1</td><td><code>arr</code></td><td>____</td><td>____</td><td>____</td><td>____</td></tr><tr><td>2</td><td><code>result</code></td><td>____</td><td>____</td><td>____</td><td>____</td></tr><tr><td>3</td><td><code>fix</code></td><td>____</td><td>____</td><td>____</td><td>____</td></tr><tr><td>4</td><td><code>sum_array</code></td><td>____</td><td>____</td><td>____</td><td>____</td></tr><tr><td>5</td><td><code>i</code></td><td>____</td><td>____</td><td>____</td><td>____</td></tr><tr><td>6</td><td><code>sum</code></td><td>____</td><td>____</td><td>____</td><td>____</td></tr><tr><td>7</td><td><code>printf</code></td><td>____</td><td>____</td><td>____</td><td>____</td></tr></tbody></table></div>
+<hr></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p>（每行 1 分）：</p>
+<div class="table-wrap"><table><thead><tr><th>#</th><th>符号</th><th><code>.symtab</code> 有条目?</th><th>符号类型</th><th>定义符号的模块</th><th>节或伪节名</th></tr></thead><tbody><tr><td>1</td><td><code>arr</code></td><td>是</td><td>全局</td><td>main.o</td><td><code>.data</code></td></tr><tr><td>2</td><td><code>result</code></td><td>是</td><td>全局</td><td>main.o</td><td><code>.bss</code></td></tr><tr><td>3</td><td><code>fix</code></td><td>是</td><td>局部</td><td>main.o</td><td><code>.data</code></td></tr><tr><td>4</td><td><code>sum_array</code></td><td>是</td><td>外部</td><td>sum.o</td><td><code>.text</code></td></tr><tr><td>5</td><td><code>i</code></td><td>否</td><td>/</td><td>/</td><td>/</td></tr><tr><td>6</td><td><code>sum</code></td><td>否</td><td>/</td><td>/</td><td>/</td></tr><tr><td>7</td><td><code>printf</code></td><td>是</td><td>外部</td><td>libc.so</td><td><code>.text</code></td></tr></tbody></table></div>
+<p><code>arr</code> 已初始化 → <code>.data</code>；<code>result</code> 未初始化的全局 → <code>.bss</code>；<code>fix</code> 是 <code>static</code> 且有初值 → 局部符号、<code>.data</code>；<code>sum_array</code> 对 main.o 而言是外部符号，定义在 sum.o 的 <code>.text</code>；<code>i</code>（sum.c 里的循环变量）与 <code>sum</code>（sum.c 里的局部变量）都不是 main.o 的符号，main.o 的 <code>.symtab</code> 里没有条目；<code>printf</code> 来自 libc.so。</p>
+<hr></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 第二次阶段测验 · C22 (ISA 与逻辑电路，12 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>（不定项选择，2 分）以下描述，哪些属于 ISA 规定的内容：</p></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p>ABCFG</p>
+<p>ISA 规定的是程序员 / 编译器可见的架构状态与行为：寄存器组（A）、条件码（B）、call 的压栈语义（C）、内存字节寻址与小端字节序（F）、寄存器加偏移的寻址模式（G）。而「前 2 个参数放 rdi/rsi」（D）与「返回值放 rax」（E）属于<strong>调用约定（ABI）</strong>，是软件层面的约定而非 ISA 硬件强制，故不选。</p></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 第二次阶段测验 · C29 (程序优化，4 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>（4 分）编译优化时会有两种限制情况，分别解释说明原因。</p></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p>(1) 为什么有&quot;过程调用&quot;限制：过程调用可能存在&quot;边带效应&quot;的操作，例如改变某些全局变量或静态变量的值（1 分）；即使给定相同参数，过程调用的返回值可能会不同，如受全局变量影响等（1 分）。 (2) 为什么有&quot;存储器别名&quot;限制：两个看起来不同的内存引用，可能指向相同的内存位置（1 分）；一些编程语言（如 C 语言）允许这样的操作存在或者不检查这样的问题（1 分）。</p></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2024 期末 · B4</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>针对如下代码，假定编译器不做任何编译优化，同时编译系统在预处理 <code>a.c</code> 和 <code>b.c</code> 时可以顺利找到 <code>common.h</code>。运行 <code>gcc a.c b.c</code> 命令，发现报错。已知报错信息中含有如下内容：</p>
+<div class="code-block lang-text"><pre><code>collect2: error: ld returned 1 exit status</code></pre></div>
+<div class="code-block lang-c"><div class="code-lang">C</div><pre><code>// a.c
+#include &lt;stdio.h&gt;
+#include &quot;common.h&quot;
+
+int main() {
+  scanf(&quot;%d\n&quot;, &amp;x);
+  funcB();
+  printf(&quot;%d\n&quot;, x);
+}
+// b.c
+#include &quot;common.h&quot;
+
+int funcB(void) {
+  x++;
+}
+// common.h
+
+int x = 1;
+
+int funcB(void);</code></pre></div>
+<p>则下列说法正确的是：</p>
+<hr></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><strong>D</strong></p>
+<p>解析：A 错在 gcc 生成的中间临时文件名是随机的（如 ccXXXXXX.o），不能假定固定名字；B 错在报错信息来自链接器 ld 而非编译器；C 错在 common.h 中的 <code>int x = 1;</code> 是强符号定义，被两个 .c 文件包含后造成重复定义，调换命令行中文件顺序无济于事；D 正确，编译期无法确定地址的引用（外部符号、跨模块跳转）需要链接器做重定位。</p>
+<hr></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2024 期末 · B5</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>本题基于下面 C 语言文件编译生成的可重定位目标文件 <code>main.o</code>。该文件的生成过程在 x86-64 Linux 下完成，其中编译过程未加优化选项。已知本题不涉及 COMMON 节，不涉及重定位相关节。下面有关符号及其所在节说法<strong>错误</strong>的是：</p>
+<div class="code-block lang-c"><div class="code-lang">C</div><pre><code>// main.c
+extern int extern_var;
+
+void global_used_func();
+
+int init_var = 1;
+
+int init_func() {
+    return 1145;
+}
+void f() {
+    static int x = 2;
+    int local_var = 1;
+    local_var++;
+    x++;
+}
+int main() {
+    extern_var++;
+    global_used_func();
+    return 0;
+}</code></pre></div>
+<hr></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><strong>C</strong></p>
+<p>解析：可重定位目标文件的符号表中包含本模块定义的所有全局符号，无论该函数是否被本模块或其他模块调用。因此&quot;未被调用的函数不会出现在符号表中&quot;是错误的。A、B、D 关于 .symtab、局部静态符号与外部符号的描述均正确。</p>
+<hr></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2024 期中 · C37</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>假设已有声明 int a, int b, int i, int* pa, int* pb, float fa, float fb, float fc, char s[100], int f(),以及#include&lt;string.h&gt;，以下优化正确的是：</p>
+<p>A．原程序：</p>
+<div class="code-block lang-c"><div class="code-lang">C</div><pre><code>int c = *pa;
+*pa = *pb;
+*pb = c;</code></pre></div>
+<p>A．优化程序：</p>
+<div class="code-block lang-c"><div class="code-lang">C</div><pre><code>*pb ^= *pa;
+*pa ^= *pb;
+*pb ^= *pa;</code></pre></div>
+<p>B．原程序：</p>
+<div class="code-block lang-c"><div class="code-lang">C</div><pre><code>a = f();
+b = f();
+int sum = a+b;</code></pre></div>
+<p>B．优化程序：</p>
+<div class="code-block lang-c"><div class="code-lang">C</div><pre><code>a = f();
+int sum = a+a;</code></pre></div>
+<p>C．原程序：</p>
+<div class="code-block lang-c"><div class="code-lang">C</div><pre><code>int sum = 0;
+for(i = 0; i &lt; strlen(s); ++i)
+sum += s[i] - 'a';</code></pre></div>
+<p>C．优化程序：</p>
+<div class="code-block lang-c"><div class="code-lang">C</div><pre><code>int sum = 0;
+int len = strlen(s);
+for(i = 0; i &lt; len; ++i)
+sum += s[i] - 'a';</code></pre></div>
+<p>D．原程序：</p>
+<div class="code-block lang-c"><div class="code-lang">C</div><pre><code>float ret = fa*fc + fb*fc;</code></pre></div>
+<p>D．优化程序：</p>
+<div class="code-block lang-c"><div class="code-lang">C</div><pre><code>float ret = (fa+fb)*fc;</code></pre></div>
+<hr></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><strong>C</strong></p>
+<p>A 错：pa 与 pb 可能别名（指向同一位置），XOR 交换会把该位置清零，与临时变量交换不等价；B 错：f 可能有副作用，两次调用不能合并为一次；D 错：浮点加法/乘法不满足分配律，重结合会改变舍入结果；C 正确：strlen 无副作用且 s 在循环中不变，把 strlen 提出循环（消除循环低效率）是合法优化。</p>
+<hr></div></details></div></section>
+
+    <nav class="pager">
+      <a class="pbtn" href="lec13.html"><small>← 上一讲 · Note 13</small><b>高速缓存存储器</b></a>
+      <a class="pbtn center" href="./index.html">📚 全部 23 讲</a>
+      <a class="pbtn next" href="lec15.html"><small>下一讲 · Note 15 →</small><b>链接（Linking）</b></a>
+    </nav>
+  </main>
+</div>
+
+<footer>
+  <div>Note 14 · 程序性能优化 · 更新于 <time data-updated>2026-12-17 00:19</time>（UTC+8） · Powered by Sept, 2026.</div>
+  <div><a href="../">← ICS 首页</a> · <a href="./index.html">23 讲导航</a> · <a href="../final/">期末刷题台</a> · <a href="../lab/">LAB 中枢</a></div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(s, r){ return (r || document).querySelector(s); };
+  var $$ = function(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  // Theme
+  function syncTheme(){ $('#themeBtn').textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? '🌙' : '☀️'; }
+  $('#themeBtn').addEventListener('click', function(){
+    var n = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', n);
+    try{ localStorage.setItem('icsnotes.theme', n); }catch(e){}
+    syncTheme();
+  });
+  syncTheme();
+
+  // Lecture dropdown jump
+  var jmp = $('#lecJump');
+  if (jmp) jmp.addEventListener('change', function(){ location.href = jmp.value; });
+
+  // Mastered toggle
+  var KEY = 'icsnotes.lecDone', NOTE_ID = '14';
+  var doneMap = {};
+  try{ doneMap = JSON.parse(localStorage.getItem(KEY) || '{}'); }catch(e){}
+  var box = $('#doneBox'), tog = $('#doneToggle');
+  function syncDone(){
+    var on = !!doneMap[NOTE_ID];
+    box.checked = on;
+    tog.classList.toggle('on', on);
+  }
+  box.addEventListener('change', function(){
+    doneMap[NOTE_ID] = box.checked;
+    try{ localStorage.setItem(KEY, JSON.stringify(doneMap)); }catch(e){}
+    syncDone();
+  });
+  syncDone();
+
+  // Copy code buttons
+  $$('.copy-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var code = btn.closest('.code-wrap').querySelector('code').textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(code);
+      btn.textContent = '已复制 ✓';
+      setTimeout(function(){ btn.textContent = '复制代码'; }, 1200);
+    });
+  });
+
+  // API filter
+  var af = $('#apiFilter');
+  if (af) af.addEventListener('input', function(){
+    var q = af.value.trim().toLowerCase();
+    $$('.api-card').forEach(function(c){
+      c.hidden = !!(q && (c.dataset.apiText || '').indexOf(q) < 0);
+    });
+  });
+
+  // Scroll progress & TOC spy
+  var tocLinks = $$('#tocNav a');
+  var targets = tocLinks.map(function(a){ return $(a.getAttribute('href')); });
+  function onScroll(){
+    var st = window.scrollY, h = document.documentElement.scrollHeight - window.innerHeight;
+    $('#progress').style.width = (h > 0 ? st / h * 100 : 0) + '%';
+    var cur = 0;
+    targets.forEach(function(t, i){ if (t && t.getBoundingClientRect().top <= 135) cur = i; });
+    tocLinks.forEach(function(a, i){ a.classList.toggle('active', i === cur); });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,702 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Note 16 · 异常控制流与进程控制 | ICS 知识点复习站</title>
+<meta name="theme-color" content="#f5f7fb">
+<script>
+(function(){
+  try{
+    var t = localStorage.getItem('icsnotes.theme') || localStorage.getItem('theme');
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  }catch(e){}
+})();
+</script>
+<style>
+:root{
+  --bg:#f5f7fb; --bg2:#edf1f8; --panel:#ffffff; --panel2:#f8fafd;
+  --line:#e2e8f0; --line2:#cbd5e1;
+  --ink:#0f172a; --ink2:#334155; --muted:#475569; --faint:#64748b;
+  --primary:#2563eb; --primary2:#1d4ed8; --primary-soft:#eff6ff; --primary-border:#bfdbfe;
+  --teal:#0d9488; --teal-soft:#f0fdfa; --teal-border:#99f6e4;
+  --violet:#6d28d9; --violet-soft:#f5f3ff; --violet-border:#ddd6fe;
+  --ok:#059669; --ok-soft:#ecfdf5; --ok-border:#a7f3d0;
+  --warn:#d97706; --warn-soft:#fffbeb; --warn-border:#fde68a;
+  --danger:#e11d48; --danger-soft:#fff1f2; --danger-border:#fecdd3;
+  --code-bg:#f8fafc; --code-ink:#1e293b;
+  --mono:ui-monospace,"Cascadia Code","JetBrains Mono","SFMono-Regular",Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --nav:60px; --r:16px;
+  --shadow:0 1px 2px rgba(15,23,42,.04), 0 8px 24px -16px rgba(15,23,42,.16);
+  --shadow-lg:0 4px 14px rgba(15,23,42,.06), 0 20px 38px -22px rgba(37,99,235,.2);
+}
+html[data-theme="dark"]{
+  --bg:#0b0f17; --bg2:#101624; --panel:#131a28; --panel2:#172033;
+  --line:#233046; --line2:#334563;
+  --ink:#f1f5f9; --ink2:#cbd5e1; --muted:#94a3b8; --faint:#64748b;
+  --primary:#60a5fa; --primary2:#93c5fd; --primary-soft:rgba(37,99,235,.18); --primary-border:rgba(96,165,250,.32);
+  --teal:#2dd4bf; --teal-soft:rgba(13,148,136,.16); --teal-border:rgba(45,212,191,.32);
+  --violet:#a78bfa; --violet-soft:rgba(109,40,217,.18); --violet-border:rgba(167,139,250,.32);
+  --ok:#34d399; --ok-soft:rgba(5,150,105,.16); --ok-border:rgba(52,211,153,.32);
+  --warn:#fbbf24; --warn-soft:rgba(217,119,6,.16); --warn-border:rgba(251,191,36,.32);
+  --danger:#fb7185; --danger-soft:rgba(225,29,72,.16); --danger-border:rgba(251,113,133,.32);
+  --code-bg:#0d1320; --code-ink:#dbe4f0;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 12px 28px -18px rgba(0,0,0,.85);
+  --shadow-lg:0 8px 24px rgba(0,0,0,.55), 0 22px 44px -22px rgba(0,0,0,.95);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--bg); color:var(--ink); font-family:var(--sans);
+  font-size:15px; line-height:1.75; -webkit-font-smoothing:antialiased; overflow-x:hidden;
+}
+::selection{background:var(--primary-soft); color:var(--primary2)}
+a{color:var(--primary); text-decoration:none}
+a:hover{text-decoration:underline}
+code,pre,.mono{font-family:var(--mono)}
+code{background:var(--code-bg); border:1px solid var(--line); padding:1px 5px; border-radius:5px; font-size:12.6px; color:var(--primary2)}
+pre{margin:10px 0; background:var(--code-bg); border:1px solid var(--line); border-radius:11px; padding:12px 14px; overflow-x:auto}
+pre code{background:none; border:0; padding:0; color:var(--code-ink); font-size:12.7px; line-height:1.65; white-space:pre}
+button{font-family:inherit; cursor:pointer}
+h1,h2,h3,h4{margin:0; line-height:1.3; font-weight:800; letter-spacing:-.015em}
+*{scrollbar-width:thin; scrollbar-color:var(--line2) transparent}
+
+.bg-wash{
+  position:fixed; inset:0; z-index:-2; pointer-events:none;
+  background:
+    radial-gradient(1100px 520px at 10% -8%, rgba(37,99,235,.08), transparent 60%),
+    radial-gradient(900px 460px at 92% -4%, rgba(13,148,136,.07), transparent 56%),
+    linear-gradient(180deg, var(--bg), var(--bg2));
+}
+.progress{position:fixed; top:0; left:0; height:3px; width:0; z-index:70; background:linear-gradient(90deg,var(--primary),var(--teal),var(--violet))}
+
+/* Topbar */
+.topbar{
+  position:sticky; top:0; z-index:50; height:var(--nav);
+  background:color-mix(in srgb, var(--panel) 88%, transparent);
+  backdrop-filter:saturate(180%) blur(14px); -webkit-backdrop-filter:saturate(180%) blur(14px);
+  border-bottom:1px solid var(--line);
+  display:flex; align-items:center; gap:10px; padding:0 clamp(14px,2.5vw,26px);
+}
+.brand{display:flex; align-items:center; gap:9px; font-weight:800; color:var(--ink); white-space:nowrap; text-decoration:none}
+.brand:hover{text-decoration:none}
+.brand .logo{
+  width:28px; height:28px; border-radius:8px; display:grid; place-items:center;
+  background:linear-gradient(135deg, var(--primary), var(--teal)); color:#fff;
+  font-family:var(--mono); font-size:13.5px; font-weight:800;
+}
+.brand small{color:var(--faint); font-weight:600; font-size:11.5px; margin-left:4px}
+.top-right{display:flex; align-items:center; gap:7px; margin-left:auto; flex-wrap:nowrap}
+.chip-link{
+  display:inline-flex; align-items:center; gap:5px; padding:5px 12px; border-radius:999px;
+  font-size:12.5px; font-weight:600; background:var(--panel2); color:var(--ink2);
+  border:1px solid var(--line); transition:.15s; white-space:nowrap;
+}
+.chip-link:hover{border-color:var(--primary); color:var(--primary2); text-decoration:none}
+.chip-link.primary{background:var(--primary); color:#fff; border-color:var(--primary)}
+.chip-link.primary:hover{filter:brightness(1.06); color:#fff}
+.lec-select{
+  background:var(--panel); border:1px solid var(--line2); color:var(--ink);
+  border-radius:999px; padding:5px 12px; font-size:12.5px; font-weight:600; max-width:240px;
+}
+.icon-btn{
+  width:34px; height:34px; border-radius:10px; border:1px solid var(--line);
+  background:var(--panel); color:var(--muted); display:grid; place-items:center; font-size:15px; flex:none;
+}
+.icon-btn:hover{border-color:var(--primary); color:var(--primary)}
+
+/* Index Hub Page */
+.hub-wrap{max-width:1280px; margin:0 auto; padding:28px clamp(14px,3vw,28px) 64px}
+.hub-hero{
+  background:var(--panel); border:1px solid var(--line); border-radius:22px;
+  padding:28px clamp(20px,3vw,36px); margin-bottom:26px; box-shadow:var(--shadow-lg);
+  position:relative; overflow:hidden;
+}
+.hub-hero::before{content:""; position:absolute; top:0; left:0; right:0; height:4px; background:linear-gradient(90deg,var(--primary),var(--teal),var(--violet))}
+.hub-hero h1{font-size:clamp(26px,4vw,38px); margin:10px 0}
+.hub-hero h1 span{background:linear-gradient(120deg,var(--primary),var(--teal) 55%,var(--violet)); -webkit-background-clip:text; background-clip:text; color:transparent}
+.hub-hero p{color:var(--muted); max-width:860px; margin:0 0 18px; font-size:15px}
+.hub-bar{display:flex; gap:12px; flex-wrap:wrap; align-items:center}
+.hub-search{
+  flex:1; min-width:240px; background:var(--panel2); border:1.5px solid var(--line2); color:var(--ink);
+  border-radius:12px; padding:9px 14px; font-size:14px;
+}
+.hub-search:focus{outline:none; border-color:var(--primary); background:var(--panel); box-shadow:0 0 0 3px var(--primary-soft)}
+.hub-prog{display:flex; align-items:center; gap:10px; background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:8px 14px; font-size:13px; color:var(--ink2)}
+.hub-prog .bar{width:110px; height:8px; background:var(--bg2); border-radius:99px; overflow:hidden}
+.hub-prog .bar i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--primary),var(--ok)); transition:width .3s}
+
+.phase-sec{margin-bottom:28px}
+.phase-head{display:flex; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap}
+.phase-head h2{font-size:18px; color:var(--ink)}
+.phase-head .cnt{font-family:var(--mono); font-size:12px; color:var(--faint); background:var(--panel); border:1px solid var(--line); padding:2px 9px; border-radius:999px}
+.lec-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(310px,1fr)); gap:15px}
+.lec-btn{
+  --hue:var(--primary);
+  display:flex; flex-direction:column; gap:9px;
+  background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--hue);
+  border-radius:16px; padding:17px 18px 15px; color:var(--ink);
+  box-shadow:var(--shadow); transition:.18s ease; text-decoration:none; position:relative;
+}
+.lec-btn:hover{transform:translateY(-3px); border-color:var(--hue); box-shadow:var(--shadow-lg); text-decoration:none}
+.lec-btn.mastered{background:linear-gradient(180deg, var(--ok-soft), var(--panel) 55%)}
+.lec-btn-top{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+.lec-num{font-family:var(--mono); font-size:12px; font-weight:800; color:#fff; background:var(--hue); padding:2px 9px; border-radius:7px}
+.lec-lid{font-family:var(--mono); font-size:11.5px; font-weight:700; color:var(--muted); background:var(--panel2); border:1px solid var(--line); padding:1px 7px; border-radius:6px}
+.pill-hot{font-size:11px; font-weight:700; color:var(--danger); background:var(--danger-soft); border:1px solid var(--danger-border); padding:1px 8px; border-radius:999px}
+.pill-viz{font-size:11px; font-weight:700; color:var(--teal); background:var(--teal-soft); border:1px solid var(--teal-border); padding:1px 8px; border-radius:999px}
+.pill-done{margin-left:auto; font-size:11px; font-weight:700; color:var(--ok); background:var(--ok-soft); border:1px solid var(--ok-border); padding:1px 8px; border-radius:999px}
+.lec-btn h3{font-size:16.5px; color:var(--ink); margin-top:2px}
+.lec-btn .sub{font-size:12.8px; color:var(--muted); line-height:1.55; margin:0}
+.lec-tags{display:flex; gap:5px; flex-wrap:wrap}
+.lec-tags span{font-size:11.2px; font-family:var(--mono); color:var(--ink2); background:var(--panel2); border:1px solid var(--line); padding:1px 7px; border-radius:6px}
+.lec-foot{display:flex; align-items:center; justify-content:space-between; margin-top:auto; padding-top:9px; border-top:1px solid var(--line); font-size:12px; color:var(--faint); font-family:var(--mono)}
+.lec-foot .go{font-family:var(--sans); font-weight:700; color:var(--hue)}
+
+/* Single Lecture Page Layout */
+.shell{max-width:1380px; margin:0 auto; display:grid; grid-template-columns:256px minmax(0,1fr); gap:24px; padding:22px clamp(14px,2.5vw,26px) 64px}
+.sidebar{
+  position:sticky; top:calc(var(--nav) + 18px); align-self:start;
+  max-height:calc(100vh - var(--nav) - 34px); overflow-y:auto;
+  background:var(--panel); border:1px solid var(--line); border-radius:18px;
+  padding:15px 13px; box-shadow:var(--shadow);
+}
+.side-title{font-size:11.5px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--faint); margin:2px 8px 10px}
+.toc{display:flex; flex-direction:column; gap:3px}
+.toc a{display:block; padding:6px 10px; border-radius:9px; font-size:12.8px; font-weight:600; color:var(--ink2); border:1px solid transparent; transition:.14s}
+.toc a:hover{background:var(--panel2); border-color:var(--line); text-decoration:none}
+.toc a.active{background:var(--primary-soft); border-color:var(--primary-border); color:var(--primary2)}
+.toc .sep{height:1px; background:var(--line); margin:7px 4px}
+
+.lec-hero{
+  --hue:var(--primary);
+  background:var(--panel); border:1px solid var(--line); border-top:4px solid var(--hue);
+  border-radius:20px; padding:24px clamp(18px,3vw,30px); margin-bottom:20px; box-shadow:var(--shadow-lg);
+}
+.lec-hero-top{display:flex; align-items:center; gap:9px; flex-wrap:wrap; margin-bottom:10px}
+.lec-hero h1{font-size:clamp(22px,3.2vw,32px); margin-bottom:8px}
+.lec-hero .sub{font-size:14.2px; font-weight:600; color:var(--muted); margin:0 0 12px}
+.lec-hero .ov{font-size:14.8px; color:var(--ink2); margin:0 0 16px}
+.done-toggle{
+  margin-left:auto; display:inline-flex; align-items:center; gap:6px; cursor:pointer;
+  font-size:13px; font-weight:700; padding:5px 13px; border-radius:999px;
+  background:var(--panel2); border:1px solid var(--line2); color:var(--ink2);
+}
+.done-toggle.on{background:var(--ok-soft); border-color:var(--ok-border); color:var(--ok)}
+
+.sec-card{
+  --hue:var(--primary);
+  background:var(--panel); border:1px solid var(--line); border-radius:18px;
+  padding:22px clamp(16px,2.8vw,28px); margin-bottom:18px; box-shadow:var(--shadow);
+  scroll-margin-top:calc(var(--nav) + 16px);
+}
+.sec-card h2{font-size:19px; color:var(--ink); margin-bottom:10px; display:flex; align-items:center; gap:9px}
+.sec-card h2::before{content:""; width:4px; height:20px; border-radius:3px; background:var(--hue); flex:none}
+.sec-sum{color:var(--muted); font-size:14.4px; margin:0 0 12px}
+.sec-bullets{margin:0; padding-left:20px}
+.sec-bullets li{margin:7px 0; color:var(--ink2); font-size:14.5px}
+.sec-bullets li b{color:var(--ink)}
+
+.table-wrap{overflow-x:auto; margin:14px 0}
+.ntable{width:100%; border-collapse:collapse; font-size:13.4px}
+.ntable th{background:var(--panel2); color:var(--ink); font-weight:700; text-align:left; padding:8px 11px; border:1px solid var(--line); white-space:nowrap}
+.ntable td{padding:8px 11px; border:1px solid var(--line); color:var(--ink2); vertical-align:top}
+.ntable tbody tr:nth-child(even) td{background:color-mix(in srgb, var(--panel2) 55%, var(--panel))}
+
+.code-wrap{margin:14px 0; border:1px solid var(--line); border-radius:12px; overflow:hidden; background:var(--code-bg)}
+.code-bar{display:flex; align-items:center; justify-content:space-between; padding:6px 12px; background:var(--panel2); border-bottom:1px solid var(--line); font-family:var(--mono); font-size:12px; color:var(--muted)}
+.copy-btn{border:1px solid var(--line2); background:var(--panel); color:var(--ink2); border-radius:7px; padding:2px 9px; font-size:11.5px; font-weight:600}
+.copy-btn:hover{border-color:var(--primary); color:var(--primary2)}
+.code-wrap pre{margin:0; border:0; border-radius:0}
+
+.callout{margin:14px 0; padding:12px 15px; border-radius:12px; font-size:13.8px; border:1px solid var(--line); border-left-width:4px}
+.callout b{display:block; margin-bottom:4px}
+.callout.warn{background:var(--warn-soft); border-color:var(--warn-border); border-left-color:var(--warn); color:var(--ink2)}
+.callout.warn b{color:var(--warn)}
+.callout.tip{background:var(--ok-soft); border-color:var(--ok-border); border-left-color:var(--ok); color:var(--ink2)}
+.callout.tip b{color:var(--ok)}
+.callout.info{background:var(--primary-soft); border-color:var(--primary-border); border-left-color:var(--primary); color:var(--ink2)}
+.callout.info b{color:var(--primary2)}
+
+/* API Reference Section */
+.api-search{width:100%; max-width:360px; background:var(--panel2); border:1px solid var(--line2); color:var(--ink); border-radius:10px; padding:7px 12px; font-size:13.2px; margin-bottom:14px}
+.api-group{margin-bottom:18px}
+.api-group:last-child{margin-bottom:0}
+.api-group h3{font-size:14.5px; color:var(--hue); margin-bottom:10px; padding-bottom:5px; border-bottom:1.5px solid var(--line)}
+.api-list{display:flex; flex-direction:column; gap:10px}
+.api-card{background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:12px 15px}
+.api-top{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:6px}
+.api-name{font-family:var(--mono); font-size:14px; font-weight:800; color:var(--hue)}
+.api-sig{font-family:var(--mono); font-size:12.6px; background:var(--code-bg); border:1px solid var(--line); padding:3px 9px; border-radius:7px; color:var(--code-ink); overflow-x:auto; max-width:100%}
+.api-meta{display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:8px; font-size:13px; color:var(--ink2)}
+.api-meta div span{font-weight:700; color:var(--ink)}
+
+/* Traps & Worked Examples & Past Exam Questions */
+.trap-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:9px}
+.trap-list li{background:var(--warn-soft); border:1px solid var(--warn-border); border-left:4px solid var(--warn); border-radius:11px; padding:10px 14px; font-size:14px; color:var(--ink2)}
+.trap-list li b{color:var(--ink)}
+
+.ex-item{background:var(--panel2); border:1px solid var(--line); border-radius:13px; padding:14px 16px; margin-bottom:12px}
+.ex-item:last-child{margin-bottom:0}
+.ex-head{display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:7px}
+.ex-badge{font-family:var(--mono); font-size:11.5px; font-weight:700; color:var(--primary2); background:var(--primary-soft); border:1px solid var(--primary-border); padding:2px 9px; border-radius:999px}
+.ex-q{font-size:14px; color:var(--ink); line-height:1.7}
+.ex-item details{margin-top:9px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:9px 13px}
+.ex-item summary{cursor:pointer; font-size:13px; font-weight:700; color:var(--ok); user-select:none}
+.ex-ans{margin-top:8px; font-size:13.6px; color:var(--ink2); line-height:1.72}
+.ex-q table,.ex-ans table{border-collapse:collapse; width:100%; font-size:12.8px; margin:8px 0}
+.ex-q th,.ex-q td,.ex-ans th,.ex-ans td{border:1px solid var(--line); padding:5px 8px; text-align:left}
+.ex-q img,.ex-ans img{max-width:100%; height:auto; border-radius:8px; background:#fff; padding:4px; border:1px solid var(--line)}
+
+/* Prev / Next Footer Nav */
+.pager{display:grid; grid-template-columns:1fr auto 1fr; gap:12px; margin-top:24px; align-items:stretch}
+.pbtn{
+  display:flex; flex-direction:column; justify-content:center; gap:2px;
+  background:var(--panel); border:1px solid var(--line); border-radius:14px;
+  padding:13px 16px; color:var(--ink); box-shadow:var(--shadow); transition:.16s;
+}
+.pbtn:hover{border-color:var(--primary); transform:translateY(-2px); text-decoration:none}
+.pbtn small{font-size:11.5px; color:var(--faint); font-family:var(--mono)}
+.pbtn b{font-size:14px; color:var(--ink)}
+.pbtn.next{text-align:right}
+.pbtn.center{align-items:center; justify-content:center; font-weight:700; color:var(--primary2)}
+
+/* Embedded Visualizers */
+.viz-box{background:var(--panel2); border:1.5px solid color-mix(in srgb,var(--hue) 32%,var(--line)); border-radius:15px; padding:16px 18px}
+.ctrl-row{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px}
+.vbtn{border:1px solid var(--line2); background:var(--panel); color:var(--ink2); padding:6px 12px; border-radius:9px; font-size:12.6px; font-weight:600; transition:.14s}
+.vbtn:hover{border-color:var(--hue); color:var(--ink)}
+.vbtn.on,.vbtn.primary{background:var(--hue); border-color:var(--hue); color:#fff}
+.vbtn.danger{background:var(--danger-soft); border-color:var(--danger-border); color:var(--danger)}
+.vbtn.ok{background:var(--ok-soft); border-color:var(--ok-border); color:var(--ok)}
+.s-stats{display:flex; gap:9px; flex-wrap:wrap; font-family:var(--mono); font-size:12.5px; margin-bottom:10px}
+.s-stat{background:var(--panel); border:1px solid var(--line); border-radius:9px; padding:6px 11px}
+.s-stat b{color:var(--primary2); font-size:14.5px}
+.mem-bytes{display:flex; gap:6px; flex-wrap:wrap; margin:8px 0}
+.mbyte{background:var(--panel); border:1.5px solid var(--line2); border-radius:9px; padding:6px 10px; text-align:center; font-family:var(--mono); min-width:68px}
+.mbyte b{display:block; font-size:14px; color:var(--primary2)}
+.mbyte span{font-size:10.5px; color:var(--faint)}
+.fplot{width:100%; height:72px; background:var(--panel); border:1px solid var(--line); border-radius:11px; margin:8px 0}
+.ftable-wrap{max-height:220px; overflow-y:auto; border:1px solid var(--line); border-radius:10px}
+.s-grid{display:flex; flex-wrap:wrap; gap:3px; margin:10px 0; padding:12px; background:var(--panel); border:1px solid var(--line); border-radius:12px}
+.s-cell{width:38px; height:40px; border-radius:7px; display:flex; flex-direction:column; align-items:center; justify-content:center; font-family:var(--mono); font-size:10.5px; font-weight:700}
+.s-cell.data{color:#fff}
+.s-cell.pad{background:repeating-linear-gradient(45deg,var(--bg2),var(--bg2) 4px,var(--line) 4px,var(--line) 8px); color:var(--faint); border:1px solid var(--line2)}
+.s-cell small{font-size:9px; opacity:.85}
+.pipe-table{width:100%; border-collapse:separate; border-spacing:4px; font-family:var(--mono); font-size:12px}
+.pipe-table th{color:var(--faint); font-size:11px; text-align:center; padding:4px}
+.pipe-table td.inst{text-align:left; font-weight:700; color:var(--ink); white-space:nowrap; padding:6px 10px; background:var(--panel); border:1px solid var(--line); border-radius:8px}
+.pipe-cell{text-align:center; padding:6px 4px; border-radius:8px; font-weight:800; min-width:44px; border:1px solid transparent}
+.pipe-cell.F{background:#dbeafe; color:#1e40af} .pipe-cell.D{background:#ede9fe; color:#5b21b6}
+.pipe-cell.E{background:#fef3c7; color:#92400e} .pipe-cell.M{background:#d1fae5; color:#065f46}
+.pipe-cell.W{background:#fce7f3; color:#9d174d} .pipe-cell.STALL{background:#fee2e2; color:#b91c1c; border-style:dashed; border-color:#f87171}
+.pipe-cell.BUBBLE{background:#f1f5f9; color:#64748b; border-style:dashed; border-color:#94a3b8}
+.pipe-cell.cur{box-shadow:0 0 0 2.5px var(--primary)} .pipe-cell.dim{opacity:.22}
+.amat-bar{display:flex; height:28px; border-radius:10px; overflow:hidden; margin:10px 0; border:1px solid var(--line)}
+.amat-seg{display:flex; align-items:center; justify-content:center; font-family:var(--mono); font-size:11px; font-weight:700; color:#fff; white-space:nowrap; overflow:hidden}
+.io-tables{display:grid; grid-template-columns:1fr 1.1fr 1fr; gap:12px; margin:10px 0}
+.io-col{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px}
+.io-col h4{font-size:12px; color:var(--primary2); margin-bottom:8px; font-family:var(--mono)}
+.io-row{background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:7px 10px; margin-bottom:6px; font-family:var(--mono); font-size:12px; display:flex; justify-content:space-between; gap:6px}
+.io-row.hl{border-color:var(--ok); background:var(--ok-soft)}
+.io-file-strip{display:flex; gap:4px; margin-top:8px; font-family:var(--mono)}
+.io-ch{width:28px; height:28px; border-radius:7px; display:grid; place-items:center; border:1px solid var(--line2); background:var(--panel2); font-weight:700}
+.io-ch.cur{background:var(--primary); color:#fff} .io-ch.read{background:var(--ok-soft); color:var(--ok)}
+.vm-steps{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:12px 0}
+.vm-box{background:var(--panel); border:1.5px solid var(--line); border-radius:12px; padding:11px 12px; font-size:12.5px}
+.vm-box.ok{border-color:var(--ok); background:var(--ok-soft)} .vm-box.warn{border-color:var(--warn); background:var(--warn-soft)} .vm-box.bad{border-color:var(--danger); background:var(--danger-soft)}
+.vm-box b{display:block; font-family:var(--mono); font-size:12px; margin-bottom:4px; color:var(--ink)}
+.buf-slots{display:flex; gap:8px; margin:10px 0; flex-wrap:wrap}
+.bslot{width:54px; height:44px; border-radius:10px; border:1.5px dashed var(--line2); background:var(--panel); display:grid; place-items:center; font-family:var(--mono); font-weight:800; color:var(--faint)}
+.bslot.full{border-style:solid; border-color:var(--primary); background:var(--primary-soft); color:var(--primary2)}
+.sem-row{display:flex; gap:10px; flex-wrap:wrap; margin:10px 0}
+.sem-pill{font-family:var(--mono); font-size:13px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:6px 12px}
+.sem-pill b{font-size:15px; color:var(--primary2)} .sem-pill.dead{border-color:var(--danger); background:var(--danger-soft); color:var(--danger)}
+.var-chips{display:flex; gap:8px; flex-wrap:wrap; margin:10px 0}
+.vchip{padding:6px 12px; border-radius:10px; border:1.5px solid var(--line2); background:var(--panel); font-family:var(--mono); font-size:12.5px; font-weight:600; color:var(--ink2)}
+.vchip.picked{border-color:var(--primary); background:var(--primary-soft); color:var(--primary2)}
+.vchip.right{border-color:var(--ok); background:var(--ok-soft); color:var(--ok)} .vchip.wrong{border-color:var(--danger); background:var(--danger-soft); color:var(--danger)}
+input[type=text],input[type=number]{background:var(--panel); border:1px solid var(--line2); color:var(--ink); border-radius:9px; padding:6px 10px; font-family:var(--mono); font-size:13px}
+
+footer{max-width:1380px; margin:0 auto; padding:22px clamp(14px,2.5vw,26px) 42px; border-top:1px solid var(--line); display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; font-family:var(--mono); font-size:12.5px; color:var(--faint)}
+footer a{color:var(--muted); font-weight:600}
+
+@media (max-width:960px){
+  .shell{grid-template-columns:1fr}
+  .sidebar{position:static; max-height:none}
+  .io-tables,.vm-steps,.pager{grid-template-columns:1fr}
+  .lec-select{display:none}
+}
+</style>
+</head>
+<body>
+<div class="bg-wash" aria-hidden="true"></div>
+<div class="progress" id="progress"></div>
+
+<header class="topbar">
+  <a class="brand" href="./index.html" title="返回全部 23 讲总览">
+    <span class="logo">∑</span>
+    <span>ICS 23 讲复习站<small>Note 16</small></span>
+  </a>
+  <select class="lec-select" id="lecJump" aria-label="快速切换讲次"><option value="lec02.html">Note 02 · 位、字节与整数</option><option value="lec03.html">Note 03 · 浮点数</option><option value="lec04.html">Note 04 · 机器级编程基础</option><option value="lec05.html">Note 05 · 机器级编程：控制</option><option value="lec06.html">Note 06 · 机器级编程：过程调用</option><option value="lec07.html">Note 07 · 机器级编程：数据</option><option value="lec08.html">Note 08 · 机器级编程：高级主题</option><option value="lec09.html">Note 09 · 指令集架构与逻辑设计</option><option value="lec10.html">Note 10 · 顺序处理器设计</option><option value="lec11.html">Note 11 · 流水线处理器设计</option><option value="lec12.html">Note 12 · 存储层次结构</option><option value="lec13.html">Note 13 · 高速缓存存储器</option><option value="lec14.html">Note 14 · 程序性能优化</option><option value="lec15.html">Note 15 · 链接（Linking）</option><option value="lec16.html" selected>Note 16 · 异常控制流与进程控制</option><option value="lec17.html">Note 17 · 信号与非局部跳转</option><option value="lec18.html">Note 18 · 系统级输入输出（System-Level I/O） 🔥</option><option value="lec19.html">Note 19 · 虚拟内存：基础概念篇 🔥</option><option value="lec20.html">Note 20 · 虚拟内存：系统实现篇 🔥</option><option value="lec21.html">Note 21 · 动态内存分配与垃圾回收 🔥</option><option value="lec22.html">Note 22 · 计算机网络基础 🔥</option><option value="lec23.html">Note 23 · 网络编程：Socket、RIO、HTTP 与 Tiny Web Server 🔥</option><option value="lec24.html">Note 24 · 并发编程与线程同步 🔥</option></select>
+  <div class="top-right">
+    <a class="chip-link" href="./index.html">← 全部 23 讲</a>
+    <a class="chip-link" href="../lab/">LAB 中枢</a>
+    <a class="chip-link primary" href="../final/">期末刷题 →</a>
+    <button class="icon-btn" id="themeBtn" title="切换浅色 / 深色主题" aria-label="切换主题">☀️</button>
+  </div>
+</header>
+
+<div class="shell">
+  <aside class="sidebar">
+    <div class="side-title">本讲目录 · Note 16</div>
+    <nav class="toc" id="tocNav"><a href="#s1">一、异常控制流（ECF）与四类硬件异常</a><a href="#s2">二、系统调用机制与 Linux x86-64 ABI</a><a href="#s3">三、进程抽象、并发并行与上下文切换</a><a href="#s4">四、进程控制基础、错误处理与进程状态模型</a><a href="#s5">五、进程创建：fork() 机制、写时复制与文件共享</a><a href="#s6">六、进程图（Process Graph）与并发输出偏序推演</a><a href="#s7">七、进程终止、僵尸/孤儿进程与 wait/waitpid 回收</a><a href="#s8">八、装载新程序：execve() 与启动栈内存布局</a><div class="sep"></div><a href="#sec-apis">📚 全量函数 / API / 指令速查</a><a href="#sec-traps">⚠ 高频易错陷阱</a><a href="#sec-worked">💡 讲义经典例题</a><a href="#sec-exams">📌 北大真题精选 (6 / 49)</a></nav>
+  </aside>
+
+  <main>
+    <section class="lec-hero" style="--hue:#b45309">
+      <div class="lec-hero-top">
+        <span class="lec-num">Note 16</span>
+        <span class="lec-lid">对应 L17</span>
+        <span class="lec-lid">五、链接与异常控制流（Note 15–17）</span>
+        
+        <label class="done-toggle" id="doneToggle"><input type="checkbox" id="doneBox"> 标记本讲已掌握</label>
+      </div>
+      <h1>异常控制流与进程控制</h1>
+      <p class="sub">从处理器四类异常、系统调用 ABI、进程上下文切换到 fork、进程图、wait/waitpid 与 execve</p>
+      <p class="ov">异常控制流（Exceptional Control Flow, ECF）是计算机系统响应外部异步事件与内部运行时状态变化的核心机制，贯穿硬件异常、操作系统进程调度、信号与非局部跳转四个层次。本讲从中断、陷阱、故障与终止四类异常及 Linux x86-64 `syscall` 约定切入，建立进程的两大核心抽象（独立逻辑控制流与私有虚拟地址空间）和上下文切换模型。随后系统讲解 Unix/POSIX 进程控制全套接口，包括 `getpid`/`getppid`、`fork` 的写时复制与进程图偏序推演、`exit`/`_exit` 与僵尸/孤儿进程回收（`wait`/`waitpid` 全部选项与状态宏），以及 `execve` 替换程序映像与初始用户栈布局。</p>
+      <div class="lec-tags"><span>异常控制流 ECF</span><span>四类硬件异常</span><span>x86-64 syscall ABI</span><span>进程与上下文切换</span><span>fork 与写时复制</span><span>进程图与拓扑排序</span><span>僵尸进程与 waitpid</span><span>execve 与启动栈</span></div>
+    </section>
+
+    <section class="sec-card" id="s1" style="--hue:#b45309">
+<h2>一、异常控制流（ECF）与四类硬件异常</h2>
+<p class="sec-sum">理解控制流突变为何不能仅靠跳转与函数调用完成，掌握异常表（IDT）机制与中断、陷阱、故障、终止四类异常的精确差异。</p>
+<ul class="sec-bullets"><li><b>普通控制流 vs 异常控制流（ECF）</b>：<code>if</code>/循环/<code>call</code>/<code>ret</code> 只能响应程序内部数据状态；当面临时钟到期、磁盘 I/O 完成、键盘中断、缺页或非法访存等系统级事件时，硬件和操作系统必须协作产生控制流突变，即 ECF。ECF 跨越四个层次：<b>硬件异常</b>、<b>进程上下文切换</b>、<b>信号</b>与<b>非局部跳转</b>。</li><li><b>异常（Exception）共同骨架</b>：处理器检测到事件 → 确定非负整数<b>异常号（Exception Number）</b> <code>k</code> → 查表（x86-64 为内核配置的<b>中断描述符表 IDT</b>）找到处理入口 → 切换至内核态（Ring 0）保存必要现场并运行异常处理程序 → 结束后按异常类别决定三种去向：返回<b>当前指令 <code>I_curr</code></b>、返回<b>下一条指令 <code>I_next</code></b>，或<b>终止进程</b>。</li><li><b>1. 中断（Interrupt，异步）</b>：来自处理器外部 I/O 设备或定时器的信号（与当前执行指令无因果关系）。硬件在指令边界采样中断引脚进入内核；处理完成后<b>总是返回下一条指令</b>（或由调度器切换至另一进程）。典型例子：定时器中断（支撑多任务抢占）、网卡收包、磁盘 I/O 完成。</li><li><b>2. 陷阱（Trap，同步）</b>：执行当前指令<b>有意触发</b>的异常，最核心用途是在用户程序与内核之间提供受控接口——<b>系统调用（System Call）</b>，也用于调试断点（<code>int3</code>）。处理完成后<b>总是返回下一条指令</b>。</li><li><b>3. 故障（Fault，同步）</b>：由当前指令执行时的潜在可恢复错误触发。若处理程序能修复问题（如可恢复的<b>缺页异常</b>调入物理页），则<b>重新执行触发故障的当前指令 <code>I_curr</code></b>；若无法修复（如访问非法地址或越权写只读页），内核向进程发送致命信号（如 <code>SIGSEGV</code>）终止进程。</li><li><b>4. 终止（Abort，同步）</b>：由不可恢复的严重硬件错误（如 DRAM/SRAM 奇偶校验错、机器检查异常）引起，处理程序<b>绝不返回</b>应用程序，而是直接将控制权交给终止例程结束受影响进程。</li></ul>
+<div class="table-wrap"><table class="ntable"><thead><tr><th>异常类别</th><th>触发原因</th><th>同步 / 异步</th><th>处理后返回行为</th><th>典型实例</th></tr></thead><tbody><tr><td>中断 (Interrupt)</td><td>来自外部 I/O 设备或时钟引脚的信号</td><td>异步</td><td>总是返回下一条指令（可能先调度切换）</td><td>定时器中断、磁盘完成、键盘输入</td></tr><tr><td>陷阱 (Trap)</td><td>程序有意执行特殊指令请求内核服务</td><td>同步</td><td>总是返回下一条指令</td><td>系统调用 (syscall)、调试断点</td></tr><tr><td>故障 (Fault)</td><td>当前指令发生潜在可恢复的错误条件</td><td>同步</td><td>修复成功则重试当前指令；否则终止</td><td>缺页异常、一般保护故障、除法错误</td></tr><tr><td>终止 (Abort)</td><td>不可恢复的严重硬件致命错误</td><td>同步</td><td>永不返回，直接终止程序</td><td>硬件机器检查错 (Machine Check)</td></tr></tbody></table></div>
+<div class="callout warn"><b>易混淆辨析：缺页异常 ≠ 段错误，键盘 Ctrl-C ≠ CPU 异常直达进程</b><div>① 缺页异常是硬件向内核报告的同步故障，多数缺页是正常的按需分页/写时复制，修复后重试即可继续；只有地址非法或权限不满足时内核才发 <code>SIGSEGV</code> 引发段错误。② 按下 <code>Ctrl-C</code> 先触发外设中断进入终端驱动，再由驱动向前台进程组发送 <code>SIGINT</code> 信号，并非 CPU 直接把按键当硬件异常抛给用户进程。</div></div>
+</section><section class="sec-card" id="s2" style="--hue:#b45309">
+<h2>二、系统调用机制与 Linux x86-64 ABI</h2>
+<p class="sec-sum">掌握用户态与内核态的权限边界、x86-64 syscall 寄存器传递约定、原始负错误码与 libc 包装层的转换关系。</p>
+<ul class="sec-bullets"><li><b>特权级隔离</b>：用户程序运行在<b>用户态（Ring 3）</b>，受限于虚拟地址空间且禁止执行特权指令（如改页表、停机、直接操纵设备）；内核运行在<b>内核态（Ring 0）</b>，拥有全部硬件访问权限。普通 <code>call</code> 不能提权，必须经由 <code>syscall</code> 等受控异常入口进入内核。</li><li><b>Linux x86-64 原生 <code>syscall</code> 约定</b>：<code>%rax</code> 存放<b>系统调用编号</b>；前 6 个参数依次放入 <b><code>%rdi</code>、<code>%rsi</code>、<code>%rdx</code>、<code>%r10</code>、<code>%r8</code>、<code>%r9</code></b>（注意第 4 参数是 <code>%r10</code>，不同于普通 C 调用约定的 <code>%rcx</code>！）；执行 <code>syscall</code> 指令会覆盖 <code>%rcx</code> 和 <code>%r11</code>；结果通过 <code>%rax</code> 返回。</li><li><b>内核返回值与 libc <code>errno</code> 翻译</b>：Linux 原始系统调用失败时在 <code>%rax</code> 返回 <code>-4095</code> 到 <code>-1</code> 之间的负整数（即 <code>-errno</code>）；C 标准库（glibc）的 <code>open()</code>/<code>read()</code> 等包装函数检查 <code>cmp $-4095, %rax</code>，若落入错误区间则将 <code>-rax</code> 存入<b>线程局部的 <code>errno</code></b> 并向 C 调用者返回 <code>-1</code>。</li><li><b>常见 Linux x86-64 系统调用号</b>：<code>0</code>=<code>read</code>，<code>1</code>=<code>write</code>，<code>2</code>=<code>open</code>，<code>3</code>=<code>close</code>，<code>4</code>=<code>stat</code>，<code>57</code>=<code>fork</code>，<code>59</code>=<code>execve</code>，<code>60</code>=<code>exit</code>（对应内核结束线程，区分 C 库 <code>exit()</code>），<code>62</code>=<code>kill</code>。</li><li><b>内核不是另一个普通用户进程</b>：进程 A 执行 <code>read()</code> 进入内核态时，内核代码通常是<b>代表进程 A 在 A 的内核栈上执行</b>，并不必然引发进程上下文切换；只有发生阻塞等待或时间片耗尽时，调度器才会切换至进程 B。</li></ul>
+<div class="code-wrap"><div class="code-bar"><span>Linux x86-64 原始 write(1, &quot;hello\n&quot;, 6) 与 exit(0) 系统调用汇编示例</span><button type="button" class="copy-btn">复制代码</button></div><pre><code>movq $1, %rax           # 系统调用号 1 = write
+movq $1, %rdi           # arg1: fd = STDOUT_FILENO (1)
+movq $msg, %rsi         # arg2: buf = &amp;msg
+movq $6, %rdx           # arg3: count = 6
+syscall                 # 跨越特权边界进入内核（会破坏 %rcx, %r11）
+cmpq $-4095, %rax       # libc 包装器借此判定内核是否返回负错误码 -errno
+
+movq $60, %rax          # 系统调用号 60 = _exit
+movq $0, %rdi           # arg1: status = 0
+syscall</code></pre></div>
+</section><section class="sec-card" id="s3" style="--hue:#b45309">
+<h2>三、进程抽象、并发并行与上下文切换</h2>
+<p class="sec-sum">区分程序与进程，掌握进程提供的两大核心抽象、并发与并行的精确定义以及操作系统上下文切换的三步流程。</p>
+<ul class="sec-bullets"><li><b>程序 vs 处理器 vs 进程</b>：<b>程序</b>是磁盘上的静态可执行文件；<b>处理器</b>是执行指令的硬件；<b>进程（Process）</b>是一个执行中程序的动态实例，包含 PID、虚拟地址空间、寄存器现场、打开文件描述符表、信号配置与父子关系等全部运行状态。</li><li><b>抽象一：独立的逻辑控制流（Logical Control Flow）</b>：每个进程仿佛独占一颗 CPU，看到的是自己连续的 PC/RIP 指令序列。底层依靠内核定时抢占与<b>上下文切换</b>在多个进程间分时复用物理核心。</li><li><b>抽象二：私有的虚拟地址空间（Private Address Space）</b>：每个进程仿佛独占整个内存空间（低到高：代码段、全局数据段、堆、共享映射、用户栈，顶部为受保护内核区）。底层由虚拟内存页表实现——<b>两个进程相同数值的虚拟地址（如 <code>0x4000</code>）通常映射到互不相干的物理页</b>。</li><li><b>并发（Concurrency）与并行（Parallelism）</b>：若两个逻辑控制流的执行时间区间存在<b>重叠</b>，则它们是<b>并发流</b>（即使在单核 CPU 上交替运行也属于并发）；<b>并行流</b>是并发的真子集，指两个流在<b>同一物理时刻</b>在多个处理器核心上真正同时执行。单核只能并发不能并行，多核既可并发又可并行。</li><li><b>上下文切换（Context Switch）三步骤</b>：在内核态执行调度时，内核依次完成：① <b>保存</b>当前进程 A 的上下文（通用寄存器、<code>%rip</code>、<code>%rsp</code>、标志位、页表基址等）；② 调度器<b>选择</b>下一个可运行进程 B；③ <b>恢复</b>进程 B 的上下文与地址空间映射，将 CPU 控制权交还给 B 上次暂停的位置。</li><li><b>触发上下文切换的时机</b>：不仅定时器中断抢占可能触发切换，当进程执行阻塞性系统调用（如等待磁盘 <code>read</code>、等待子进程 <code>waitpid</code>、调用 <code>sleep</code>）或等待缺页从磁盘调入时，内核也会主动挂起当前进程并切换到其他就绪进程。</li></ul>
+<div class="callout info"><b>并发不确定性 ≠ 随机数</b><div>在某台机器上连跑十次 <code>fork()</code> 总是父进程先打印，只是特定调度器策略下的常见表象，绝非 API 保证。编写并发程序或解答考试题时，除非存在 <code>wait</code>、管道、信号等显式同步边，否则任何合法交错顺序都必须视为可能发生。</div></div>
+</section><section class="sec-card" id="s4" style="--hue:#b45309">
+<h2>四、进程控制基础、错误处理与进程状态模型</h2>
+<p class="sec-sum">掌握 PID 查询、休眠、环境变量操作接口，规范的 POSIX 错误处理与 errno 规则，以及运行/停止/终止进程状态转换。</p>
+<ul class="sec-bullets"><li><b>获取进程标识</b>：<code>pid_t getpid(void)</code> 返回调用进程自身 PID（正整数，系统会复用已回收进程的 PID）；<code>pid_t getppid(void)</code> 返回父进程 PID。两者总是成功。</li><li><b>进程休眠与暂停</b>：<code>unsigned int sleep(unsigned int secs)</code> 挂起当前进程指定秒数，若时间到返回 <code>0</code>，若被可捕获信号提前打断则返回<b>尚未睡完的剩余秒数</b>；<code>int pause(void)</code> 使进程无限休眠直至收到信号，信号处理函数返回后 <code>pause</code> 总是返回 <code>-1</code> 且置 <code>errno = EINTR</code>。</li><li><b>操作环境变量数组</b>：全局变量 <code>extern char **environ;</code> 指向以 <code>NULL</code> 结尾的 <code>"NAME=value"</code> 字符串数组。<code>getenv(name)</code> 查找环境变量值指针（未找到返回 <code>NULL</code>）；<code>setenv(name, val, overwrite)</code> 新增或按 <code>overwrite != 0</code> 覆盖变量；<code>unsetenv(name)</code> 删除指定变量。</li><li><b>Unix 错误处理规范</b>：绝大多数 POSIX 系统调用失败时返回 <code>-1</code>（返回指针者返回 <code>NULL</code>）并设置线程局部整数 <code>errno</code>；可用 <code>strerror(errno)</code> 转为可读文本，或用 <code>perror(prefix)</code> 直接打印到 <code>stderr</code>。<b>铁律</b>：只在返回值明确指示失败时才检查 <code>errno</code>——成功调用通常不会将 <code>errno</code> 清零！</li><li><b>CS:APP 首字母大写封装函数</b>：课程教材常用 <code>Fork()</code>、<code>Waitpid()</code>、<code>Execve()</code> 等首字母大写包装器（失败时调 <code>unix_error</code> 打印信息并 <code>exit(1)</code>），以便突出算法主干。它们不是 POSIX 标准函数；实际工程服务器不应遇到瞬时错误就直接崩溃退出。</li><li><b>进程三态与 Linux 细分状态</b>：程序员视角分为<b>运行（Running，正在执行或就绪等待调度）</b>、<b>停止（Stopped，被 <code>SIGSTOP</code>/<code>SIGTSTP</code> 等暂停且保留现场，收到 <code>SIGCONT</code> 可恢复）</b>、<b>终止（Terminated，永远不再执行，退出后未回收前处于僵尸状态 <code>Z</code>）</b>。注意区分 <code>Sleeping</code>（等待事件如 I/O）与 <code>Stopped</code>（需显式恢复信号）。</li></ul>
+<div class="code-wrap"><div class="code-bar"><span>规范 POSIX 错误检查与 CS:APP 风格包装函数对比</span><button type="button" class="copy-btn">复制代码</button></div><pre><code>/* 包装函数示例（仅教学简化，非 POSIX 原生接口） */
+static void unix_error(const char *msg) {
+    fprintf(stderr, &quot;%s: %s\n&quot;, msg, strerror(errno));
+    exit(EXIT_FAILURE);
+}
+static pid_t Fork(void) {
+    pid_t pid = fork();
+    if (pid &lt; 0) unix_error(&quot;Fork error&quot;);
+    return pid;
+}
+
+/* 环境变量标准用法 */
+const char *path = getenv(&quot;PATH&quot;);
+setenv(&quot;MY_APP_MODE&quot;, &quot;debug&quot;, 1);  /* overwrite=1 允许覆盖已有值 */
+unsetenv(&quot;MY_APP_MODE&quot;);</code></pre></div>
+</section><section class="sec-card" id="s5" style="--hue:#b45309">
+<h2>五、进程创建：fork() 机制、写时复制与文件共享</h2>
+<p class="sec-sum">牢记 fork()“调用一次、返回两次”的语义，理解父子私有地址空间（COW）与共享内核打开文件描述的本质区别。</p>
+<ul class="sec-bullets"><li><b>核心口诀</b>：<b>一次调用、两次返回、两个并发进程、两份逻辑独立的地址空间</b>。在<b>子进程</b>中 <code>fork()</code> 返回 <code>0</code>；在<b>父进程</b>中返回新建子进程的 PID（正整数）；创建失败时仅在调用进程返回 <code>-1</code> 并设置 <code>errno</code>。</li><li><b>为什么需要返回不同值？</b>：子进程总可以通过 <code>getppid()</code> 获取唯一父进程的 PID，而父进程可以有任意多个子进程且没有接口直接枚举全部子 PID，因此 <code>fork()</code> 在父进程返回子 PID，在子进程返回 <code>0</code> 以明确区分身份分支。</li><li><b>私有地址空间与写时复制（Copy-On-Write, COW）</b>：逻辑上子进程获得父进程调用点处代码、全局数据、堆、栈的完整独立副本，此后父子对普通变量（如 <code>++x</code> 与 <code>--x</code>）的修改互不可见。底层 Linux 通过 COW 优化：<code>fork()</code> 仅复制页表并将父子共享物理页标记为只读，直到某一方首次写入触发页故障时才分配并拷贝新物理页。</li><li><b>打开文件描述符：复制表项，共享底层打开文件描述</b>：父子各自拥有独立的描述符表，但对应表项指向<b>同一个内核打开文件表项</b>！因此父子共享 <code>stdout</code> 及已打开文件的<b>当前文件偏移量</b>，任一方读写都会推进共享偏移。</li><li><b>标准 I/O 用户缓冲区重复刷新陷阱</b>：<code>printf</code> 的用户态缓冲区位于进程私有内存中。若 <code>fork()</code> 之前调用 <code>printf("Hello")</code> 且输出被重定向（全缓冲，未遇 <code>\n</code> 刷新），<code>fork()</code> 会把缓冲区中未写出的 <code>"Hello"</code> 完整复制到子进程；随后父子分别调用 <code>exit()</code> 刷新缓冲，会导致输出两遍 <code>Hello</code>！解决：<code>fork()</code> 前调用 <code>fflush(NULL)</code>，或子进程错误路径调用 <code>_exit()</code>。</li></ul>
+<div class="code-wrap"><div class="code-bar"><span>经典 fork 示例：父子修改各自私有的 x</span><button type="button" class="copy-btn">复制代码</button></div><pre><code>int main(void) {
+    int x = 1;
+    pid_t pid = fork();
+    if (pid &lt; 0) { perror(&quot;fork&quot;); return 1; }
+    if (pid == 0) {
+        printf(&quot;child: x=%d\n&quot;, ++x);   /* 子进程私有 x: 1 -&gt; 2 */
+        exit(0);
+    }
+    printf(&quot;parent: x=%d\n&quot;, --x);      /* 父进程私有 x: 1 -&gt; 0 */
+    waitpid(pid, NULL, 0);              /* 回收子进程，防止僵尸 */
+    return 0;
+}
+/* 合法输出: (parent: x=0 然后 child: x=2) 或 (child: x=2 然后 parent: x=0) */</code></pre></div>
+</section><section class="sec-card" id="s6" style="--hue:#b45309">
+<h2>六、进程图（Process Graph）与并发输出偏序推演</h2>
+<p class="sec-sum">掌握用有向无环图（DAG）和拓扑排序严格推导多次 fork() 与嵌套 fork() 的进程总数及合法输出序列。</p>
+<ul class="sec-bullets"><li><b>进程图（Process Graph）定义</b>：用有向无环图（DAG）刻画并发程序语句执行的偏序约束——每个<b>顶点</b>表示一条关键语句的执行（如 <code>printf</code>、<code>fork</code>、<code>exit</code>、<code>wait</code>），每条<b>有向边 <code>u → v</code></b> 表示语句 <code>u</code> 必须先于语句 <code>v</code> 执行。</li><li><b>拓扑排序判定法</b>：程序所有可能合法的输出顺序，一一对应于进程图的全部<b>拓扑排序（Topological Ordering）</b>——即把顶点排成一行，使得每条有向边都严格从左指向右。只要候选输出中存在任何逆序边，即为<b>不可能输出</b>。</li><li><b>连续无条件 <code>n</code> 次 <code>fork()</code></b>：若所有现存进程都必然执行每次 <code>fork()</code> 且均成功、无人提前退出，则最终产生 <b><code>2^n</code></b> 个进程。例如 <code>L0; fork(); L1; fork(); Bye;</code> 输出 1 个 <code>L0</code>、2 个 <code>L1</code>、4 个 <code>Bye</code>；注意 <code>L0, L1, Bye, Bye, L1, Bye, Bye</code> 是合法的（第一分支先跑完两步），但任何 <code>Bye</code> 都绝不能出现在第一个 <code>L1</code> 之前！</li><li><b>条件嵌套 <code>fork()</code> 绝不能机械套 <code>2^n</code>！</b>：例如 <code>L0; if (fork()!=0) { L1; if (fork()!=0) L2; } Bye;</code> 中，第二次 <code>fork</code> 仅由原父进程执行，故进程总数 = <b>3</b>（输出 <code>L0, L1, L2</code> 各 1 次，<code>Bye</code> 3 次）。同理若条件全改为 <code>fork()==0</code>（仅子分支继续创建孙进程），总数也是 <b>3</b>，但偏序边完全不同（原父进程的 <code>Bye</code> 可早于 <code>L1</code>，而 <code>L2</code> 必在 <code>L1</code> 之后且至少一个 <code>Bye</code> 在 <code>L2</code> 之后）。</li><li><b><code>wait</code> 引入跨进程合流边</b>：若父进程在打印 <code>HP</code> 后调用 <code>wait()</code> 再打印 <code>CT</code>，子进程打印 <code>HC</code> 后 <code>exit()</code>，则图中增加跨进程边 <b><code>子进程 exit → 父进程 wait 返回</code></b>。于是 <code>HC</code> 与 <code>HP</code> 谁先皆可，但 <code>CT</code> 必在 <code>HC</code> 和 <code>HP</code> 两者之后。</li><li><b>考试做题四步法</b>：① 逐行画进程分叉树，精确数清每个 <code>fork</code> 被哪些分支执行；② 标注各分支内私有变量的演化值；③ 标出单进程顺序边与 <code>wait</code> 跨进程同步边；④ 对每个候选输出逐一检验是否违反任何一条有向边。</li></ul>
+<div class="table-wrap"><table class="ntable"><thead><tr><th>代码模式</th><th>总进程数</th><th>各标记打印次数</th><th>典型合法 vs 非法输出</th></tr></thead><tbody><tr><td>L0; fork(); L1; fork(); Bye;</td><td>4 (= 2^2)</td><td>L0×1, L1×2, Bye×4</td><td>合法: L0 L1 Bye Bye L1 Bye Bye；非法: L0 Bye L1 ...</td></tr><tr><td>L0; if(fork()!=0){ L1; if(fork()!=0) L2; } Bye;</td><td>3</td><td>L0×1, L1×1, L2×1, Bye×3</td><td>合法: L0 Bye L1 Bye L2 Bye；非法: L0 L1 L2 Bye Bye Bye?（合法!）；非法: L0 Bye Bye L1 L2 Bye（第二个Bye依赖L1后第二次fork）</td></tr><tr><td>L0; if(fork()==0){ L1; if(fork()==0) L2; } Bye;</td><td>3</td><td>L0×1, L1×1, L2×1, Bye×3</td><td>合法: L0 Bye L1 L2 Bye Bye；非法: L0 Bye L1 Bye Bye L2（孙进程L2后必有自己的Bye）</td></tr><tr><td>fork(); if(fork()==0) fork(); printf("X");</td><td>6</td><td>X×6</td><td>第1次后2个；第2次后4个(其中2个新子进if)；第3次多2个 → 共6个</td></tr></tbody></table></div>
+</section><section class="sec-card" id="s7" style="--hue:#b45309">
+<h2>七、进程终止、僵尸/孤儿进程与 wait/waitpid 回收</h2>
+<p class="sec-sum">分清 exit 与 _exit、僵尸与孤儿进程，全面掌握 wait 与 waitpid 的全部参数选项、返回值规则与状态解码宏。</p>
+<ul class="sec-bullets"><li><b>进程终止的三种途径</b>：① 从 <code>main()</code> 执行 <code>return n</code>（等价于 <code>exit(n)</code>）；② 显式调用 <code>exit(n)</code> 或 <code>_exit(n)</code>；③ 收到默认动作为终止的信号（如 <code>SIGTERM</code>、<code>SIGSEGV</code>、<code>SIGINT</code>）。</li><li><b><code>exit(n)</code> vs <code>_exit(n)</code></b>：<code>exit(n)</code> 是 C 标准库函数，终止前会执行注册的 <code>atexit</code> 处理函数、<b>刷新并关闭所有 stdio 缓冲区</b>，再调用内核退出；<code>_exit(n)</code> 是底层 POSIX 系统调用封装，<b>跳过用户态清理、不刷新 stdio 缓冲</b>，立即终止进程——<code>fork()</code> 后子进程 <code>execve()</code> 失败路径必须用 <code>_exit(127)</code> 防止重复刷新父进程缓冲！</li><li><b>僵尸进程（Zombie，<code>Z</code>/<code>&lt;defunct&gt;</code>）</b>：已终止执行、大部分用户资源已释放，但内核仍保留其 PID 与退出状态等待父进程查询回收的残留记录。僵尸已死，无法通过发信号“杀死”，只能由父进程调用 <code>wait</code>/<code>waitpid</code> <b>回收（Reap）</b>。长寿命服务（如 Shell、服务器）若不回收会耗尽进程表项。</li><li><b>孤儿进程（Orphan）</b>：原父进程先于子进程退出，子进程仍在运行。孤儿进程不会自动死亡，在 Linux 上会被重新收养（Reparent）给命名空间内的 <b>PID 1（<code>init</code>/<code>systemd</code>）或指定的 <code>subreaper</code></b>，由收养者在其终止后负责回收。</li><li><b><code>waitpid(pid, &amp;status, options)</code> 精准控制</b>：<code>pid &gt; 0</code> 仅等待该指定 PID 的子进程（必须是自己的子进程，不能等无关进程）；<code>pid == -1</code> 等待任意子进程（<code>wait(&amp;s)</code> 等价于 <code>waitpid(-1, &amp;s, 0)</code>）；<code>pid == 0</code> 等同进程组子进程；<code>pid &lt; -1</code> 等 PGID 为 <code>-pid</code> 的子进程。</li><li><b><code>options</code> 组合标志（可按位或）</b>：<code>0</code> 默认阻塞直到等待集有子进程终止；<b><code>WNOHANG</code></b> 非阻塞，若当前无符合条件事件立即返回 <code>0</code>；<b><code>WUNTRACED</code></b> 除终止外还报告<b>已停止</b>的子进程；<b><code>WCONTINUED</code></b> 还报告收到 <code>SIGCONT</code> <b>恢复运行</b>的子进程。</li><li><b>返回值与错误码</b>：成功返回状态发生变化的子进程 PID；启用 <code>WNOHANG</code> 且暂无就绪子进程时返回 <code>0</code>；出错返回 <code>-1</code>，其中 <code>errno == ECHILD</code> 表示等待集为空（没有子进程了），<code>errno == EINTR</code> 表示阻塞等待被信号打断（需循环重试）。</li><li><b>必须使用状态宏解读 <code>status</code></b>：内核将退出原因与码值位编码存入 <code>status</code>，绝不能直接把 <code>status</code> 当作退出码！必须先判谓词再取值：<code>WIFEXITED</code>/<code>WEXITSTATUS</code>（仅保留退出码<b>低 8 位</b>，范围 0–255）、<code>WIFSIGNALED</code>/<code>WTERMSIG</code>、<code>WIFSTOPPED</code>/<code>WSTOPSIG</code>、<code>WIFCONTINUED</code>。注意：多子进程按 <code>waitpid(pid[i],...)</code> 顺序回收只决定<b>领取报告的顺序</b>，绝不改变子进程实际结束的先后！</li></ul>
+<div class="table-wrap"><table class="ntable"><thead><tr><th>状态检测宏</th><th>含义与使用前提</th></tr></thead><tbody><tr><td>WIFEXITED(status)</td><td>若子进程通过 exit/_exit/return 正常终止，返回真</td></tr><tr><td>WEXITSTATUS(status)</td><td>仅当 WIFEXITED 为真时有效，提取正常退出码的低 8 位（0~255）</td></tr><tr><td>WIFSIGNALED(status)</td><td>若子进程因未捕获的致命信号终止，返回真</td></tr><tr><td>WTERMSIG(status)</td><td>仅当 WIFSIGNALED 为真时有效，提取导致终止的信号编号</td></tr><tr><td>WIFSTOPPED(status)</td><td>若子进程当前处于停止状态（需配合 WUNTRACED），返回真</td></tr><tr><td>WSTOPSIG(status)</td><td>仅当 WIFSTOPPED 为真时有效，提取引起停止的信号编号</td></tr><tr><td>WIFCONTINUED(status)</td><td>若子进程因收到 SIGCONT 恢复运行（需配合 WCONTINUED），返回真</td></tr></tbody></table></div>
+<div class="code-wrap"><div class="code-bar"><span>多子进程按特定顺序回收并完整解码退出状态</span><button type="button" class="copy-btn">复制代码</button></div><pre><code>pid_t pid[N];
+for (int i = 0; i &lt; N; ++i) {
+    if ((pid[i] = fork()) == 0)
+        _exit(100 + i); /* 子进程立即退出，绝不继续执行父进程循环 */
+}
+for (int i = N - 1; i &gt;= 0; --i) { /* 按逆序逐个回收 */
+    int status;
+    pid_t got;
+    do {
+        got = waitpid(pid[i], &amp;status, 0);
+    } while (got &lt; 0 &amp;&amp; errno == EINTR);
+
+    if (got &gt; 0) {
+        if (WIFEXITED(status))
+            printf(&quot;child %ld exited normally with status %d\n&quot;, (long)got, WEXITSTATUS(status));
+        else if (WIFSIGNALED(status))
+            printf(&quot;child %ld terminated by signal %d\n&quot;, (long)got, WTERMSIG(status));
+    }
+}</code></pre></div>
+</section><section class="sec-card" id="s8" style="--hue:#b45309">
+<h2>八、装载新程序：execve() 与启动栈内存布局</h2>
+<p class="sec-sum">理解 execve 如何在当前进程内替换程序映像而不创建新进程，掌握保留/替换清单、argv/envp 指针结构及 Linux x86-64 初始用户栈布局。</p>
+<ul class="sec-bullets"><li><b><code>execve</code> 与 <code>fork</code> 的本质分工</b>：<code>fork()</code> 在<b>新进程</b>中运行<b>相同程序</b>；<code>execve(filename, argv, envp)</code> 在<b>当前进程（PID 不变！）</b>内装载并运行<b>全新程序</b>。Shell 启动外部命令的黄金组合是：父进程 <code>fork()</code> → 子进程 <code>execve()</code> → 父进程 <code>waitpid()</code>。</li><li><b>调用一次、从不返回（除非出错）</b>：若装载成功，原进程的用户态代码、数据、堆和栈全部被新程序彻底覆盖销毁，控制权直接交给新程序入口 <code>_start</code>；只有路径不存在、无执行权限或格式非法等<b>失败</b>情况才返回 <code>-1</code> 并设置 <code>errno</code>。因此 <code>execve</code> 后面紧跟的代码必定是错误处理与 <code>_exit(127)</code>。</li><li><b>替换项 vs 保留项清单（高频考点）</b>：<b>被替换</b>——代码段、全局数据段、堆、用户栈、以及所有自定义捕获的<b>信号处理函数</b>（被重置为 <code>SIG_DFL</code>，因为旧处理函数代码已不复存在）；<b>被保留</b>——<b>PID</b>、父子关系、当前工作目录（cwd）、<b>信号屏蔽字</b>、被设置为 <code>SIG_IGN</code> 的忽略处置，以及<b>所有未设置 <code>FD_CLOEXEC</code> 的打开文件描述符</b>（这正是 Shell 重定向得以生效的根基！）。</li><li><b><code>argv</code> 与 <code>envp</code> 内存组织</b>：两者都是以 <b><code>NULL</code> 指针结尾</b>的 <code>char *</code> 指针数组，分别指向一串以 <code>'\0'</code> 结尾的参数字符串（<code>argv[0]</code> 惯例为程序名，<code>argc</code> 不计末尾 <code>NULL</code>）和 <code>"NAME=value"</code> 环境字符串。继承当前环境可直接传入 <code>extern char **environ;</code>。</li><li><b>Linux x86-64 新程序初始用户栈布局（高地址 → 低地址）</b>：顶部存放环境字符串与参数字符串本身 → 辅助向量（auxv）等启动数据 → <code>NULL</code> + 环境指针数组 <code>envp[m-1..0]</code> → <code>NULL</code> + 参数指针数组 <code>argv[argc-1..0]</code> → 栈顶（<code>%rsp</code> 初始处）存放 <code>argc</code>。随后 C 运行时启动代码 <code>_start</code> 从栈中取出它们，再按 System V ABI 依次装入 <code>%rdi = argc</code>、<code>%rsi = argv</code>、<code>%rdx = envp</code> 并调用 <code>main(argc, argv, envp)</code>！</li></ul>
+<div class="table-wrap"><table class="ntable"><thead><tr><th>进程属性或资源</th><th>execve() 成功后的变化</th></tr></thead><tbody><tr><td>进程 PID / PPID / PGID</td><td>保持不变（没有创建新进程）</td></tr><tr><td>代码段、数据段、堆、用户栈</td><td>全部彻底替换为新程序映像与新初始栈</td></tr><tr><td>打开的文件描述符</td><td>默认全部保留；仅带 FD_CLOEXEC / O_CLOEXEC 标志者关闭</td></tr><tr><td>自定义信号处理函数</td><td>重置为默认动作 SIG_DFL（旧函数代码已销毁）</td></tr><tr><td>被忽略的信号(SIG_IGN)与信号屏蔽字</td><td>按 POSIX 规则通常保留（故 fork 前屏蔽的信号在子进程 exec 前要恢复！）</td></tr><tr><td>当前工作目录 (cwd)</td><td>保持不变</td></tr></tbody></table></div>
+<div class="code-wrap"><div class="code-bar"><span>完整 Shell 风格进程控制模式：fork + execve + waitpid</span><button type="button" class="copy-btn">复制代码</button></div><pre><code>#include &lt;errno.h&gt;
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;sys/wait.h&gt;
+#include &lt;unistd.h&gt;
+
+extern char **environ;
+
+int main(void) {
+    char *const args[] = {&quot;/bin/ls&quot;, &quot;-lt&quot;, &quot;/usr/include&quot;, NULL};
+    pid_t pid = fork();
+    if (pid &lt; 0) { perror(&quot;fork&quot;); return EXIT_FAILURE; }
+    if (pid == 0) {
+        execve(args[0], args, environ);   /* 成功则永不返回，PID 保持不变 */
+        perror(&quot;execve&quot;);                 /* 仅失败时执行至此 */
+        _exit(127);                       /* 用 _exit 避免重复刷新父进程 stdio */
+    }
+    int status;
+    pid_t got;
+    do { got = waitpid(pid, &amp;status, 0); } while (got &lt; 0 &amp;&amp; errno == EINTR);
+    if (got &gt; 0 &amp;&amp; WIFEXITED(status))
+        printf(&quot;ls exited with %d\n&quot;, WEXITSTATUS(status));
+    return EXIT_SUCCESS;
+}</code></pre></div>
+</section>
+    <section class="sec-card" id="sec-apis" style="--hue:#b45309"><h2>全量函数 / 指令 / 结构体 / 标志位速查（共 16 项）</h2><input type="search" class="api-search" id="apiFilter" placeholder="过滤本讲函数、指令、结构体或宏…"><div class="api-group"><h3>进程标识、创建与终止（&lt;unistd.h&gt;, &lt;stdlib.h&gt;, &lt;sys/types.h&gt;）</h3><div class="api-list"><div class="api-card" data-api-text="getpid / getppid pid_t getpid(void);
+pid_t getppid(void); 无 pid 在进程终止回收后可能被系统复用；孤儿进程的 getppid() 会变为收养者（如 pid 1 或 subreaper）。"><div class="api-top"><span class="api-name">getpid / getppid</span><code class="api-sig">pid_t getpid(void);
+pid_t getppid(void);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>无</div><div><span>返回值 / 效果：</span>调用进程的 PID / 其父进程的 PID（总是成功）</div><div><span>考点 / 注意：</span>PID 在进程终止回收后可能被系统复用；孤儿进程的 getppid() 会变为收养者（如 PID 1 或 subreaper）。</div></div></div><div class="api-card" data-api-text="fork pid_t fork(void); 无 一次调用两次返回；父子地址空间逻辑独立（cow），但共享继承来的内核打开文件描述与偏移。"><div class="api-top"><span class="api-name">fork</span><code class="api-sig">pid_t fork(void);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>无</div><div><span>返回值 / 效果：</span>子进程中返回 0；父进程中返回子进程 PID(>0)；失败返回 -1 并置 errno</div><div><span>考点 / 注意：</span>一次调用两次返回；父子地址空间逻辑独立（COW），但共享继承来的内核打开文件描述与偏移。</div></div></div><div class="api-card" data-api-text="exit void exit(int status); status: 退出状态码（低 8 位传递给父进程） c 标准库函数：先执行 atexit 钩子并刷新关闭全部 stdio 流，再结束进程。main 返回 n 等价于 exit(n)。"><div class="api-top"><span class="api-name">exit</span><code class="api-sig">void exit(int status);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>status: 退出状态码（低 8 位传递给父进程）</div><div><span>返回值 / 效果：</span>永不返回</div><div><span>考点 / 注意：</span>C 标准库函数：先执行 atexit 钩子并刷新关闭全部 stdio 流，再结束进程。main 返回 n 等价于 exit(n)。</div></div></div><div class="api-card" data-api-text="_exit void _exit(int status); status: 退出状态码（低 8 位传递给父进程） posix 系统调用封装：直接结束进程，不运行 atexit 也不刷新 stdio 缓冲；常用于 fork 子进程 execve 失败路径。"><div class="api-top"><span class="api-name">_exit</span><code class="api-sig">void _exit(int status);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>status: 退出状态码（低 8 位传递给父进程）</div><div><span>返回值 / 效果：</span>永不返回</div><div><span>考点 / 注意：</span>POSIX 系统调用封装：直接结束进程，不运行 atexit 也不刷新 stdio 缓冲；常用于 fork 子进程 execve 失败路径。</div></div></div></div></div><div class="api-group"><h3>子进程回收与状态解码（&lt;sys/wait.h&gt;）</h3><div class="api-list"><div class="api-card" data-api-text="wait pid_t wait(int *statusp); statusp: 存放编码退出状态的 int 指针（可为 null 忽略状态） 完全等价于 waitpid(-1, statusp, 0)，不保证按创建顺序回收。"><div class="api-top"><span class="api-name">wait</span><code class="api-sig">pid_t wait(int *statusp);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>statusp: 存放编码退出状态的 int 指针（可为 NULL 忽略状态）</div><div><span>返回值 / 效果：</span>成功返回被回收子进程 PID；失败返回 -1（无子进程 ECHILD，被信号打断 EINTR）</div><div><span>考点 / 注意：</span>完全等价于 waitpid(-1, statusp, 0)，不保证按创建顺序回收。</div></div></div><div class="api-card" data-api-text="waitpid pid_t waitpid(pid_t pid, int *statusp, int options); pid(&gt;0指定子进程, -1任一子进程, 0同组, &lt;-1指定组-pid); statusp; options(0或按位或 wnohang|wuntraced|wcontinued) 只能等待当前进程自己的子进程；阻塞调用被信号打断返回 -1/eintr，常需 do-while 重试。"><div class="api-top"><span class="api-name">waitpid</span><code class="api-sig">pid_t waitpid(pid_t pid, int *statusp, int options);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>pid(>0指定子进程, -1任一子进程, 0同组, <-1指定组-pid); statusp; options(0或按位或 WNOHANG|WUNTRACED|WCONTINUED)</div><div><span>返回值 / 效果：</span>返回变化子进程 PID；WNOHANG 且无就绪返回 0；出错返回 -1（ECHILD/EINTR）</div><div><span>考点 / 注意：</span>只能等待当前进程自己的子进程；阻塞调用被信号打断返回 -1/EINTR，常需 do-while 重试。</div></div></div><div class="api-card" data-api-text="wnohang / wuntraced / wcontinued options = wnohang | wuntraced | wcontinued waitpid 第三参数选项位掩码 wnohang 非阻塞立即返回 0；wuntraced 报告已停止子进程；wcontinued 报告恢复运行的子进程。"><div class="api-top"><span class="api-name">WNOHANG / WUNTRACED / WCONTINUED</span><code class="api-sig">options = WNOHANG | WUNTRACED | WCONTINUED</code></div><div class="api-meta"><div><span>参数 / 选项：</span>waitpid 第三参数选项位掩码</div><div><span>返回值 / 效果：</span>整型标志常量</div><div><span>考点 / 注意：</span>WNOHANG 非阻塞立即返回 0；WUNTRACED 报告已停止子进程；WCONTINUED 报告恢复运行的子进程。</div></div></div><div class="api-card" data-api-text="wifexited / wexitstatus int wifexited(int status); int wexitstatus(int status); status: wait/waitpid 写入的状态整数 仅在 wifexited(status) 为真时才可调用 wexitstatus(status)。"><div class="api-top"><span class="api-name">WIFEXITED / WEXITSTATUS</span><code class="api-sig">int WIFEXITED(int status); int WEXITSTATUS(int status);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>status: wait/waitpid 写入的状态整数</div><div><span>返回值 / 效果：</span>是否正常退出 / 正常退出码（仅低 8 位 0~255）</div><div><span>考点 / 注意：</span>仅在 WIFEXITED(status) 为真时才可调用 WEXITSTATUS(status)。</div></div></div><div class="api-card" data-api-text="wifsignaled / wtermsig int wifsignaled(int status); int wtermsig(int status); status: wait/waitpid 写入的状态整数 仅在 wifsignaled(status) 为真时才可调用 wtermsig(status)。"><div class="api-top"><span class="api-name">WIFSIGNALED / WTERMSIG</span><code class="api-sig">int WIFSIGNALED(int status); int WTERMSIG(int status);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>status: wait/waitpid 写入的状态整数</div><div><span>返回值 / 效果：</span>是否被未捕获信号杀死 / 致死信号编号</div><div><span>考点 / 注意：</span>仅在 WIFSIGNALED(status) 为真时才可调用 WTERMSIG(status)。</div></div></div><div class="api-card" data-api-text="wifstopped / wstopsig / wifcontinued wifstopped(s); wstopsig(s); wifcontinued(s); status: waitpid 写入的状态整数 需在 waitpid 中分别传入 wuntraced / wcontinued 选项才会收到对应报告。"><div class="api-top"><span class="api-name">WIFSTOPPED / WSTOPSIG / WIFCONTINUED</span><code class="api-sig">WIFSTOPPED(s); WSTOPSIG(s); WIFCONTINUED(s);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>status: waitpid 写入的状态整数</div><div><span>返回值 / 效果：</span>是否停止 / 停止信号号 / 是否已恢复继续运行</div><div><span>考点 / 注意：</span>需在 waitpid 中分别传入 WUNTRACED / WCONTINUED 选项才会收到对应报告。</div></div></div></div></div><div class="api-group"><h3>程序装载、休眠与环境变量（&lt;unistd.h&gt;, &lt;stdlib.h&gt;）</h3><div class="api-list"><div class="api-card" data-api-text="execve int execve(const char *filename, char *const argv[], char *const envp[]); filename: 可执行文件路径; argv: null 结尾参数指针数组; envp: null 结尾环境指针数组 替换当前进程映像但保持 pid 不变；不按 path 搜索（区别于 execvp/execlp）。"><div class="api-top"><span class="api-name">execve</span><code class="api-sig">int execve(const char *filename, char *const argv[], char *const envp[]);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>filename: 可执行文件路径; argv: NULL 结尾参数指针数组; envp: NULL 结尾环境指针数组</div><div><span>返回值 / 效果：</span>成功永不返回；仅失败时返回 -1 并设置 errno</div><div><span>考点 / 注意：</span>替换当前进程映像但保持 PID 不变；不按 PATH 搜索（区别于 execvp/execlp）。</div></div></div><div class="api-card" data-api-text="sleep unsigned int sleep(unsigned int secs); secs: 期望休眠的秒数 不能用于替代 waitpid/管道 做严格的并发同步。"><div class="api-top"><span class="api-name">sleep</span><code class="api-sig">unsigned int sleep(unsigned int secs);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>secs: 期望休眠的秒数</div><div><span>返回值 / 效果：</span>睡满返回 0；被可捕获信号打断则返回剩余未睡秒数</div><div><span>考点 / 注意：</span>不能用于替代 waitpid/管道 做严格的并发同步。</div></div></div><div class="api-card" data-api-text="pause int pause(void); 无 使调用进程休眠直到收到一个触发处理函数或终止进程的信号。"><div class="api-top"><span class="api-name">pause</span><code class="api-sig">int pause(void);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>无</div><div><span>返回值 / 效果：</span>总是返回 -1 且 errno = EINTR（除非收到致命信号直接终止进程）</div><div><span>考点 / 注意：</span>使调用进程休眠直到收到一个触发处理函数或终止进程的信号。</div></div></div><div class="api-card" data-api-text="getenv / setenv / unsetenv char *getenv(const char *name);
+int setenv(const char *name, const char *newvalue, int overwrite);
+int unsetenv(const char *name); name: 环境变量名; newvalue: 新值串; overwrite: 非零则覆盖已有值，为 0 则已存在时不修改 底层操作全局指针 extern char **environ。"><div class="api-top"><span class="api-name">getenv / setenv / unsetenv</span><code class="api-sig">char *getenv(const char *name);
+int setenv(const char *name, const char *newvalue, int overwrite);
+int unsetenv(const char *name);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>name: 环境变量名; newvalue: 新值串; overwrite: 非零则覆盖已有值，为 0 则已存在时不修改</div><div><span>返回值 / 效果：</span>getenv 返回值字符串指针或 NULL；setenv/unsetenv 成功返回 0，失败 -1</div><div><span>考点 / 注意：</span>底层操作全局指针 extern char **environ。</div></div></div></div></div><div class="api-group"><h3>错误处理与系统调用 ABI（&lt;errno.h&gt;, &lt;string.h&gt;, &lt;stdio.h&gt;）</h3><div class="api-list"><div class="api-card" data-api-text="errno / strerror / perror extern int errno; /* 现代为线程局部 */
+char *strerror(int errnum);
+void perror(const char *s); errnum: 错误码; s: 输出前缀字符串 仅当系统调用返回失败标记时才应读取 errno，成功调用不保证将 errno 清零。"><div class="api-top"><span class="api-name">errno / strerror / perror</span><code class="api-sig">extern int errno; /* 现代为线程局部 */
+char *strerror(int errnum);
+void perror(const char *s);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>errnum: 错误码; s: 输出前缀字符串</div><div><span>返回值 / 效果：</span>strerror 返回错误描述字符串；perror 打印 "s: <错误描述>\n" 到 stderr</div><div><span>考点 / 注意：</span>仅当系统调用返回失败标记时才应读取 errno，成功调用不保证将 errno 清零。</div></div></div><div class="api-card" data-api-text="linux x86-64 syscall 约定 %rax=调用号; 参数=%rdi,%rsi,%rdx,%r10,%r8,%r9; 返回=%rax 常用编号: 0=read, 1=write, 2=open, 3=close, 4=stat, 57=fork, 59=execve, 60=exit, 62=kill 第 4 参数用 %r10 而非 %rcx；syscall 指令会修改 %rcx 和 %r11。"><div class="api-top"><span class="api-name">Linux x86-64 syscall 约定</span><code class="api-sig">%rax=调用号; 参数=%rdi,%rsi,%rdx,%r10,%r8,%r9; 返回=%rax</code></div><div class="api-meta"><div><span>参数 / 选项：</span>常用编号: 0=read, 1=write, 2=open, 3=close, 4=stat, 57=fork, 59=execve, 60=exit, 62=kill</div><div><span>返回值 / 效果：</span>%rax >= 0 成功；-4095 <= %rax <= -1 为负错误码 -errno</div><div><span>考点 / 注意：</span>第 4 参数用 %r10 而非 %rcx；syscall 指令会修改 %rcx 和 %r11。</div></div></div></div></div></section>
+    
+    <section class="sec-card" id="sec-traps" style="--hue:#b45309"><h2>高频易错陷阱与干扰项排雷</h2><ul class="trap-list"><li><b>陷阱 1：看到代码里有 <code>n</code> 个 <code>fork()</code> 就无脑算 <code>2^n</code></b>：只有当每个现存进程都会无条件执行全部 <code>n</code> 次 <code>fork()</code> 且无提前退出时总数才是 <code>2^n</code>；若 <code>fork()</code> 写在 <code>if (fork() == 0)</code> 分支内，或在循环中子进程立刻 <code>exit()</code>，必须画出进程分叉树逐层累加。</li><li><b>陷阱 2：在 <code>fork()</code> 前未刷新 <code>printf</code> 缓冲导致输出翻倍</b>：若 <code>stdout</code> 重定向到文件（全缓冲）且 <code>printf("hi")</code> 未带换行也未 <code>fflush</code>，<code>fork()</code> 会把用户态缓冲区连同文本一起复制给子进程，父子先后 <code>exit()</code> 时会打印两次 <code>hi</code>！</li><li><b>陷阱 3：直接打印 <code>status</code> 当作子进程退出码，或传入超过 255 的退出码</b>：<code>wait(&status)</code> 返回的 <code>status</code> 是位编码整数（如 <code>exit(1)</code> 在 Linux 上 <code>status</code> 常为 <code>0x0100 = 256</code>），必须用 <code>WIFEXITED(status)</code> 和 <code>WEXITSTATUS(status)</code> 解码；且退出码只保留低 8 位（<code>exit(256)</code> 读出为 <code>0</code>）。</li><li><b>陷阱 4：混淆僵尸进程（Zombie）与孤儿进程（Orphan）</b>：僵尸是<b>子先死、父活着却不 <code>wait</code></b>，已不再运行且杀不死；孤儿是<b>父先死、子还活着</b>，仍可正常运行并被 PID 1 或 subreaper 收养回收。</li><li><b>陷阱 5：误以为 <code>waitpid(pid[i], ...)</code> 的顺序决定了子进程实际终止顺序</b>：按逆序调用 <code>waitpid</code> 仅强制父进程按该顺序<b>领取并打印</b>退出状态；子进程并发运行，实际完全可能乱序提前退出，先退出的子进程只是暂时以僵尸形式等待父进程轮到它。</li><li><b>陷阱 6：误以为 <code>execve()</code> 会创建新进程或改变 PID，或在成功后执行后面的语句</b>：<code>execve()</code> 不创建新进程，PID 保持不变；成功时原代码段已被销毁，永远不会回到调用点之后；只有失败返回 <code>-1</code> 时才会执行后续代码（务必用 <code>_exit(127)</code> 退出）。</li><li><b>陷阱 7：把 <code>syscall</code> 第 4 参数记成 <code>%rcx</code></b>：C 函数调用约定的前 6 个整数参数寄存器是 <code>rdi, rsi, rdx, rcx, r8, r9</code>，但 Linux x86-64 <code>syscall</code> 指令本身使用 <code>%rcx</code> 保存返回地址，因此系统调用第 4 参数改用 <b><code>%r10</code></b>！</li><li><b>陷阱 8：循环 <code>fork()</code> 时子进程忘记 <code>exit()</code> 引发“Fork 炸弹”</b>：在 <code>for (i = 0; i &lt; N; i++) { pid = fork(); ... }</code> 中若子进程分支没有 <code>exit()</code> 或 <code>break</code>，子进程会继续参与后续循环不断 <code>fork</code>，导致进程数呈指数爆炸至 <code>2^N</code>。</li></ul></section>
+    <section class="sec-card" id="sec-worked" style="--hue:#b45309"><h2>讲义经典例题精讲</h2><div class="ex-item"><div class="ex-head"><b>例 1 · 例题 1：嵌套 fork() 进程数计算与拓扑排序输出判定</b><span class="ex-badge">讲义经典例题</span></div><div class="ex-q">考虑如下 C 代码片段（假设所有 <code>fork()</code> 成功，每次 <code>printf</code> 原子输出并立即刷新）：
+<code>printf("A\n");</code>
+<code>if (fork() == 0) {</code>
+<code>    printf("B\n");</code>
+<code>    if (fork() == 0) printf("C\n");</code>
+<code>}</code>
+<code>printf("D\n");</code>
+(1) 最终共有多少个进程？A、B、C、D 各打印几次？
+(2) 判定候选输出序列 ① <code>A D B D C D</code> 和 ② <code>A D B D D C</code> 是否可行，并说明理由。</div><details><summary>展开分步解析</summary><div class="ex-ans"><b>(1) 进程数与计数分析</b>：
+- 初始原父进程 P0 打印 <code>A</code>，执行外层 <code>fork1</code> 产生子进程 P1。
+- P0 得到非 0 返回值，跳过 <code>if</code>，直接打印 <code>D</code> 后结束。
+- P1 得到 0，进入外层 <code>if</code> 打印 <code>B</code>，执行内层 <code>fork2</code> 产生孙进程 P2。
+- P1 在 <code>fork2</code> 中得到非 0，跳过内层 <code>if</code>，打印 <code>D</code> 后结束。
+- P2 在 <code>fork2</code> 中得到 0，打印 <code>C</code>，再离开 <code>if</code> 打印 <code>D</code> 后结束。
+- 结论：共 <b>3 个进程</b>（P0, P1, P2）；打印 <b>A×1, B×1, C×1, D×3</b>。
+
+<b>(2) 偏序边与候选输出判定</b>：
+- 关键偏序链：P0 路径 <code>A → fork1 → D0</code>；P1 路径 <code>fork1 → B → fork2 → D1</code>；P2 路径 <code>fork2 → C → D2</code>。
+- 序列 ① <code>A D B D C D</code>：<b>可行！</b>对应交错 <code>A(P0) → D(P0) → B(P1) → D(P1) → C(P2) → D(P2)</code>，满足全部有向边。
+- 序列 ② <code>A D B D D C</code>：<b>不可行！</b>因为 P2 的偏序要求 <code>C → D2</code>，即至少有一个 <code>D</code> 必须出现在 <code>C</code> 之后；而序列 ② 把全部三个 <code>D</code> 都放在了 <code>C</code> 前面，违反了边 <code>C → D2</code>。</div></details></div><div class="ex-item"><div class="ex-head"><b>例 2 · 例题 2：fork + wait 同步约束与 stdio 缓冲陷阱</b><span class="ex-badge">讲义经典例题</span></div><div class="ex-q">分析下列程序的行为：
+<code>int main(void) {</code>
+<code>    printf("Start"); /* 注意没有 \n */</code>
+<code>    if (fork() == 0) {</code>
+<code>        printf("Child\n");</code>
+<code>        exit(42);</code>
+<code>    } else {</code>
+<code>        int st;</code>
+<code>        printf("Parent\n");</code>
+<code>        wait(&st);</code>
+<code>        printf("Done:%d\n", WEXITSTATUS(st));</code>
+<code>    }</code>
+<code>    return 0;</code>
+<code>}</code>
+(1) 当标准输出重定向到磁盘文件 <code>./a.out &gt; out.txt</code> 时，<code>Start</code> 会出现几次？为什么？
+(2) 若在 <code>fork()</code> 前加上 <code>fflush(stdout);</code>，所有可能的行输出顺序有哪些？</div><details><summary>展开分步解析</summary><div class="ex-ans"><b>(1) 重定向到文件时 <code>Start</code> 出现 2 次！</b>
+- 重定向到普通文件时，<code>stdout</code> 采用<b>全缓冲</b>模式。<code>printf("Start")</code> 没有写满缓冲区，因此 <code>"Start"</code> 仍留在用户态缓冲区中。
+- <code>fork()</code> 将用户态缓冲区完整复制给子进程；此后子进程调用 <code>exit(42)</code> 刷新自己的缓冲写出 <code>StartChild\n</code>，父进程结束时刷新自己的缓冲写出 <code>StartParent\nDone:42\n</code>，于是 <code>Start</code> 被输出两次！
+
+<b>(2) 加上 <code>fflush(stdout)</code> 后的所有合法输出</b>：
+- <code>Start</code> 在 <code>fork()</code> 之前已写出，必排在最前。
+- <code>fork()</code> 后子进程输出 <code>Child\n</code> 并 <code>exit(42)</code>；父进程输出 <code>Parent\n</code>，然后 <code>wait(&st)</code> 形成同步边 <code>子 exit(42) → 父 wait 返回 → Done:42</code>。
+- 因此 <code>Child</code> 与 <code>Parent</code> 顺序任意，但 <code>Done:42</code> 必在最后。共 2 种可能：
+  - 情况 A：<code>Start</code> → <code>Child\n</code> → <code>Parent\n</code> → <code>Done:42\n</code>
+  - 情况 B：<code>Start</code> → <code>Parent\n</code> → <code>Child\n</code> → <code>Done:42\n</code></div></details></div><div class="ex-item"><div class="ex-head"><b>例 3 · 例题 3：waitpid 状态宏解码与 execve 失败返回路径</b><span class="ex-badge">讲义经典例题</span></div><div class="ex-q">父进程 <code>fork()</code> 创建一个子进程，子进程先打印 <code>"1"</code>，再调用 <code>execve("/nonexistent/prog", argv, envp)</code>，紧接着执行 <code>printf("2\n"); _exit(260);</code>。父进程调用 <code>waitpid(pid, &st, 0)</code> 回收该子进程，请回答：
+(1) <code>"2"</code> 会被打印吗？<code>"1"</code> 一定会出现在输出中吗？
+(2) 父进程中 <code>WIFEXITED(st)</code> 和 <code>WEXITSTATUS(st)</code> 的值分别是多少？</div><details><summary>展开分步解析</summary><div class="ex-ans"><b>(1) <code>"2"</code> 会被打印，但 <code>"1"</code> 在重定向全缓冲下可能丢失！</b>
+- 因为 <code>/nonexistent/prog</code> 不存在，<code>execve</code> 失败并返回 <code>-1</code>（<code>errno = ENOENT</code>），控制流继续执行后面的 <code>printf("2\n")</code> 和 <code>_exit(260)</code>。
+- 若输出在终端（行缓冲），<code>printf("2\n")</code> 遇到换行符会自动连同之前缓冲的 <code>"1"</code> 一起刷新，输出 <code>12\n</code>；若输出重定向到文件（全缓冲），<code>printf("2\n")</code> 不会自动刷新，随后 <b><code>_exit(260)</code> 不刷新 stdio 缓冲直接终止</b>，会导致 <code>"12\n"</code> 全部丢失！
+
+<b>(2) 退出状态解码</b>：
+- 子进程通过 <code>_exit(260)</code> 正常退出，故 <code>WIFEXITED(st)</code> 为<b>真（非 0）</b>。
+- POSIX 只保留退出码的低 8 位（即 <code>status &amp; 0xff</code>）：<code>260 = 256 + 4 = 0x104</code>，截断低 8 位后 <b><code>WEXITSTATUS(st) == 4</code></b>！</div></details></div></section>
+    <section class="sec-card" id="sec-exams" style="--hue:#b45309"><h2>北大历年真题精选（展示 6 / 共收录 49 题）</h2><p class="sec-sum">以下题目直接取自本站真题库（优先展示 2025 / 2024 期末与阶段测验）。想刷全套 49 题请前往 <a href="../final/"><b>对应刷题台 →</b></a></p><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 期末 · A15 (3 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>关于异常（exception）的细分类型，下列说法哪些正确？</p>
+<hr></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><strong>ABD</strong></p>
+<p>trap 常见于系统调用，返回到<strong>下一条</strong>指令（B 对）；fault 典型会<strong>重启当前指令</strong>（例如缺页修好后重新执行触发缺页的那条访存指令），所以 C 说「回到下一条指令」是错的；abort 表示不可恢复错误（D 对）；缺页是 fault 不是 trap（E 错）。</p>
+<hr></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 期末 · A16 (3 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>关于「进程上下文切换（context switch）」，下列说法哪些正确？</p>
+<hr></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><strong>ACD</strong></p>
+<p>B 错：<code>fork()</code> 只是创建子进程，是否立刻切换过去由调度器决定，不一定发生进程切换。E 错：切换到另一个进程通常就意味着换到另一个地址空间/页表。</p>
+<hr></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 期末 · A17 (3 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>文件 <code>t.txt</code> 的内容恰好是 4 字节：<code>abcd</code>（示意）</p>
+<div class="code-block lang-c"><div class="code-lang">C</div><pre><code>int main(void){
+    int fd = open(&quot;t.txt&quot;, O_RDONLY);
+    char x, y;
+    fork();
+    read(fd, &amp;x, 1);
+    read(fd, &amp;y, 1);
+    printf(&quot;%c%c\n&quot;, x, y);
+    return 0;
+}</code></pre></div>
+<p>下列哪些可能作为某一次 <code>printf</code> 打印出的那一行内容出现？</p>
+<blockquote><p>本题同时用到「父子进程共享同一个打开文件描述（open file description）」这一系统级 I/O 知识点，属第 17 讲与期末 I/O 部分的交叉题。</p></blockquote>
+<hr></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><strong>ABE</strong></p>
+<p>父子进程共享同一个 open file description，因此 4 次 <code>read</code> 总体上按顺序消耗 <code>a,b,c,d</code>。某个进程读到的两个字节一定是「先后顺序递增」的组合（如 <code>ab</code>/<code>ac</code>/<code>bd</code>/<code>cd</code>…），但不可能倒序（<code>ca</code>）也不可能重复读同一字节（<code>aa</code>）。</p>
+<hr></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 期末 · A18 (3 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>观察下面的 C 程序代码</p>
+<div class="code-block lang-c"><div class="code-lang">C</div><pre><code>volatile sig_atomic_t reap = 0;
+void handler(int sig){
+    while (waitpid(-1, NULL, WNOHANG) &gt; 0)
+        reap++;
+}
+int main(void){
+    Signal(SIGCHLD, handler);
+    for (int i = 0; i &lt; 2; i++)
+        if (fork() == 0) _exit(0);
+    while (reap &lt; 2) ;
+    printf(&quot;OK\n&quot;);
+}</code></pre></div>
+<p>下列说法哪些正确？</p>
+<hr></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><strong>AB</strong></p>
+<p>SIGCHLD 可能合并递送，但 handler 里用 <code>while (waitpid(..., WNOHANG) &gt; 0)</code> 一次进入就能回收多个已退出子进程，所以 reap 仍能到 2（A 对、C 错）。打印 OK 说明两个子进程都已被回收，通常不会残留 zombie（B 对）。把 <code>while</code> 改成只调用一次 <code>waitpid</code>，就可能在信号合并时漏收，D 的「一定不会」不成立。E 错：<code>while (reap &lt; 2)</code> 挡住了，只有两个子进程都回收后才打印。</p>
+<hr></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 期末 · A19 (3 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>观察下面的 C 程序代码：</p>
+<div class="code-block lang-c"><div class="code-lang">C</div><pre><code>volatile sig_atomic_t count = 0;
+void h(int sig){ count++; }
+int main(void){
+    sigset_t m;
+    sigemptyset(&amp;m);
+    sigaddset(&amp;m, SIGINT);
+    Signal(SIGINT, h);
+    sigprocmask(SIG_BLOCK, &amp;m, NULL);
+    raise(SIGINT);   // raise() 用于向当前进程发出指定信号
+    raise(SIGINT);
+    sigprocmask(SIG_UNBLOCK, &amp;m, NULL);
+    printf(&quot;%d\n&quot;, (int)count);
+}</code></pre></div>
+<p>该程序正常执行完，下列说法哪些正确？</p>
+<hr></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><strong>B</strong></p>
+<p>普通（非实时）信号不排队：阻塞期间同种信号的 pending 位只记一次，两次 <code>raise(SIGINT)</code> 只留下一个待处理信号，解除阻塞后 handler 只运行一次，<code>count</code> 一定为 1。阻塞期间不会递送（D 错）；设置阻塞之前根本没有信号被发出（E 错）。</p>
+<blockquote><p>原卷答案给的是 <strong>B</strong>，但同页解析里写了「（B/E 对）」——按题面 E 不成立（阻塞前没有任何 <code>raise</code>），应以答案栏的 <strong>B</strong> 为准。</p></blockquote>
+<hr></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 期末 · A20 (3 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>关于 <code>execve()</code> 成功执行后的语义，下列说法哪些正确？</p>
+<hr></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><strong>ABD</strong></p>
+<p><code>exec</code> 是「在同一个进程里换程序」：成功后不返回调用点（A），用新程序的代码/数据替换当前进程的用户态地址空间（B），PID 不变（C 错），也不会创建新进程（E 错）。已打开的文件描述符默认保留，除非设了 <code>FD_CLOEXEC</code>（D 对）。</p>
+<hr></div></details></div></section>
+
+    <nav class="pager">
+      <a class="pbtn" href="lec15.html"><small>← 上一讲 · Note 15</small><b>链接（Linking）</b></a>
+      <a class="pbtn center" href="./index.html">📚 全部 23 讲</a>
+      <a class="pbtn next" href="lec17.html"><small>下一讲 · Note 17 →</small><b>信号与非局部跳转</b></a>
+    </nav>
+  </main>
+</div>
+
+<footer>
+  <div>Note 16 · 异常控制流与进程控制 · 更新于 <time data-updated>2026-12-17 00:19</time>（UTC+8） · Powered by Sept, 2026.</div>
+  <div><a href="../">← ICS 首页</a> · <a href="./index.html">23 讲导航</a> · <a href="../final/">期末刷题台</a> · <a href="../lab/">LAB 中枢</a></div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(s, r){ return (r || document).querySelector(s); };
+  var $$ = function(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  // Theme
+  function syncTheme(){ $('#themeBtn').textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? '🌙' : '☀️'; }
+  $('#themeBtn').addEventListener('click', function(){
+    var n = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', n);
+    try{ localStorage.setItem('icsnotes.theme', n); }catch(e){}
+    syncTheme();
+  });
+  syncTheme();
+
+  // Lecture dropdown jump
+  var jmp = $('#lecJump');
+  if (jmp) jmp.addEventListener('change', function(){ location.href = jmp.value; });
+
+  // Mastered toggle
+  var KEY = 'icsnotes.lecDone', NOTE_ID = '16';
+  var doneMap = {};
+  try{ doneMap = JSON.parse(localStorage.getItem(KEY) || '{}'); }catch(e){}
+  var box = $('#doneBox'), tog = $('#doneToggle');
+  function syncDone(){
+    var on = !!doneMap[NOTE_ID];
+    box.checked = on;
+    tog.classList.toggle('on', on);
+  }
+  box.addEventListener('change', function(){
+    doneMap[NOTE_ID] = box.checked;
+    try{ localStorage.setItem(KEY, JSON.stringify(doneMap)); }catch(e){}
+    syncDone();
+  });
+  syncDone();
+
+  // Copy code buttons
+  $$('.copy-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var code = btn.closest('.code-wrap').querySelector('code').textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(code);
+      btn.textContent = '已复制 ✓';
+      setTimeout(function(){ btn.textContent = '复制代码'; }, 1200);
+    });
+  });
+
+  // API filter
+  var af = $('#apiFilter');
+  if (af) af.addEventListener('input', function(){
+    var q = af.value.trim().toLowerCase();
+    $$('.api-card').forEach(function(c){
+      c.hidden = !!(q && (c.dataset.apiText || '').indexOf(q) < 0);
+    });
+  });
+
+  // Scroll progress & TOC spy
+  var tocLinks = $$('#tocNav a');
+  var targets = tocLinks.map(function(a){ return $(a.getAttribute('href')); });
+  function onScroll(){
+    var st = window.scrollY, h = document.documentElement.scrollHeight - window.innerHeight;
+    $('#progress').style.width = (h > 0 ? st / h * 100 : 0) + '%';
+    var cur = 0;
+    targets.forEach(function(t, i){ if (t && t.getBoundingClientRect().top <= 135) cur = i; });
+    tocLinks.forEach(function(a, i){ a.classList.toggle('active', i === cur); });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  
+})();
+</script>
+</body>
+</html>

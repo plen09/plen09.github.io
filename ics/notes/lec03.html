@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Note 03 · 浮点数 | ICS 知识点复习站</title>
+<meta name="theme-color" content="#f5f7fb">
+<script>
+(function(){
+  try{
+    var t = localStorage.getItem('icsnotes.theme') || localStorage.getItem('theme');
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  }catch(e){}
+})();
+</script>
+<style>
+:root{
+  --bg:#f5f7fb; --bg2:#edf1f8; --panel:#ffffff; --panel2:#f8fafd;
+  --line:#e2e8f0; --line2:#cbd5e1;
+  --ink:#0f172a; --ink2:#334155; --muted:#475569; --faint:#64748b;
+  --primary:#2563eb; --primary2:#1d4ed8; --primary-soft:#eff6ff; --primary-border:#bfdbfe;
+  --teal:#0d9488; --teal-soft:#f0fdfa; --teal-border:#99f6e4;
+  --violet:#6d28d9; --violet-soft:#f5f3ff; --violet-border:#ddd6fe;
+  --ok:#059669; --ok-soft:#ecfdf5; --ok-border:#a7f3d0;
+  --warn:#d97706; --warn-soft:#fffbeb; --warn-border:#fde68a;
+  --danger:#e11d48; --danger-soft:#fff1f2; --danger-border:#fecdd3;
+  --code-bg:#f8fafc; --code-ink:#1e293b;
+  --mono:ui-monospace,"Cascadia Code","JetBrains Mono","SFMono-Regular",Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --nav:60px; --r:16px;
+  --shadow:0 1px 2px rgba(15,23,42,.04), 0 8px 24px -16px rgba(15,23,42,.16);
+  --shadow-lg:0 4px 14px rgba(15,23,42,.06), 0 20px 38px -22px rgba(37,99,235,.2);
+}
+html[data-theme="dark"]{
+  --bg:#0b0f17; --bg2:#101624; --panel:#131a28; --panel2:#172033;
+  --line:#233046; --line2:#334563;
+  --ink:#f1f5f9; --ink2:#cbd5e1; --muted:#94a3b8; --faint:#64748b;
+  --primary:#60a5fa; --primary2:#93c5fd; --primary-soft:rgba(37,99,235,.18); --primary-border:rgba(96,165,250,.32);
+  --teal:#2dd4bf; --teal-soft:rgba(13,148,136,.16); --teal-border:rgba(45,212,191,.32);
+  --violet:#a78bfa; --violet-soft:rgba(109,40,217,.18); --violet-border:rgba(167,139,250,.32);
+  --ok:#34d399; --ok-soft:rgba(5,150,105,.16); --ok-border:rgba(52,211,153,.32);
+  --warn:#fbbf24; --warn-soft:rgba(217,119,6,.16); --warn-border:rgba(251,191,36,.32);
+  --danger:#fb7185; --danger-soft:rgba(225,29,72,.16); --danger-border:rgba(251,113,133,.32);
+  --code-bg:#0d1320; --code-ink:#dbe4f0;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 12px 28px -18px rgba(0,0,0,.85);
+  --shadow-lg:0 8px 24px rgba(0,0,0,.55), 0 22px 44px -22px rgba(0,0,0,.95);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--bg); color:var(--ink); font-family:var(--sans);
+  font-size:15px; line-height:1.75; -webkit-font-smoothing:antialiased; overflow-x:hidden;
+}
+::selection{background:var(--primary-soft); color:var(--primary2)}
+a{color:var(--primary); text-decoration:none}
+a:hover{text-decoration:underline}
+code,pre,.mono{font-family:var(--mono)}
+code{background:var(--code-bg); border:1px solid var(--line); padding:1px 5px; border-radius:5px; font-size:12.6px; color:var(--primary2)}
+pre{margin:10px 0; background:var(--code-bg); border:1px solid var(--line); border-radius:11px; padding:12px 14px; overflow-x:auto}
+pre code{background:none; border:0; padding:0; color:var(--code-ink); font-size:12.7px; line-height:1.65; white-space:pre}
+button{font-family:inherit; cursor:pointer}
+h1,h2,h3,h4{margin:0; line-height:1.3; font-weight:800; letter-spacing:-.015em}
+*{scrollbar-width:thin; scrollbar-color:var(--line2) transparent}
+
+.bg-wash{
+  position:fixed; inset:0; z-index:-2; pointer-events:none;
+  background:
+    radial-gradient(1100px 520px at 10% -8%, rgba(37,99,235,.08), transparent 60%),
+    radial-gradient(900px 460px at 92% -4%, rgba(13,148,136,.07), transparent 56%),
+    linear-gradient(180deg, var(--bg), var(--bg2));
+}
+.progress{position:fixed; top:0; left:0; height:3px; width:0; z-index:70; background:linear-gradient(90deg,var(--primary),var(--teal),var(--violet))}
+
+/* Topbar */
+.topbar{
+  position:sticky; top:0; z-index:50; height:var(--nav);
+  background:color-mix(in srgb, var(--panel) 88%, transparent);
+  backdrop-filter:saturate(180%) blur(14px); -webkit-backdrop-filter:saturate(180%) blur(14px);
+  border-bottom:1px solid var(--line);
+  display:flex; align-items:center; gap:10px; padding:0 clamp(14px,2.5vw,26px);
+}
+.brand{display:flex; align-items:center; gap:9px; font-weight:800; color:var(--ink); white-space:nowrap; text-decoration:none}
+.brand:hover{text-decoration:none}
+.brand .logo{
+  width:28px; height:28px; border-radius:8px; display:grid; place-items:center;
+  background:linear-gradient(135deg, var(--primary), var(--teal)); color:#fff;
+  font-family:var(--mono); font-size:13.5px; font-weight:800;
+}
+.brand small{color:var(--faint); font-weight:600; font-size:11.5px; margin-left:4px}
+.top-right{display:flex; align-items:center; gap:7px; margin-left:auto; flex-wrap:nowrap}
+.chip-link{
+  display:inline-flex; align-items:center; gap:5px; padding:5px 12px; border-radius:999px;
+  font-size:12.5px; font-weight:600; background:var(--panel2); color:var(--ink2);
+  border:1px solid var(--line); transition:.15s; white-space:nowrap;
+}
+.chip-link:hover{border-color:var(--primary); color:var(--primary2); text-decoration:none}
+.chip-link.primary{background:var(--primary); color:#fff; border-color:var(--primary)}
+.chip-link.primary:hover{filter:brightness(1.06); color:#fff}
+.lec-select{
+  background:var(--panel); border:1px solid var(--line2); color:var(--ink);
+  border-radius:999px; padding:5px 12px; font-size:12.5px; font-weight:600; max-width:240px;
+}
+.icon-btn{
+  width:34px; height:34px; border-radius:10px; border:1px solid var(--line);
+  background:var(--panel); color:var(--muted); display:grid; place-items:center; font-size:15px; flex:none;
+}
+.icon-btn:hover{border-color:var(--primary); color:var(--primary)}
+
+/* Index Hub Page */
+.hub-wrap{max-width:1280px; margin:0 auto; padding:28px clamp(14px,3vw,28px) 64px}
+.hub-hero{
+  background:var(--panel); border:1px solid var(--line); border-radius:22px;
+  padding:28px clamp(20px,3vw,36px); margin-bottom:26px; box-shadow:var(--shadow-lg);
+  position:relative; overflow:hidden;
+}
+.hub-hero::before{content:""; position:absolute; top:0; left:0; right:0; height:4px; background:linear-gradient(90deg,var(--primary),var(--teal),var(--violet))}
+.hub-hero h1{font-size:clamp(26px,4vw,38px); margin:10px 0}
+.hub-hero h1 span{background:linear-gradient(120deg,var(--primary),var(--teal) 55%,var(--violet)); -webkit-background-clip:text; background-clip:text; color:transparent}
+.hub-hero p{color:var(--muted); max-width:860px; margin:0 0 18px; font-size:15px}
+.hub-bar{display:flex; gap:12px; flex-wrap:wrap; align-items:center}
+.hub-search{
+  flex:1; min-width:240px; background:var(--panel2); border:1.5px solid var(--line2); color:var(--ink);
+  border-radius:12px; padding:9px 14px; font-size:14px;
+}
+.hub-search:focus{outline:none; border-color:var(--primary); background:var(--panel); box-shadow:0 0 0 3px var(--primary-soft)}
+.hub-prog{display:flex; align-items:center; gap:10px; background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:8px 14px; font-size:13px; color:var(--ink2)}
+.hub-prog .bar{width:110px; height:8px; background:var(--bg2); border-radius:99px; overflow:hidden}
+.hub-prog .bar i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--primary),var(--ok)); transition:width .3s}
+
+.phase-sec{margin-bottom:28px}
+.phase-head{display:flex; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap}
+.phase-head h2{font-size:18px; color:var(--ink)}
+.phase-head .cnt{font-family:var(--mono); font-size:12px; color:var(--faint); background:var(--panel); border:1px solid var(--line); padding:2px 9px; border-radius:999px}
+.lec-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(310px,1fr)); gap:15px}
+.lec-btn{
+  --hue:var(--primary);
+  display:flex; flex-direction:column; gap:9px;
+  background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--hue);
+  border-radius:16px; padding:17px 18px 15px; color:var(--ink);
+  box-shadow:var(--shadow); transition:.18s ease; text-decoration:none; position:relative;
+}
+.lec-btn:hover{transform:translateY(-3px); border-color:var(--hue); box-shadow:var(--shadow-lg); text-decoration:none}
+.lec-btn.mastered{background:linear-gradient(180deg, var(--ok-soft), var(--panel) 55%)}
+.lec-btn-top{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+.lec-num{font-family:var(--mono); font-size:12px; font-weight:800; color:#fff; background:var(--hue); padding:2px 9px; border-radius:7px}
+.lec-lid{font-family:var(--mono); font-size:11.5px; font-weight:700; color:var(--muted); background:var(--panel2); border:1px solid var(--line); padding:1px 7px; border-radius:6px}
+.pill-hot{font-size:11px; font-weight:700; color:var(--danger); background:var(--danger-soft); border:1px solid var(--danger-border); padding:1px 8px; border-radius:999px}
+.pill-viz{font-size:11px; font-weight:700; color:var(--teal); background:var(--teal-soft); border:1px solid var(--teal-border); padding:1px 8px; border-radius:999px}
+.pill-done{margin-left:auto; font-size:11px; font-weight:700; color:var(--ok); background:var(--ok-soft); border:1px solid var(--ok-border); padding:1px 8px; border-radius:999px}
+.lec-btn h3{font-size:16.5px; color:var(--ink); margin-top:2px}
+.lec-btn .sub{font-size:12.8px; color:var(--muted); line-height:1.55; margin:0}
+.lec-tags{display:flex; gap:5px; flex-wrap:wrap}
+.lec-tags span{font-size:11.2px; font-family:var(--mono); color:var(--ink2); background:var(--panel2); border:1px solid var(--line); padding:1px 7px; border-radius:6px}
+.lec-foot{display:flex; align-items:center; justify-content:space-between; margin-top:auto; padding-top:9px; border-top:1px solid var(--line); font-size:12px; color:var(--faint); font-family:var(--mono)}
+.lec-foot .go{font-family:var(--sans); font-weight:700; color:var(--hue)}
+
+/* Single Lecture Page Layout */
+.shell{max-width:1380px; margin:0 auto; display:grid; grid-template-columns:256px minmax(0,1fr); gap:24px; padding:22px clamp(14px,2.5vw,26px) 64px}
+.sidebar{
+  position:sticky; top:calc(var(--nav) + 18px); align-self:start;
+  max-height:calc(100vh - var(--nav) - 34px); overflow-y:auto;
+  background:var(--panel); border:1px solid var(--line); border-radius:18px;
+  padding:15px 13px; box-shadow:var(--shadow);
+}
+.side-title{font-size:11.5px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--faint); margin:2px 8px 10px}
+.toc{display:flex; flex-direction:column; gap:3px}
+.toc a{display:block; padding:6px 10px; border-radius:9px; font-size:12.8px; font-weight:600; color:var(--ink2); border:1px solid transparent; transition:.14s}
+.toc a:hover{background:var(--panel2); border-color:var(--line); text-decoration:none}
+.toc a.active{background:var(--primary-soft); border-color:var(--primary-border); color:var(--primary2)}
+.toc .sep{height:1px; background:var(--line); margin:7px 4px}
+
+.lec-hero{
+  --hue:var(--primary);
+  background:var(--panel); border:1px solid var(--line); border-top:4px solid var(--hue);
+  border-radius:20px; padding:24px clamp(18px,3vw,30px); margin-bottom:20px; box-shadow:var(--shadow-lg);
+}
+.lec-hero-top{display:flex; align-items:center; gap:9px; flex-wrap:wrap; margin-bottom:10px}
+.lec-hero h1{font-size:clamp(22px,3.2vw,32px); margin-bottom:8px}
+.lec-hero .sub{font-size:14.2px; font-weight:600; color:var(--muted); margin:0 0 12px}
+.lec-hero .ov{font-size:14.8px; color:var(--ink2); margin:0 0 16px}
+.done-toggle{
+  margin-left:auto; display:inline-flex; align-items:center; gap:6px; cursor:pointer;
+  font-size:13px; font-weight:700; padding:5px 13px; border-radius:999px;
+  background:var(--panel2); border:1px solid var(--line2); color:var(--ink2);
+}
+.done-toggle.on{background:var(--ok-soft); border-color:var(--ok-border); color:var(--ok)}
+
+.sec-card{
+  --hue:var(--primary);
+  background:var(--panel); border:1px solid var(--line); border-radius:18px;
+  padding:22px clamp(16px,2.8vw,28px); margin-bottom:18px; box-shadow:var(--shadow);
+  scroll-margin-top:calc(var(--nav) + 16px);
+}
+.sec-card h2{font-size:19px; color:var(--ink); margin-bottom:10px; display:flex; align-items:center; gap:9px}
+.sec-card h2::before{content:""; width:4px; height:20px; border-radius:3px; background:var(--hue); flex:none}
+.sec-sum{color:var(--muted); font-size:14.4px; margin:0 0 12px}
+.sec-bullets{margin:0; padding-left:20px}
+.sec-bullets li{margin:7px 0; color:var(--ink2); font-size:14.5px}
+.sec-bullets li b{color:var(--ink)}
+
+.table-wrap{overflow-x:auto; margin:14px 0}
+.ntable{width:100%; border-collapse:collapse; font-size:13.4px}
+.ntable th{background:var(--panel2); color:var(--ink); font-weight:700; text-align:left; padding:8px 11px; border:1px solid var(--line); white-space:nowrap}
+.ntable td{padding:8px 11px; border:1px solid var(--line); color:var(--ink2); vertical-align:top}
+.ntable tbody tr:nth-child(even) td{background:color-mix(in srgb, var(--panel2) 55%, var(--panel))}
+
+.code-wrap{margin:14px 0; border:1px solid var(--line); border-radius:12px; overflow:hidden; background:var(--code-bg)}
+.code-bar{display:flex; align-items:center; justify-content:space-between; padding:6px 12px; background:var(--panel2); border-bottom:1px solid var(--line); font-family:var(--mono); font-size:12px; color:var(--muted)}
+.copy-btn{border:1px solid var(--line2); background:var(--panel); color:var(--ink2); border-radius:7px; padding:2px 9px; font-size:11.5px; font-weight:600}
+.copy-btn:hover{border-color:var(--primary); color:var(--primary2)}
+.code-wrap pre{margin:0; border:0; border-radius:0}
+
+.callout{margin:14px 0; padding:12px 15px; border-radius:12px; font-size:13.8px; border:1px solid var(--line); border-left-width:4px}
+.callout b{display:block; margin-bottom:4px}
+.callout.warn{background:var(--warn-soft); border-color:var(--warn-border); border-left-color:var(--warn); color:var(--ink2)}
+.callout.warn b{color:var(--warn)}
+.callout.tip{background:var(--ok-soft); border-color:var(--ok-border); border-left-color:var(--ok); color:var(--ink2)}
+.callout.tip b{color:var(--ok)}
+.callout.info{background:var(--primary-soft); border-color:var(--primary-border); border-left-color:var(--primary); color:var(--ink2)}
+.callout.info b{color:var(--primary2)}
+
+/* API Reference Section */
+.api-search{width:100%; max-width:360px; background:var(--panel2); border:1px solid var(--line2); color:var(--ink); border-radius:10px; padding:7px 12px; font-size:13.2px; margin-bottom:14px}
+.api-group{margin-bottom:18px}
+.api-group:last-child{margin-bottom:0}
+.api-group h3{font-size:14.5px; color:var(--hue); margin-bottom:10px; padding-bottom:5px; border-bottom:1.5px solid var(--line)}
+.api-list{display:flex; flex-direction:column; gap:10px}
+.api-card{background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:12px 15px}
+.api-top{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:6px}
+.api-name{font-family:var(--mono); font-size:14px; font-weight:800; color:var(--hue)}
+.api-sig{font-family:var(--mono); font-size:12.6px; background:var(--code-bg); border:1px solid var(--line); padding:3px 9px; border-radius:7px; color:var(--code-ink); overflow-x:auto; max-width:100%}
+.api-meta{display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:8px; font-size:13px; color:var(--ink2)}
+.api-meta div span{font-weight:700; color:var(--ink)}
+
+/* Traps & Worked Examples & Past Exam Questions */
+.trap-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:9px}
+.trap-list li{background:var(--warn-soft); border:1px solid var(--warn-border); border-left:4px solid var(--warn); border-radius:11px; padding:10px 14px; font-size:14px; color:var(--ink2)}
+.trap-list li b{color:var(--ink)}
+
+.ex-item{background:var(--panel2); border:1px solid var(--line); border-radius:13px; padding:14px 16px; margin-bottom:12px}
+.ex-item:last-child{margin-bottom:0}
+.ex-head{display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:7px}
+.ex-badge{font-family:var(--mono); font-size:11.5px; font-weight:700; color:var(--primary2); background:var(--primary-soft); border:1px solid var(--primary-border); padding:2px 9px; border-radius:999px}
+.ex-q{font-size:14px; color:var(--ink); line-height:1.7}
+.ex-item details{margin-top:9px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:9px 13px}
+.ex-item summary{cursor:pointer; font-size:13px; font-weight:700; color:var(--ok); user-select:none}
+.ex-ans{margin-top:8px; font-size:13.6px; color:var(--ink2); line-height:1.72}
+.ex-q table,.ex-ans table{border-collapse:collapse; width:100%; font-size:12.8px; margin:8px 0}
+.ex-q th,.ex-q td,.ex-ans th,.ex-ans td{border:1px solid var(--line); padding:5px 8px; text-align:left}
+.ex-q img,.ex-ans img{max-width:100%; height:auto; border-radius:8px; background:#fff; padding:4px; border:1px solid var(--line)}
+
+/* Prev / Next Footer Nav */
+.pager{display:grid; grid-template-columns:1fr auto 1fr; gap:12px; margin-top:24px; align-items:stretch}
+.pbtn{
+  display:flex; flex-direction:column; justify-content:center; gap:2px;
+  background:var(--panel); border:1px solid var(--line); border-radius:14px;
+  padding:13px 16px; color:var(--ink); box-shadow:var(--shadow); transition:.16s;
+}
+.pbtn:hover{border-color:var(--primary); transform:translateY(-2px); text-decoration:none}
+.pbtn small{font-size:11.5px; color:var(--faint); font-family:var(--mono)}
+.pbtn b{font-size:14px; color:var(--ink)}
+.pbtn.next{text-align:right}
+.pbtn.center{align-items:center; justify-content:center; font-weight:700; color:var(--primary2)}
+
+/* Embedded Visualizers */
+.viz-box{background:var(--panel2); border:1.5px solid color-mix(in srgb,var(--hue) 32%,var(--line)); border-radius:15px; padding:16px 18px}
+.ctrl-row{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px}
+.vbtn{border:1px solid var(--line2); background:var(--panel); color:var(--ink2); padding:6px 12px; border-radius:9px; font-size:12.6px; font-weight:600; transition:.14s}
+.vbtn:hover{border-color:var(--hue); color:var(--ink)}
+.vbtn.on,.vbtn.primary{background:var(--hue); border-color:var(--hue); color:#fff}
+.vbtn.danger{background:var(--danger-soft); border-color:var(--danger-border); color:var(--danger)}
+.vbtn.ok{background:var(--ok-soft); border-color:var(--ok-border); color:var(--ok)}
+.s-stats{display:flex; gap:9px; flex-wrap:wrap; font-family:var(--mono); font-size:12.5px; margin-bottom:10px}
+.s-stat{background:var(--panel); border:1px solid var(--line); border-radius:9px; padding:6px 11px}
+.s-stat b{color:var(--primary2); font-size:14.5px}
+.mem-bytes{display:flex; gap:6px; flex-wrap:wrap; margin:8px 0}
+.mbyte{background:var(--panel); border:1.5px solid var(--line2); border-radius:9px; padding:6px 10px; text-align:center; font-family:var(--mono); min-width:68px}
+.mbyte b{display:block; font-size:14px; color:var(--primary2)}
+.mbyte span{font-size:10.5px; color:var(--faint)}
+.fplot{width:100%; height:72px; background:var(--panel); border:1px solid var(--line); border-radius:11px; margin:8px 0}
+.ftable-wrap{max-height:220px; overflow-y:auto; border:1px solid var(--line); border-radius:10px}
+.s-grid{display:flex; flex-wrap:wrap; gap:3px; margin:10px 0; padding:12px; background:var(--panel); border:1px solid var(--line); border-radius:12px}
+.s-cell{width:38px; height:40px; border-radius:7px; display:flex; flex-direction:column; align-items:center; justify-content:center; font-family:var(--mono); font-size:10.5px; font-weight:700}
+.s-cell.data{color:#fff}
+.s-cell.pad{background:repeating-linear-gradient(45deg,var(--bg2),var(--bg2) 4px,var(--line) 4px,var(--line) 8px); color:var(--faint); border:1px solid var(--line2)}
+.s-cell small{font-size:9px; opacity:.85}
+.pipe-table{width:100%; border-collapse:separate; border-spacing:4px; font-family:var(--mono); font-size:12px}
+.pipe-table th{color:var(--faint); font-size:11px; text-align:center; padding:4px}
+.pipe-table td.inst{text-align:left; font-weight:700; color:var(--ink); white-space:nowrap; padding:6px 10px; background:var(--panel); border:1px solid var(--line); border-radius:8px}
+.pipe-cell{text-align:center; padding:6px 4px; border-radius:8px; font-weight:800; min-width:44px; border:1px solid transparent}
+.pipe-cell.F{background:#dbeafe; color:#1e40af} .pipe-cell.D{background:#ede9fe; color:#5b21b6}
+.pipe-cell.E{background:#fef3c7; color:#92400e} .pipe-cell.M{background:#d1fae5; color:#065f46}
+.pipe-cell.W{background:#fce7f3; color:#9d174d} .pipe-cell.STALL{background:#fee2e2; color:#b91c1c; border-style:dashed; border-color:#f87171}
+.pipe-cell.BUBBLE{background:#f1f5f9; color:#64748b; border-style:dashed; border-color:#94a3b8}
+.pipe-cell.cur{box-shadow:0 0 0 2.5px var(--primary)} .pipe-cell.dim{opacity:.22}
+.amat-bar{display:flex; height:28px; border-radius:10px; overflow:hidden; margin:10px 0; border:1px solid var(--line)}
+.amat-seg{display:flex; align-items:center; justify-content:center; font-family:var(--mono); font-size:11px; font-weight:700; color:#fff; white-space:nowrap; overflow:hidden}
+.io-tables{display:grid; grid-template-columns:1fr 1.1fr 1fr; gap:12px; margin:10px 0}
+.io-col{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px}
+.io-col h4{font-size:12px; color:var(--primary2); margin-bottom:8px; font-family:var(--mono)}
+.io-row{background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:7px 10px; margin-bottom:6px; font-family:var(--mono); font-size:12px; display:flex; justify-content:space-between; gap:6px}
+.io-row.hl{border-color:var(--ok); background:var(--ok-soft)}
+.io-file-strip{display:flex; gap:4px; margin-top:8px; font-family:var(--mono)}
+.io-ch{width:28px; height:28px; border-radius:7px; display:grid; place-items:center; border:1px solid var(--line2); background:var(--panel2); font-weight:700}
+.io-ch.cur{background:var(--primary); color:#fff} .io-ch.read{background:var(--ok-soft); color:var(--ok)}
+.vm-steps{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:12px 0}
+.vm-box{background:var(--panel); border:1.5px solid var(--line); border-radius:12px; padding:11px 12px; font-size:12.5px}
+.vm-box.ok{border-color:var(--ok); background:var(--ok-soft)} .vm-box.warn{border-color:var(--warn); background:var(--warn-soft)} .vm-box.bad{border-color:var(--danger); background:var(--danger-soft)}
+.vm-box b{display:block; font-family:var(--mono); font-size:12px; margin-bottom:4px; color:var(--ink)}
+.buf-slots{display:flex; gap:8px; margin:10px 0; flex-wrap:wrap}
+.bslot{width:54px; height:44px; border-radius:10px; border:1.5px dashed var(--line2); background:var(--panel); display:grid; place-items:center; font-family:var(--mono); font-weight:800; color:var(--faint)}
+.bslot.full{border-style:solid; border-color:var(--primary); background:var(--primary-soft); color:var(--primary2)}
+.sem-row{display:flex; gap:10px; flex-wrap:wrap; margin:10px 0}
+.sem-pill{font-family:var(--mono); font-size:13px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:6px 12px}
+.sem-pill b{font-size:15px; color:var(--primary2)} .sem-pill.dead{border-color:var(--danger); background:var(--danger-soft); color:var(--danger)}
+.var-chips{display:flex; gap:8px; flex-wrap:wrap; margin:10px 0}
+.vchip{padding:6px 12px; border-radius:10px; border:1.5px solid var(--line2); background:var(--panel); font-family:var(--mono); font-size:12.5px; font-weight:600; color:var(--ink2)}
+.vchip.picked{border-color:var(--primary); background:var(--primary-soft); color:var(--primary2)}
+.vchip.right{border-color:var(--ok); background:var(--ok-soft); color:var(--ok)} .vchip.wrong{border-color:var(--danger); background:var(--danger-soft); color:var(--danger)}
+input[type=text],input[type=number]{background:var(--panel); border:1px solid var(--line2); color:var(--ink); border-radius:9px; padding:6px 10px; font-family:var(--mono); font-size:13px}
+
+footer{max-width:1380px; margin:0 auto; padding:22px clamp(14px,2.5vw,26px) 42px; border-top:1px solid var(--line); display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; font-family:var(--mono); font-size:12.5px; color:var(--faint)}
+footer a{color:var(--muted); font-weight:600}
+
+@media (max-width:960px){
+  .shell{grid-template-columns:1fr}
+  .sidebar{position:static; max-height:none}
+  .io-tables,.vm-steps,.pager{grid-template-columns:1fr}
+  .lec-select{display:none}
+}
+</style>
+</head>
+<body>
+<div class="bg-wash" aria-hidden="true"></div>
+<div class="progress" id="progress"></div>
+
+<header class="topbar">
+  <a class="brand" href="./index.html" title="返回全部 23 讲总览">
+    <span class="logo">∑</span>
+    <span>ICS 23 讲复习站<small>Note 03</small></span>
+  </a>
+  <select class="lec-select" id="lecJump" aria-label="快速切换讲次"><option value="lec02.html">Note 02 · 位、字节与整数</option><option value="lec03.html" selected>Note 03 · 浮点数</option><option value="lec04.html">Note 04 · 机器级编程基础</option><option value="lec05.html">Note 05 · 机器级编程：控制</option><option value="lec06.html">Note 06 · 机器级编程：过程调用</option><option value="lec07.html">Note 07 · 机器级编程：数据</option><option value="lec08.html">Note 08 · 机器级编程：高级主题</option><option value="lec09.html">Note 09 · 指令集架构与逻辑设计</option><option value="lec10.html">Note 10 · 顺序处理器设计</option><option value="lec11.html">Note 11 · 流水线处理器设计</option><option value="lec12.html">Note 12 · 存储层次结构</option><option value="lec13.html">Note 13 · 高速缓存存储器</option><option value="lec14.html">Note 14 · 程序性能优化</option><option value="lec15.html">Note 15 · 链接（Linking）</option><option value="lec16.html">Note 16 · 异常控制流与进程控制</option><option value="lec17.html">Note 17 · 信号与非局部跳转</option><option value="lec18.html">Note 18 · 系统级输入输出（System-Level I/O） 🔥</option><option value="lec19.html">Note 19 · 虚拟内存：基础概念篇 🔥</option><option value="lec20.html">Note 20 · 虚拟内存：系统实现篇 🔥</option><option value="lec21.html">Note 21 · 动态内存分配与垃圾回收 🔥</option><option value="lec22.html">Note 22 · 计算机网络基础 🔥</option><option value="lec23.html">Note 23 · 网络编程：Socket、RIO、HTTP 与 Tiny Web Server 🔥</option><option value="lec24.html">Note 24 · 并发编程与线程同步 🔥</option></select>
+  <div class="top-right">
+    <a class="chip-link" href="./index.html">← 全部 23 讲</a>
+    <a class="chip-link" href="../lab/">LAB 中枢</a>
+    <a class="chip-link primary" href="../final/">期末刷题 →</a>
+    <button class="icon-btn" id="themeBtn" title="切换浅色 / 深色主题" aria-label="切换主题">☀️</button>
+  </div>
+</header>
+
+<div class="shell">
+  <aside class="sidebar">
+    <div class="side-title">本讲目录 · Note 03</div>
+    <nav class="toc" id="tocNav"><a href="#s1">一、二进制小数与定点表示的两大根本局限</a><a href="#s2">二、IEEE 754 编码格式与三大类别总览</a><a href="#s3">三、Normalized、Denormalized 与 Special Values 深度解析</a><a href="#s4">四、Tiny Floating Point (1+4+3) 边界全景与分布/排序性质</a><a href="#s5">五、舍入模式、向偶数舍入与 G/R/S 转换流程</a><a href="#s6">六、浮点乘法、浮点加法与代数性质的破坏</a><a href="#s7">七、C 语言浮点类型转换与 Floating Point Puzzles</a><div class="sep"></div><a href="#sec-apis">📚 全量函数 / API / 指令速查</a><a href="#sec-viz">🛠️ 交互可视化实验室</a><a href="#sec-traps">⚠ 高频易错陷阱</a><a href="#sec-worked">💡 讲义经典例题</a><a href="#sec-exams">📌 北大真题精选 (6 / 58)</a></nav>
+  </aside>
+
+  <main>
+    <section class="lec-hero" style="--hue:#0369a1">
+      <div class="lec-hero-top">
+        <span class="lec-num">Note 03</span>
+        <span class="lec-lid">对应 L3</span>
+        <span class="lec-lid">一、信息的表示与处理（Note 02–03）</span>
+        
+        <label class="done-toggle" id="doneToggle"><input type="checkbox" id="doneBox"> 标记本讲已掌握</label>
+      </div>
+      <h1>浮点数</h1>
+      <p class="sub">Floating Point · IEEE 754、舍入规则、浮点算术与 C 转换</p>
+      <p class="ov">本讲沿“二进制小数 → IEEE 754 编码 → 规格化/非规格化/特殊值 → Tiny FP 全边界模型 → 舍入与 G/R/S → 浮点加乘与代数性质 → C 类型转换”的主线，彻底讲透现代计算机的实数近似机制。核心统一模型是 v = (-1)^s M 2^E 以及“先精确运算再舍入”的抽象公式。考试高度聚焦于给定十六进制位模式与浮点数值的互转、8 位自定义迷你浮点边界推导、二进制 Round-to-Even 舍入、结合律/分配律失效反例以及 Floating Point C Puzzles。</p>
+      <div class="lec-tags"><span>IEEE 754</span><span>规格化与非规格化</span><span>Bias 偏置指数</span><span>向偶数舍入</span><span>Tiny FP 边界</span><span>浮点非结合性</span><span>C 浮点转换</span></div>
+    </section>
+
+    <section class="sec-card" id="s1" style="--hue:#0369a1">
+<h2>一、二进制小数与定点表示的两大根本局限</h2>
+<p class="sec-sum">定点数将二进制小数点固定在某一位，虽然直观，但既无法有限表示绝大多数十进制小数，又必须在“动态范围”与“小数精度”之间做残酷折中，这直接催生了让小数点随指数浮动的 IEEE 754 标准。</p>
+<ul class="sec-bullets"><li><b>二进制小数位权展开</b>：形如 <code>b_i...b_0.b_{-1}...b_{-j}</code> 的数值为 <code>Σ_{k=-j}^{i} b_k · 2^k</code>，小数点右侧位权依次为 <code>1/2, 1/4, 1/8, ...</code>。课件例：<code>1011.101_2 = 8+2+1+1/2+1/8 = 11.625</code>；<code>5 3/4 = 101.11_2</code>；<code>2 7/8 = 10.111_2</code>；<code>1 7/16 = 1.0111_2</code>。</li><li><b>移位与极限逼近</b>：无符号二进制数小数点左移/右移等价于除以 2 / 乘以 2；无限小数 <code>0.1111..._2 = 1/2 + 1/4 + ... = 1.0</code>，有限位全 1 记作 <code>1.0 - ε</code>。</li><li><b>局限 1：精确表示条件极苛刻</b>：只有形如 <code>x / 2^k</code> 的有理数才能用有限位二进制小数精确表示。常见分数 <code>1/3 = 0.0101[01]..._2</code>、<code>1/5 = 0.0011[0011]..._2</code>、<code>1/10 = 0.000110011[0011]..._2</code> 在二进制中均为无限循环小数。</li><li><b>局限 2：固定小数点动态范围狭窄</b>：给定总位宽 w，小数点固定意味着无法同时表示极小的天文/物理常量与极大的数值；浮点数借鉴科学计数法 <code>1.1101101101101_2 × 2^13</code>，将比特分配给符号、指数与尾数。</li><li><b>工程事故警示</b>：IEEE 754（1985 年确立）规范了舍入、上溢（overflow）与下溢（underflow）。课件以 <b>Ariane 5 火箭</b>（64 位浮点转 16 位有符号整数溢出）与 <b>Patriot 爱国者导弹</b>（0.1 秒二进制截断误差长期累积导致时钟漂移）提醒系统程序员必须敬畏浮点误差。</li></ul>
+</section><section class="sec-card" id="s2" style="--hue:#0369a1">
+<h2>二、IEEE 754 编码格式与三大类别总览</h2>
+<p class="sec-sum">IEEE 754 将有限位宽划分为 <code>s</code>（符号位）、<code>exp</code>（指数编码字段）、<code>frac</code>（小数编码字段）三段，但 <code>exp</code> 不直接等于真实指数 <code>E</code>，<code>frac</code> 也不直接等于尾数 <code>M</code>——必须先看 <code>exp</code> 决定编码类别，再套用对应公式。</p>
+<ul class="sec-bullets"><li><b>统一数值公式</b>：<code>v = (-1)^s · M · 2^E</code>。其中 <code>s ∈ {0, 1}</code> 决定正负（0 正 1 负），<code>M</code> 为有效数字（significand），<code>E</code> 为真实二进制指数。</li><li><b>单精度与双精度位宽划分</b>：Single（<code>float</code>，32 位）为 <code>1 + 8 + 23</code>，<code>Bias = 2^7 - 1 = 127</code>，约 7 位十进制有效数字，范围约 <code>10^{±38}</code>；Double（<code>double</code>，64 位）为 <code>1 + 11 + 52</code>，<code>Bias = 2^{10} - 1 = 1023</code>，约 16 位十进制有效数字，范围约 <code>10^{±308}</code>。</li><li><b>偏置常数通用公式</b>：若 <code>exp</code> 字段占 k 位，则 <code>Bias = 2^{k-1} - 1</code>。采用偏置无符号编码（而非二补数）可让浮点数按字典序与无符号整数高度一致。</li><li><b>三大编码类别（先判 exp！）</b>：<code>exp</code> 既非全 0 也非全 1 为 <b>Normalized（规格化）</b>；<code>exp</code> 全 0 为 <b>Denormalized（非规格化）</b>；<code>exp</code> 全 1 为 <b>Special（特殊值：Infinity 或 NaN）</b>。</li></ul>
+<div class="table-wrap"><table class="ntable"><thead><tr><th>exp 字段模式</th><th>编码类别</th><th>真实指数 E</th><th>有效数字 M</th><th>代表数值含义</th></tr></thead><tbody><tr><td>非全 0 且非全 1</td><td>Normalized（规格化）</td><td>E = Exp - Bias</td><td>M = 1.frac_2 ∈ [1, 2)</td><td>普通有限非零浮点数</td></tr><tr><td>全 0 (00...0)</td><td>Denormalized（非规格化）</td><td>E = 1 - Bias</td><td>M = 0.frac_2 ∈ [0, 1)</td><td>frac=0 为 ±0；frac≠0 为极小渐进下溢数</td></tr><tr><td>全 1, frac = 0</td><td>Special: Infinity</td><td>—</td><td>—</td><td>s=0 为 +∞，s=1 为 -∞（上溢或除 ±0）</td></tr><tr><td>全 1, frac ≠ 0</td><td>Special: NaN</td><td>—</td><td>—</td><td>Not-a-Number（如 √-1、∞-∞、∞×0）</td></tr></tbody></table></div>
+</section><section class="sec-card" id="s3" style="--hue:#0369a1">
+<h2>三、Normalized、Denormalized 与 Special Values 深度解析</h2>
+<p class="sec-sum">理解每一类编码的设计动机——尤其是“隐含首位 1”如何白赚一位精度，以及非规格化数为何采用 <code>E = 1 - Bias</code> 而非 <code>0 - Bias</code>——就能把全部公式彻底内化。</p>
+<ul class="sec-bullets"><li><b>Normalized 免费获得 1 位精度</b>：规格化二进制科学计数法总可调整指数使 <code>1 ≤ M &lt; 2</code>，即首位必为 1。不存储该首位 1，使得 single 用 23 位 <code>frac</code> 实际获得 24 位有效精度。Single <code>E ∈ [-126, 127]</code>，Double <code>E ∈ [-1022, 1023]</code>。</li><li><b>编码例 <code>float F = 15213.0</code></b>：<code>15213 = 11101101101101_2 = 1.1101101101101_2 × 2^13</code>。得 <code>s=0</code>，<code>Exp = 13 + 127 = 140 = 10001100_2</code>，去掉首位 1 后补齐 23 位得 <code>frac = 11011011011010000000000</code>，即 <code>0x466DB400</code>。</li><li><b>解码例 <code>0xC0A00000</code></b>：拆分 1+8+23 得 <code>s=1</code>，<code>exp=10000001_2=129</code>（Normalized），<code>E = 129-127 = 2</code>，<code>M = 1.01_2 = 1.25</code>，故 <code>v = -1.25 × 2^2 = -5.0</code>。</li><li><b>Denormalized 的两大作用</b>：一是提供 <b>0 的表示</b>（存在 <code>+0.0</code> 全 0 与 <code>-0.0</code> 符号位为 1 两种编码，数值相等但某些运算如 <code>1/+0 = +∞</code>、<code>1/-0 = -∞</code> 不同）；二是实现<b>渐进下溢（Gradual Underflow）</b>，用等间距小数平滑填满 0 到最小规格化数之间的空洞。</li><li><b>为何 Denormalized 规定 <code>E = 1 - Bias</code></b>：若采用 <code>0 - Bias = -Bias</code>，最大非规格化数 <code>(1-ε)·2^{-Bias}</code> 到最小规格化数 <code>1.0·2^{1-Bias}</code> 会出现 2 倍断崖！取 <code>E = 1 - Bias</code> 后，最大非规格化数 <code>(1-ε)·2^{1-Bias}</code> 恰好与最小规格化数 <code>1.0·2^{1-Bias}</code> 等间距无缝衔接。</li><li><b>Denormalized 解码例 <code>0x001C0000</code></b>：<code>s=0</code>，<code>exp=00000000_2</code>（Denorm），<code>E = 1-127 = -126</code>，<code>frac = 0011100...</code>，<code>M = 0.00111_2 = 7/32 = 7·2^{-5}</code>，故 <code>v = 7 · 2^{-131} ≈ 2.571×10^{-39}</code>。</li></ul>
+</section><section class="sec-card" id="s4" style="--hue:#0369a1">
+<h2>四、Tiny Floating Point (1+4+3) 边界全景与分布/排序性质</h2>
+<p class="sec-sum">用 8 位迷你浮点格式（1 位符号 + 4 位指数 + 3 位小数，<code>Bias = 7</code>）可以把 IEEE 754 的所有边界、间距跃迁与平滑过渡一览无余，这也是期末大题最常考的自定义浮点模型。</p>
+<ul class="sec-bullets"><li><b>8 位 Tiny FP 完整边界（s=0）</b>：Denorm <code>exp=0000</code>，<code>E=1-7=-6</code>：<code>+0</code> 为 <code>0 0000 000</code>，最小正 Denorm <code>0 0000 001 = 1/8 × 2^{-6} = 1/512</code>，最大 Denorm <code>0 0000 111 = 7/512</code>。</li><li><b>无缝衔接至最小 Norm</b>：最小 Norm <code>0 0001 000</code>，<code>E=1-7=-6</code>，<code>M=1.0</code>，值 <code>1 × 2^{-6} = 8/512 = 1/64</code>，步长与 Denorm 区完全一致（均为 <code>1/512</code>）。</li><li><b>1 附近与最大 Norm</b>：<code>1.0 = 0 0111 000</code>（<code>Exp=Bias=7</code>），紧邻下界 <code>0 0110 111 = 15/16</code>，紧邻上界 <code>0 0111 001 = 9/8</code>；最大 Norm <code>0 1110 111</code>，<code>E=14-7=7</code>，<code>M=15/8</code>，值 <code>15/8 × 128 = 240</code>；下一编码 <code>0 1111 000</code> 即 <code>+∞</code>。</li><li><b>实数轴非均匀分布规律</b>：浮点可表示值<b>靠近 0 非常稠密，远离 0 越来越稀疏</b>。每当指数 E 加 1，同一 frac 位宽对应的相邻数绝对间距就翻倍（相对精度保持大致稳定）。</li><li><b>IEEE 编码的特殊排序性质</b>：<code>+0.0</code> 与整数 0 的位模式完全相同（全 0）。在单独处理符号位、<code>-0 == +0</code> 以及排除 <code>NaN</code> 之后，非负 IEEE 浮点数的位模式按无符号整数顺序单调递增（从 +0 → Denorm → Norm → +∞ 无缝递增）。</li></ul>
+<div class="table-wrap"><table class="ntable"><thead><tr><th>关键边界（Interesting Numbers）</th><th>Tiny FP (1+4+3, Bias=7)</th><th>Single (1+8+23, Bias=127)</th><th>Double (1+11+52, Bias=1023)</th></tr></thead><tbody><tr><td>+0.0</td><td>0 0000 000 (0)</td><td>0x00000000 (0)</td><td>0x0000000000000000 (0)</td></tr><tr><td>最小正 Denorm</td><td>2^{-3}·2^{-6} = 1/512</td><td>2^{-23}·2^{-126} = 2^{-149} ≈ 1.4×10^{-45}</td><td>2^{-52}·2^{-1022} = 2^{-1074} ≈ 4.9×10^{-324}</td></tr><tr><td>最大 Denorm</td><td>(7/8)·2^{-6} = 7/512</td><td>(1-2^{-23})·2^{-126} ≈ 1.18×10^{-38}</td><td>(1-2^{-52})·2^{-1022} ≈ 2.2×10^{-308}</td></tr><tr><td>最小正 Norm</td><td>1.0·2^{-6} = 8/512</td><td>1.0·2^{-126} ≈ 1.18×10^{-38}</td><td>1.0·2^{-1022} ≈ 2.2×10^{-308}</td></tr><tr><td>1.0</td><td>0 0111 000 (Exp=7)</td><td>0x3F800000 (Exp=127)</td><td>0x3FF0000000000000 (Exp=1023)</td></tr><tr><td>最大 Norm</td><td>(15/8)·2^7 = 240</td><td>(2-2^{-23})·2^{127} ≈ 3.4×10^{38}</td><td>(2-2^{-52})·2^{1023} ≈ 1.8×10^{308}</td></tr></tbody></table></div>
+</section><section class="sec-card" id="s5" style="--hue:#0369a1">
+<h2>五、舍入模式、向偶数舍入与 G/R/S 转换流程</h2>
+<p class="sec-sum">浮点运算的抽象定义是 <code>x ⊙_f y = Round(x ⊙ y)</code>：先假设用无限精度算出精确结果，再将其舍入回目标格式。IEEE 754 默认采用统计无偏的 <b>Round-to-Even（向最近偶数舍入）</b>。</p>
+<ul class="sec-bullets"><li><b>四种 IEEE 舍入模式</b>：<code>Round-to-even</code>（默认，就近取整，正好中点取末位偶）、<code>Towards zero</code>（截断向 0）、<code>Round down (-∞)</code>（地板函数）、<code>Round up (+∞)</code>（天花板函数）。</li><li><b>为什么默认用 Round-to-Even</b>：相比小学“四舍五入（总向上）”，向偶数舍入在中点处大约一半向上、一半向下，避免了长序列求和/统计中的系统性正向偏差。</li><li><b>二进制中点与偶数判定</b>：二进制中末位保留位为 <code>0</code> 即“偶数”；被截去的高位恰好为 <code>1000...</code>（只有第一个舍弃位为 1，其余全 0）即为正中点（halfway）。严格大于中点（<code>1...1...</code>）必进位，严格小于中点（<code>0...</code>）必舍去，恰好中点则看保留末位（为 1 进位变偶，为 0 保持为偶）。</li><li><b>二进制舍入到 1/4（小数点后 2 位）经典例</b>：<code>10.00011 → 10.00</code>（&lt;中点）；<code>10.00110 → 10.01</code>（&gt;中点）；<code>10.11100 → 11.00</code>（中点，LSB=1 进位）；<code>10.10100 → 10.10</code>（中点，LSB=0 保持）。</li><li><b>整数转浮点三步法与 G/R/S 位</b>：1) <b>Normalize</b> 成 <code>1.BBGRXXX × 2^E</code>，其中 <b>G (Guard)</b> 为保留结果的 LSB，<b>R (Round)</b> 为第一个被删除位，<b>S (Sticky)</b> 为剩余所有被删除位的按位 OR；2) <b>Round</b>：当且仅当 <code>R=1 &amp;&amp; (S=1 || G=1)</code> 时向上进位；3) <b>Postnormalize</b>：若进位导致 <code>1.111 → 10.000</code>（如 <code>63 = 1.11111_2 × 2^5</code> 进位成 <code>10.000_2 × 2^5</code>），需右移 1 位且指数加 1 得 <code>1.000 × 2^6 = 64</code>。</li></ul>
+<div class="table-wrap"><table class="ntable"><thead><tr><th>舍入模式</th><th>1.40</th><th>1.60</th><th>1.50</th><th>2.50</th><th>-1.50</th></tr></thead><tbody><tr><td>Round-to-even (默认)</td><td>1</td><td>2</td><td>2</td><td>2</td><td>-2</td></tr><tr><td>Towards zero (向 0)</td><td>1</td><td>1</td><td>1</td><td>2</td><td>-1</td></tr><tr><td>Round down (-∞)</td><td>1</td><td>1</td><td>1</td><td>2</td><td>-2</td></tr><tr><td>Round up (+∞)</td><td>2</td><td>2</td><td>2</td><td>3</td><td>-1</td></tr></tbody></table></div>
+<div class="callout tip"><b>G/R/S 进位一口诀</b><div>在课件标注的 <code>1.BBGRXXX</code> 模型中，向上进位的充要条件极其简洁：<b><code>R == 1 &amp;&amp; (G == 1 || S == 1)</code></b>。其中 <code>R=1, S=1</code> 代表严格超过中点，<code>R=1, S=0, G=1</code> 代表恰好中点且原末位为奇数。</div></div>
+</section><section class="sec-card" id="s6" style="--hue:#0369a1">
+<h2>六、浮点乘法、浮点加法与代数性质的破坏</h2>
+<p class="sec-sum">由于每一步浮点算术之后都强制执行舍入和溢出检查，浮点数不再构成数学上的实数域：交换律依然成立，但<b>结合律与分配律均失效</b>。</p>
+<ul class="sec-bullets"><li><b>浮点乘法流程</b>：设 <code>x = (-1)^{s1} M_1 2^{E1}</code>、<code>y = (-1)^{s2} M_2 2^{E2}</code>。精确结果 <code>s = s1 ⊕ s2</code>、<code>M = M_1 · M_2</code>、<code>E = E_1 + E_2</code>。修正（Fixing）：若 <code>M ≥ 2</code> 则右移 M 并 <code>E++</code>；若 E 越界则溢出为 <code>±∞</code>；最后舍入 M。例：<code>1.010×2^2 × 1.110×2^3 = 10.0011×2^5 → 1.00011×2^6 → 1.001×2^6</code>（保留 4 位有效数字）。</li><li><b>浮点加法三步流程</b>：设 <code>E_1 &gt; E_2</code>。1) <b>对阶</b>：将较小指数的尾数右移 <code>E_1 - E_2</code> 位；2) <b>带符号加减</b>：计算合并后的 s 与 M；3) <b>规格化与舍入</b>：若 <code>M ≥ 2</code> 右移并 <code>E++</code>，若 <code>M &lt; 1</code> 左移 k 位并 <code>E -= k</code>，溢出检查后舍入。例：<code>1.010×2^2 + 1.110×2^3 = (0.1010+1.1100)×2^3 = 10.0110×2^3 → 1.00110×2^4 → 1.010×2^4</code>。</li><li><b>大数吃小数与加法非结合性</b>：对阶右移会丢弃小数的有效位，导致 <code>(3.14 + 1e10) - 1e10 == 0.0</code>，而 <code>3.14 + (1e10 - 1e10) == 3.14</code>！因此编译器通常不能随意重排浮点加法顺序。</li><li><b>乘法非结合性与分配律失效</b>：溢出不可逆导致 <code>(1e20 * 1e20) * 1e-20 == +∞</code>，而 <code>1e20 * (1e20 * 1e-20) == 1e20</code>。分配律反例：<code>1e20 * (1e20 - 1e20) == 0.0</code>，而 <code>1e20*1e20 - 1e20*1e20 == ∞ - ∞ == NaN</code>。</li><li><b>单调性与逆元（Almost）</b>：除 <code>±∞</code> 与 <code>NaN</code> 外，浮点加法满足 <code>a ≥ b ⇒ a+c ≥ b+c</code> 且每个有限数有加法逆元 <code>-a</code>；浮点乘法对非负因子也满足单调性。</li></ul>
+<div class="table-wrap"><table class="ntable"><thead><tr><th>代数性质</th><th>浮点加法 (+_f)</th><th>浮点乘法 (×_f)</th><th>说明 / 典型反例</th></tr></thead><tbody><tr><td>封闭性</td><td>Yes（含 ∞/NaN）</td><td>Yes（含 ∞/NaN）</td><td>溢出得 ±∞，非法运算得 NaN</td></tr><tr><td>交换律</td><td>Yes</td><td>Yes</td><td>a +_f b == b +_f a；a ×_f b == b ×_f a</td></tr><tr><td>结合律</td><td>No</td><td>No</td><td>(3.14+1e10)-1e10=0 ≠ 3.14；(1e20×1e20)×1e-20=∞</td></tr><tr><td>单位元</td><td>Yes (0)</td><td>Yes (1)</td><td>有限数加 0、乘 1 不变</td></tr><tr><td>分配律</td><td>—</td><td>No</td><td>1e20*(1e20-1e20)=0 ≠ ∞-∞=NaN</td></tr><tr><td>单调性 / 逆元</td><td>Almost</td><td>Almost</td><td>仅在 ∞ 和 NaN 处失效</td></tr></tbody></table></div>
+</section><section class="sec-card" id="s7" style="--hue:#0369a1">
+<h2>七、C 语言浮点类型转换与 Floating Point Puzzles</h2>
+<p class="sec-sum">与整数间的 signed/unsigned 转换不同，<b>整数与浮点数之间的 cast 会真正改变底层 bit representation</b>。掌握各类型有效精度（int 32 位、float 24 位有效精度、double 53 位有效精度）即可瞬间秒杀所有 C 浮点判断题。</p>
+<ul class="sec-bullets"><li><b><code>double / float → int</code></b>：丢弃小数部分（向 0 截断，如 <code>1.999 → 1</code>，<code>-1.999 → -1</code>）。若数值超出 int 范围或为 NaN，C 标准规定结果未定义（Intel/x86 机器硬件通常返回 <b><code>TMin (0x80000000)</code></b>，即 integer indefinite）。</li><li><b><code>int → double</code></b>：完全精确！因为 32 位 <code>int</code> 最多需 32 位有效位，远小于 <code>double</code> 的 53 位有效二进制精度（1 隐含位 + 52 frac 位），绝无舍入或溢出。</li><li><b><code>int → float</code></b>：不会溢出（float 最大值约 <code>3.4×10^{38}</code>），但<b>可能发生舍入丢失精度</b>！因为 <code>float</code> 仅有 24 位有效精度，大于 <code>2^{24}</code> 的整数若低位非零则无法精确表示。</li><li><b><code>float → double</code> vs <code>double → float</code></b>：<code>float → double</code> 永远精确保值（范围和精度均严格包含）；<code>double → float</code> 既可能舍入丢精度，也可能上溢为 <code>±∞</code> 或下溢为 0。</li><li><b>符号翻转与平方非负（非 NaN 前提下）</b>：与整数不同，浮点数采用原码式的符号位，范围完全对称！因此不存在类似 <code>-TMin = TMin</code> 的怪现象：<code>f == -(-f)</code>、<code>d &lt; 0.0 =&gt; d*2 &lt; 0.0</code>、<code>d*d &gt;= 0.0</code>（即便溢出也为 <code>+∞ ≥ 0</code>）全部恒真。</li></ul>
+<div class="table-wrap"><table class="ntable"><thead><tr><th>C 浮点 Puzzle（设 d, f 均非 NaN）</th><th>结论</th><th>原理解析</th></tr></thead><tbody><tr><td>x == (int)(float) x</td><td>错</td><td>int(32位) → float(24位精度) 可能舍入，如 x = TMax 或 2^24+1</td></tr><tr><td>x == (int)(double) x</td><td>对</td><td>double 具有 53 位有效精度，可无损表示所有 32 位 int</td></tr><tr><td>f == (float)(double) f</td><td>对</td><td>double 严格包含所有非 NaN 的 float 值</td></tr><tr><td>d == (double)(float) d</td><td>错</td><td>double → float 可能舍入或溢出为 ±∞</td></tr><tr><td>f == -(-f)</td><td>对</td><td>仅翻转符号位两次，对称范围无 TMin 问题</td></tr><tr><td>2/3 == 2/3.0</td><td>错</td><td>2/3 为整数除法得 0，2/3.0 为浮点除法得 0.666...</td></tr><tr><td>d &lt; 0.0 =&gt; (d*2) &lt; 0.0</td><td>对</td><td>浮点负数乘 2 仍负，即便溢出也为 -∞ &lt; 0</td></tr><tr><td>d &gt; f =&gt; -f &gt; -d</td><td>对</td><td>非 NaN 下取负严格反转大小顺序</td></tr><tr><td>d * d &gt;= 0.0</td><td>对</td><td>符号位 s⊕s=0，溢出亦为 +∞ &gt;= 0.0</td></tr><tr><td>(d + f) - d == f</td><td>错</td><td>大数 d 吞没小数 f（如 d = 1e20, f = 1.0），结果得 0 ≠ f</td></tr></tbody></table></div>
+</section>
+    <section class="sec-card" id="sec-apis" style="--hue:#0369a1"><h2>全量函数 / 指令 / 结构体 / 标志位速查（共 10 项）</h2><input type="search" class="api-search" id="apiFilter" placeholder="过滤本讲函数、指令、结构体或宏…"><div class="api-group"><h3>IEEE 754 编码格式与核心公式</h3><div class="api-list"><div class="api-card" data-api-text="ieee 数值通用式 v = (-1)^s · m · 2^e s∈{0,1}, 尾数 m, 指数 e 先看 exp 判类别，再求 e 和 m"><div class="api-top"><span class="api-name">IEEE 数值通用式</span><code class="api-sig">v = (-1)^s · M · 2^E</code></div><div class="api-meta"><div><span>参数 / 选项：</span>s∈{0,1}, 尾数 M, 指数 E</div><div><span>返回值 / 效果：</span>表示的实数（或 ±0 / ±∞ / NaN）</div><div><span>考点 / 注意：</span>先看 exp 判类别，再求 E 和 M</div></div></div><div class="api-card" data-api-text="bias 偏置值 bias = 2^{k-1} - 1 k = exp 字段位宽 用于将有符号真实指数 e 映射为无符号编码 exp"><div class="api-top"><span class="api-name">Bias 偏置值</span><code class="api-sig">Bias = 2^{k-1} - 1</code></div><div class="api-meta"><div><span>参数 / 选项：</span>k = exp 字段位宽</div><div><span>返回值 / 效果：</span>Single: 127 ; Double: 1023 ; Tiny(4位): 7</div><div><span>考点 / 注意：</span>用于将有符号真实指数 E 映射为无符号编码 Exp</div></div></div><div class="api-card" data-api-text="normalized e = exp - bias, m = 1.frac_2 0 &lt; exp &lt; 2^k - 1 隐含首位 1 免费增加 1 位有效精度"><div class="api-top"><span class="api-name">Normalized</span><code class="api-sig">E = Exp - Bias, M = 1.frac_2</code></div><div class="api-meta"><div><span>参数 / 选项：</span>0 < Exp < 2^k - 1</div><div><span>返回值 / 效果：</span>普通规格化数，1 ≤ M < 2</div><div><span>考点 / 注意：</span>隐含首位 1 免费增加 1 位有效精度</div></div></div><div class="api-card" data-api-text="denormalized e = 1 - bias, m = 0.frac_2 exp == 0 e 取 1-bias 而非 -bias，以实现与最小 norm 无缝衔接"><div class="api-top"><span class="api-name">Denormalized</span><code class="api-sig">E = 1 - Bias, M = 0.frac_2</code></div><div class="api-meta"><div><span>参数 / 选项：</span>Exp == 0</div><div><span>返回值 / 效果：</span>±0（frac=0）或渐进下溢极小数</div><div><span>考点 / 注意：</span>E 取 1-Bias 而非 -Bias，以实现与最小 Norm 无缝衔接</div></div></div><div class="api-card" data-api-text="infinity / nan exp == 2^k - 1 (全 1) frac == 0 → ±∞ ; frac ≠ 0 → nan nan 与任何值（含自身）比较 == 均为假"><div class="api-top"><span class="api-name">Infinity / NaN</span><code class="api-sig">Exp == 2^k - 1 (全 1)</code></div><div class="api-meta"><div><span>参数 / 选项：</span>frac == 0 → ±∞ ; frac ≠ 0 → NaN</div><div><span>返回值 / 效果：</span>无穷大或非数</div><div><span>考点 / 注意：</span>NaN 与任何值（含自身）比较 == 均为假</div></div></div></div></div><div class="api-group"><h3>舍入规则、G/R/S 与 C 类型转换</h3><div class="api-list"><div class="api-card" data-api-text="round-to-even r == 1 &amp;&amp; (g == 1 || s == 1) ⇒ 进位 g=保留末位(lsb), r=首舍弃位, s=其余舍弃位 or ieee 754 默认模式；若进位使 m=2.0 需 postnormalize（右移且 e+1）"><div class="api-top"><span class="api-name">Round-to-Even</span><code class="api-sig">R == 1 &amp;&amp; (G == 1 || S == 1) ⇒ 进位</code></div><div class="api-meta"><div><span>参数 / 选项：</span>G=保留末位(LSB), R=首舍弃位, S=其余舍弃位 OR</div><div><span>返回值 / 效果：</span>统计无偏的最近舍入值</div><div><span>考点 / 注意：</span>IEEE 754 默认模式；若进位使 M=2.0 需 Postnormalize（右移且 E+1）</div></div></div><div class="api-card" data-api-text="浮点抽象运算 x +_f y = round(x+y), x ×_f y = round(xy) ieee 浮点数 x, y 满足交换律，但破坏结合律与分配律"><div class="api-top"><span class="api-name">浮点抽象运算</span><code class="api-sig">x +_f y = Round(x+y), x ×_f y = Round(xy)</code></div><div class="api-meta"><div><span>参数 / 选项：</span>IEEE 浮点数 x, y</div><div><span>返回值 / 效果：</span>舍入到目标精度的浮点数</div><div><span>考点 / 注意：</span>满足交换律，但破坏结合律与分配律</div></div></div><div class="api-card" data-api-text="float/double → int (int) f 或 (int) d 浮点值 丢弃小数部分；超范围或 nan 为 ub（x86 硬件常产 tmin）"><div class="api-top"><span class="api-name">float/double → int</span><code class="api-sig">(int) f 或 (int) d</code></div><div class="api-meta"><div><span>参数 / 选项：</span>浮点值</div><div><span>返回值 / 效果：</span>向 0 截断的整数</div><div><span>考点 / 注意：</span>丢弃小数部分；超范围或 NaN 为 UB（x86 硬件常产 TMin）</div></div></div><div class="api-card" data-api-text="int → double (double) x 32 位 int（≤53 位整数） 绝不溢出也不舍入"><div class="api-top"><span class="api-name">int → double</span><code class="api-sig">(double) x</code></div><div class="api-meta"><div><span>参数 / 选项：</span>32 位 int（≤53 位整数）</div><div><span>返回值 / 效果：</span>精确无损的 double 值</div><div><span>考点 / 注意：</span>绝不溢出也不舍入</div></div></div><div class="api-card" data-api-text="int → float (float) x 32 位 int 不会溢出，但超过 24 位有效精度时按 round-to-even 舍入"><div class="api-top"><span class="api-name">int → float</span><code class="api-sig">(float) x</code></div><div class="api-meta"><div><span>参数 / 选项：</span>32 位 int</div><div><span>返回值 / 效果：</span>可能舍入的 float 值</div><div><span>考点 / 注意：</span>不会溢出，但超过 24 位有效精度时按 Round-to-Even 舍入</div></div></div></div></div></section>
+    <section class="sec-card" id="sec-viz" style="--hue:#0369a1"><h2>交互可视化实验室：自定义位宽 IEEE-754 迷你浮点实验室（含 float4 / FP8 真题格式）</h2><div class="viz-box"><div class="ctrl-row">
+          <button class="vbtn on" data-fp="1,2,1">float4 (1+2+1 · 2024期末)</button>
+          <button class="vbtn" data-fp="1,3,2">float6 (1+3+2)</button>
+          <button class="vbtn" data-fp="1,4,3">float8 (1+4+3 · CSAPP)</button>
+          <button class="vbtn" data-fp="1,5,2">FP8 (1+5+2 · 2024期中)</button>
+        </div>
+        <div id="fpSummary" class="s-stats"></div>
+        <svg id="fpSvg" class="fplot" viewBox="0 0 800 72" preserveAspectRatio="none"></svg>
+        <div class="ftable-wrap"><table class="ntable"><thead><tr><th>位模式 (s|exp|frac)</th><th>类别</th><th>E</th><th>M</th><th>精确分数</th><th>十进制</th></tr></thead><tbody id="fpTbody"></tbody></table></div></div></section>
+    <section class="sec-card" id="sec-traps" style="--hue:#0369a1"><h2>高频易错陷阱与干扰项排雷</h2><ul class="trap-list"><li><b>陷阱 1（直接拿 exp 当 E、拿 frac 当 M）</b>：编码字段 <code>exp</code> 与真实指数 <code>E</code> 相差 Bias；<code>frac</code> 丢掉了隐含首位（Norm 补 <code>1.</code>，Denorm 补 <code>0.</code>）。解题务必先看 <code>exp</code> 属于哪一类。</li><li><b>陷阱 2（非规格化指数误用 <code>0 - Bias</code>）</b>：当 <code>exp</code> 全 0 时，真实指数是 <code>E = 1 - Bias</code>（Single 为 -126，Double 为 -1022），绝对不是 <code>-127</code> 或 <code>-1023</code>！</li><li><b>陷阱 3（忘记 Postnormalize 重规格化）</b>：如将整数 63 编码为 8 位 Tiny FP（3 位 frac）时，<code>1.11111_2</code> 向上舍入变为 <code>10.000_2 × 2^5</code>，必须再右移 1 位并把指数加 1 得 <code>1.000_2 × 2^6 = 64</code>。</li><li><b>陷阱 4（把浮点数当实数套用结合律/分配律）</b>：<code>(a + b) + c</code> 与 <code>a + (b + c)</code>、<code>a*(b-c)</code> 与 <code>a*b - a*c</code> 均可能因对阶舍入或中间溢出为 ∞/NaN 而得出完全不同的结果。</li><li><b>陷阱 5（混淆整数 cast 与浮点 cast 的位级效果）</b>：<code>(unsigned)x</code> 保持位模式不变；但 <code>(float)x</code> 或 <code>(int)f</code> 会彻底重新编码，底层位模式完全改变！</li><li><b>陷阱 6（以为所有 32 位 int 都能被 float 精确表示）</b>：虽然 float 最大值达 <code>3.4×10^{38}</code>，但有效精度只有 24 位，超过 <code>2^{24} = 16,777,216</code> 的奇数无法精确表示；只有 <code>double</code>（53 位）才能精确表示所有 32 位 int。</li><li><b>陷阱 7（直接将浮点 bit pattern 强转 unsigned 比较）</b>：IEEE 编码虽具单调性，但必须单独处理负数（符号位为 1 时大小方向相反）、<code>-0 == +0</code> 以及 <code>NaN</code>（无序）。</li></ul></section>
+    <section class="sec-card" id="sec-worked" style="--hue:#0369a1"><h2>讲义经典例题精讲</h2><div class="ex-item"><div class="ex-head"><b>例 1 · 例题 1：Single 精度编解码全流程（15213.0、0xC0A00000、0x001C0000）</b><span class="ex-badge">讲义经典例题</span></div><div class="ex-q">基于 IEEE 754 单精度格式（1+8+23，Bias=127）：<br>(1) 求 <code>float F = 15213.0</code> 的 32 位十六进制编码；<br>(2) 将 <code>0xC0A00000</code> 解码为十进制数；<br>(3) 将 <code>0x001C0000</code> 解码为精确的 2 的幂次表达式。</div><details><summary>展开分步解析</summary><div class="ex-ans"><b>(1) 编码 <code>15213.0</code></b>：<br>① 转二进制：<code>15213 = 11101101101101_2</code>。<br>② 规格化：<code>1.1101101101101_2 × 2^{13}</code>，故 <code>s=0, E=13</code>。<br>③ 算字段：<code>Exp = 13 + 127 = 140 = 10001100_2</code>；去掉首位 1 后右侧补 0 至 23 位得 <code>frac = 11011011011010000000000</code>。<br>④ 拼接 32 位：<code>0100 0110 0110 1101 1011 0100 0000 0000 = 0x466DB400</code>。<br><br><b>(2) 解码 <code>0xC0A00000</code></b>：<br>展开二进制按 1+8+23 分段：<code>1 | 10000001 | 01000000000000000000000</code>。<br><code>exp = 129</code>（既非全 0 也非全 1，属 Normalized），故 <code>s=1</code>，<code>E = 129 - 127 = 2</code>，<code>M = 1.01_2 = 1.25</code>。<br>数值 <code>v = (-1)^1 × 1.25 × 2^2 = -5.0</code>。<br><br><b>(3) 解码 <code>0x001C0000</code></b>：<br>分段：<code>0 | 00000000 | 00111000000000000000000</code>。<br><code>exp</code> 全 0 且 <code>frac ≠ 0</code>，属 Denormalized！故 <code>E = 1 - 127 = -126</code>，<code>M = 0.00111_2 = 1/8 + 1/16 + 1/32 = 7/32 = 7 × 2^{-5}</code>。<br>数值 <code>v = 7 × 2^{-5} × 2^{-126} = 7 × 2^{-131}</code>。</div></details></div><div class="ex-item"><div class="ex-head"><b>例 2 · 例题 2：Tiny FP (1+4+3) 整数编码、G/R/S 舍入与 Postnormalize</b><span class="ex-badge">讲义经典例题</span></div><div class="ex-q">采用 8 位 Tiny FP（1 位符号、4 位 exp、3 位 frac，Bias=7）与默认 Round-to-Even 规则，将整数 <code>17</code>、<code>19</code> 和 <code>63</code> 编码为 8 位浮点数，并写出它们最终表示的十进制值。</div><details><summary>展开分步解析</summary><div class="ex-ans">目标 <code>frac</code> 仅保留小数点后 3 位，即 <code>1.BBG | RXXX</code>：<br><b>1) 17 = 10001_2 = 1.0001_2 × 2^4</b>：<br>G=0, R=1, S=0（恰好中点，且 G=0 已是偶数）→ 不进位，尾数 <code>1.000</code>，<code>Exp = 4+7 = 11 (1011)</code>，编码 <code>0 1011 000</code>，表示值 <code>1.0 × 2^4 = 16</code>。<br><br><b>2) 19 = 10011_2 = 1.0011_2 × 2^4</b>：<br>G=1, R=1, S=0（恰好中点，且 G=1 为奇数）→ 向上进位变偶，尾数 <code>1.010</code>，编码 <code>0 1011 010</code>，表示值 <code>1.25 × 2^4 = 20</code>。<br><br><b>3) 63 = 111111_2 = 1.11111_2 × 2^5</b>：<br>G=1, R=1, S=1（严格超过中点）→ 向上进位：<code>1.111_2 + 0.001_2 = 10.000_2</code>。<br>触发 <b>Postnormalize</b>：右移 1 位且指数加 1，得 <code>1.000_2 × 2^6</code>！<br><code>Exp = 6 + 7 = 13 (1101)</code>，编码 <code>0 1101 000</code>，最终表示值 <code>64</code>。</div></details></div><div class="ex-item"><div class="ex-head"><b>例 3 · 例题 3：自定义浮点格式边界与步长跃迁计算</b><span class="ex-badge">讲义经典例题</span></div><div class="ex-q">在 8 位 Tiny FP（1+4+3，Bias=7）中：<br>(1) 求出所有正数中最大的非规格化数和最小的规格化数，验证两者差值；<br>(2) 写出数值 1.0 两侧最紧邻的两个可表示浮点数的位模式与值，为什么两侧间距不相等？</div><details><summary>展开分步解析</summary><div class="ex-ans"><b>(1) 边界衔接验证</b>：<br>• 最大正 Denorm：<code>0 0000 111</code>，<code>E = 1 - 7 = -6</code>，<code>M = 0.111_2 = 7/8</code>，值 <code>7/8 × 2^{-6} = 7/512</code>。<br>• 最小正 Norm：<code>0 0001 000</code>，<code>E = 1 - 7 = -6</code>，<code>M = 1.000_2 = 1</code>，值 <code>1 × 2^{-6} = 8/512 = 1/64</code>。<br>• 差值为 <code>8/512 - 7/512 = 1/512</code>，与 Denorm 区相邻数步长 <code>2^{-3} × 2^{-6} = 1/512</code> 完全一致！<br><br><b>(2) 1.0 两侧邻居</b>：<br>• <code>1.0</code> 编码为 <code>0 0111 000</code>（<code>E = 0, M = 1.000</code>）。<br>• 上邻居：<code>0 0111 001</code>，<code>E = 0, M = 1.001_2 = 9/8</code>，间距为 <code>1/8</code>。<br>• 下邻居：<code>0 0110 111</code>，<code>E = 6 - 7 = -1, M = 1.111_2 = 15/8</code>，值为 <code>15/8 × 2^{-1} = 15/16</code>，间距为 <code>1/16</code>。<br>• 原因：<code>1.0</code> 恰好是指数从 <code>E=-1</code> 跃升到 <code>E=0</code> 的边界点，指数加 1 导致绝对步长从 <code>2^{-3}·2^{-1}=1/16</code> 翻倍为 <code>2^{-3}·2^{0}=1/8</code>。</div></details></div></section>
+    <section class="sec-card" id="sec-exams" style="--hue:#0369a1"><h2>北大历年真题精选（展示 6 / 共收录 58 题）</h2><p class="sec-sum">以下题目直接取自本站真题库（优先展示 2025 / 2024 期末与阶段测验）。想刷全套 58 题请前往 <a href="../stage1/"><b>对应刷题台 →</b></a></p><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 期末 · A2 (3 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>对任意非负 <code>int x</code>，执行下面的转换：</p>
+<div class="code-block lang-c"><div class="code-lang">C</div><pre><code>float f = (float)x;
+int y = (int)f;</code></pre></div>
+<p>（注：<code>float</code> 的有效精度为 24 位；<span class="mono">2<sup>24</sup>=16777216</span>）下列说法哪些正确？</p>
+<ol><li>若 0 ≤ x ≤ 16777216，则一定有 <code>y == x</code></li><li>若 <code>x == 16777217</code>，则一定有 <code>y == 16777216</code></li><li>对任意 <code>x</code>，一定有 <code>y == x</code></li><li>存在某个 <code>x</code> 使得 <code>y &gt; x</code></li><li>若 <code>x</code> 为偶数，则一定有 <code>y == x</code></li></ol>
+<hr></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><strong>ABD</strong>。float 只有 24 位有效精度，<span class="mono">2<sup>24</sup></span> 之后相邻可表示整数间隔变大，16777217 会向上舍入到 16777216（也可能向下舍入到更小的值，所以存在 <code>y &gt; x</code> 的情况要看具体舍入方向）；偶数并不保证能精确表示（如 16777218 之后间隔已到 4）。</p></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 期末 · A4 (3 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>在 x86-64 常见对齐规则下，给定：</p>
+<div class="code-block lang-c"><div class="code-lang">C</div><pre><code>struct S {
+   char   c;
+   int    i;
+   short s;
+   double d;
+};</code></pre></div>
+<p>下列说法哪些正确？</p>
+<ol><li><code>offsetof(struct S, i) == 4</code></li><li><code>offsetof(struct S, s) == 8</code></li><li><code>offsetof(struct S, d) == 10</code></li><li><code>sizeof(struct S) == 24</code></li><li>若改为字段顺序 <code>double d; int i; short s; char c;</code>，该结构体大小应该会变为 16</li></ol>
+<hr></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><strong>ABDE</strong>。<code>c</code> 在 0，<code>i</code> 要对齐 4 所以放在 4，<code>s</code> 放在 8，<code>d</code> 要对齐 8 所以填充到 16，总大小 8+16=24。把最大的 <code>double</code> 提到最前面，填充被吃掉，大小降到 16。</p></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 第一次阶段测验 · C1 (每空 1 分，共 10 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>在 IEEE 754 标准中，单精度浮点数（C 语言的 32 位 <code>float</code>）的编码结构要点为：符号位（1-bit）、阶码（8-bit）、尾数（23-bit）。据此问：</p>
+<ol><li>正无穷的编码为（用十六进制表示）：____</li><li>将编码 <code>0xA1100000</code> 对应到表达式 <span class="mono">v=(-1)<sup>s</sup> × M × 2<sup>E</sup></span>，则 s = ____，M = ____，E = ____（均用十进制表示）</li></ol></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><ol><li><code>0x7F800000</code>；2) <code>s = 1</code>，<code>M = 1.125</code>，<code>E = -61</code></li></ol>
+<p><code>0xA1100000</code> → <code>1010 0001 0001 0000 …</code>；<code>exp = 0100 0010₂ = 66</code>，<code>E = 66 − 127 = -61</code>，<code>frac = 001000…₂ = 1/8</code>，<code>M = 1.125</code>。</p></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 第一次阶段测验 · C2 (每空 1 分，共 10 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>按照「向偶数舍入」的规则，将下面的二进制数保留小数点后三位：</p>
+<ul><li><code>101.111100 → ____</code></li><li><code>101.100100 → ____</code></li></ul></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><code>110.000</code>；<code>101.100</code></p>
+<p>均为恰好居中，按「向偶数舍入」：<code>101.111|100</code> 末位为 1（奇）→ 进位得 <code>110.000</code>；<code>101.100|100</code> 末位为 0（偶）→ 保持 <code>101.100</code>。</p></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 第一次阶段测验 · C6 (每空 2 分，共 20 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>考虑下面的 C 语言代码和对应的汇编语言代码：</p>
+<div class="code-block lang-c"><div class="code-lang">C</div><pre><code>double mix_compute(long *a, double *b, float c) {
+    double result = *a + *b + c;
+    return result;
+}</code></pre></div>
+<div class="code-block lang-asm"><div class="code-lang">x86-64 ASM</div><pre><code>mix_compute:
+    movsd (%rsi), %xmm1
+    movq (%rdi), %rax
+    cvtsi2sd %rax, %xmm2
+    addsd %xmm1, %xmm2
+    cvtss2sd %xmm0, %xmm0
+    addsd %xmm2, %xmm0
+    ret</code></pre></div>
+<p>代码中的下列变量，分别在哪个寄存器中：<code>b:____ c:____ result:____</code></p></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><code>b:%rsi</code>；<code>c:%xmm0</code>；<code>result:%xmm0</code></p></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2024 期末 · B14</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>假想一类「半字节数」（4-bit）的数据类型，包括有符号整数 int4 与浮点数 float4。int4 采用补码表示；float4 基于 IEEE 浮点格式，有 1 个符号位、2 个阶码位（k=2）与 1 个小数位（n=1）。有两个函数 f2b 与 f2i：</p>
+<div class="code-block lang-c"><div class="code-lang">C</div><pre><code>int4 f2b(float4 f) {              int4 f2i(float4 f) {
+    union {                           return (int4) f;
+        int4 d;                   }
+        float4 f;
+    } temp;
+    temp.f = f;
+    return temp.d;
+}</code></pre></div>
+<p>f2b 返回 f 的<strong>二进制位模式</strong>（例如 f 的位模式为 0100 时返回 int4 值 4）；f2i 返回 f 的值<strong>向零舍入</strong>的结果。执行下面的函数，从 0000 到 1111 枚举所有非 NaN、非 ±INF 的 float4 值并比较：</p>
+<div class="code-block lang-c"><div class="code-lang">C</div><pre><code>void fun() {
+    for (float4 f from 4'b0000 to 4'b1111) {
+        if (isnan(f) || isinf(f)) continue;
+        if (f2b(f) == f2i(f)) printf(&quot;Success!\n&quot;);
+    }
+}</code></pre></div>
+<p>请问 <code>f2b</code> 与 <code>f2i</code> 相等时，f 的二进制表示是：（ ）</p>
+<p>① 0000 ② 0001 ③ 1000 ④ 1101</p>
+<hr></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><strong>D</strong>。所有 16 种情况如下表。实际做题时无需如此繁琐，只需对四个选项计 算即可。 二进 制 f f2b(f) f2i(f) dif 表示 0000 0 0 0 0 0001 1/2 1 0 1 0010 1 2 1 1 0011 3/2 3 1 2 0100 2 4 2 2 0101 3 5 3 2 0110 nan - - - 0111 inf - - - 1000 -0 -8 0 -8 1001 -1/2 -7 0 -7 1010 -1 -6 -1 -5 1011 -3/2 -5 -1 -4 1100 -2 -4 -2 -2 1101 -3 -3 -3 0 1110 nan - - - 1111 -inf - - -</p></div></details></div></section>
+
+    <nav class="pager">
+      <a class="pbtn" href="lec02.html"><small>← 上一讲 · Note 02</small><b>位、字节与整数</b></a>
+      <a class="pbtn center" href="./index.html">📚 全部 23 讲</a>
+      <a class="pbtn next" href="lec04.html"><small>下一讲 · Note 04 →</small><b>机器级编程基础</b></a>
+    </nav>
+  </main>
+</div>
+
+<footer>
+  <div>Note 03 · 浮点数 · 更新于 <time data-updated>2026-12-17 00:19</time>（UTC+8） · Powered by Sept, 2026.</div>
+  <div><a href="../">← ICS 首页</a> · <a href="./index.html">23 讲导航</a> · <a href="../final/">期末刷题台</a> · <a href="../lab/">LAB 中枢</a></div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(s, r){ return (r || document).querySelector(s); };
+  var $$ = function(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  // Theme
+  function syncTheme(){ $('#themeBtn').textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? '🌙' : '☀️'; }
+  $('#themeBtn').addEventListener('click', function(){
+    var n = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', n);
+    try{ localStorage.setItem('icsnotes.theme', n); }catch(e){}
+    syncTheme();
+  });
+  syncTheme();
+
+  // Lecture dropdown jump
+  var jmp = $('#lecJump');
+  if (jmp) jmp.addEventListener('change', function(){ location.href = jmp.value; });
+
+  // Mastered toggle
+  var KEY = 'icsnotes.lecDone', NOTE_ID = '03';
+  var doneMap = {};
+  try{ doneMap = JSON.parse(localStorage.getItem(KEY) || '{}'); }catch(e){}
+  var box = $('#doneBox'), tog = $('#doneToggle');
+  function syncDone(){
+    var on = !!doneMap[NOTE_ID];
+    box.checked = on;
+    tog.classList.toggle('on', on);
+  }
+  box.addEventListener('change', function(){
+    doneMap[NOTE_ID] = box.checked;
+    try{ localStorage.setItem(KEY, JSON.stringify(doneMap)); }catch(e){}
+    syncDone();
+  });
+  syncDone();
+
+  // Copy code buttons
+  $$('.copy-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var code = btn.closest('.code-wrap').querySelector('code').textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(code);
+      btn.textContent = '已复制 ✓';
+      setTimeout(function(){ btn.textContent = '复制代码'; }, 1200);
+    });
+  });
+
+  // API filter
+  var af = $('#apiFilter');
+  if (af) af.addEventListener('input', function(){
+    var q = af.value.trim().toLowerCase();
+    $$('.api-card').forEach(function(c){
+      c.hidden = !!(q && (c.dataset.apiText || '').indexOf(q) < 0);
+    });
+  });
+
+  // Scroll progress & TOC spy
+  var tocLinks = $$('#tocNav a');
+  var targets = tocLinks.map(function(a){ return $(a.getAttribute('href')); });
+  function onScroll(){
+    var st = window.scrollY, h = document.documentElement.scrollHeight - window.innerHeight;
+    $('#progress').style.width = (h > 0 ? st / h * 100 : 0) + '%';
+    var cur = 0;
+    targets.forEach(function(t, i){ if (t && t.getBoundingClientRect().top <= 135) cur = i; });
+    tocLinks.forEach(function(a, i){ a.classList.toggle('active', i === cur); });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  
+        function gcd(a, b){ return b ? gcd(b, a % b) : a; }
+        function renderMiniFloat(sBits, kBits, nBits){
+          var total = 1 << (sBits + kBits + nBits), bias = (1 << (kBits - 1)) - 1, expMax = (1 << kBits) - 1, denomBase = 1 << nBits;
+          var rows = [], finiteVals = [];
+          for (var u = 0; u < total; u++){
+            var s = (u >> (kBits + nBits)) & 1, exp = (u >> nBits) & expMax, frac = u & (denomBase - 1);
+            var bin = s + ' ' + exp.toString(2).padStart(kBits,'0') + ' ' + frac.toString(2).padStart(nBits,'0');
+            var kind, E, M, fracStr, val;
+            if (exp === expMax){ kind = frac ? 'NaN' : (s ? '-∞' : '+∞'); E='全1'; M='—'; fracStr=kind; val=null; }
+            else if (exp === 0){
+              kind = frac ? '非规格化' : (s ? '-0' : '+0'); E = 1 - bias; M = frac + '/' + denomBase;
+              val = (s ? -1 : 1) * (frac / denomBase) * Math.pow(2, E);
+              if (!frac) fracStr = s ? '-0' : '0';
+              else { var num = frac, den = denomBase * Math.pow(2, -E), g = gcd(num, den); fracStr = (s?'-':'')+(num/g)+'/'+(den/g); }
+            } else {
+              kind = '规格化'; E = exp - bias; var numer = denomBase + frac; M = numer + '/' + denomBase;
+              val = (s ? -1 : 1) * (numer / denomBase) * Math.pow(2, E);
+              var num2 = numer, den2 = denomBase;
+              if (E >= 0) num2 *= Math.pow(2, E); else den2 *= Math.pow(2, -E);
+              var g2 = gcd(num2, den2);
+              fracStr = (s?'-':'') + (den2/g2===1 ? (num2/g2) : (num2/g2)+'/'+(den2/g2));
+            }
+            if (val !== null) finiteVals.push({ val: val, kind: kind });
+            rows.push({ bin: bin, kind: kind, E: E, M: M, fracStr: fracStr, val: val });
+          }
+          var maxVal = Math.max.apply(null, finiteVals.map(function(x){ return Math.abs(x.val); }));
+          $('#fpSummary').innerHTML =
+            '<div class="s-stat">总编码 <b>' + total + '</b></div>' +
+            '<div class="s-stat">Bias = <b>' + bias + '</b></div>' +
+            '<div class="s-stat">最大有限正数 <b>' + maxVal + '</b></div>' +
+            '<div class="s-stat">最小正非规格化 <b>2^' + (1 - bias - nBits) + '</b></div>';
+          var dots = '<line x1="28" y1="42" x2="772" y2="42" stroke="var(--line2)" stroke-width="2"/>' +
+            '<line x1="400" y1="22" x2="400" y2="56" stroke="var(--faint)" stroke-dasharray="3,3"/>' +
+            '<text x="400" y="67" text-anchor="middle" font-size="11" fill="var(--faint)" font-family="var(--mono)">0</text>' +
+            '<text x="28" y="16" font-size="11" fill="#059669" font-weight="700">● 绿=非规格化(0附近均匀)</text>' +
+            '<text x="250" y="16" font-size="11" fill="#2563eb" font-weight="700">● 蓝=规格化(间距逐级翻倍)</text>';
+          finiteVals.forEach(function(p){
+            var x = 400 + (p.val / (maxVal || 1)) * 365;
+            dots += '<circle cx="' + x.toFixed(1) + '" cy="42" r="' + (total>64?2.6:4.2) + '" fill="' + (p.kind==='非规格化'?'#059669':'#2563eb') + '" opacity="0.82"/>';
+          });
+          $('#fpSvg').innerHTML = dots;
+          var showRows = total <= 32 ? rows : rows.slice(0, total / 2);
+          $('#fpTbody').innerHTML = showRows.map(function(r){
+            return '<tr><td class="mono">'+r.bin+'</td><td>'+r.kind+'</td><td class="mono">'+r.E+'</td><td class="mono">'+r.M+'</td><td class="mono"><b>'+r.fracStr+'</b></td><td class="mono">'+(r.val===null?r.kind:Number(r.val.toPrecision(5)))+'</td></tr>';
+          }).join('');
+        }
+        $$('[data-fp]').forEach(function(b){ b.addEventListener('click', function(){
+          $$('[data-fp]').forEach(function(x){ x.classList.remove('on'); }); b.classList.add('on');
+          var p = b.dataset.fp.split(',').map(Number); renderMiniFloat(p[0], p[1], p[2]);
+        }); });
+        renderMiniFloat(1, 2, 1);
+        
+})();
+</script>
+</body>
+</html>

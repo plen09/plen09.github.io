@@ -1,0 +1,785 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Note 18 · 系统级输入输出（System-Level I/O） | ICS 知识点复习站</title>
+<meta name="theme-color" content="#f5f7fb">
+<script>
+(function(){
+  try{
+    var t = localStorage.getItem('icsnotes.theme') || localStorage.getItem('theme');
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  }catch(e){}
+})();
+</script>
+<style>
+:root{
+  --bg:#f5f7fb; --bg2:#edf1f8; --panel:#ffffff; --panel2:#f8fafd;
+  --line:#e2e8f0; --line2:#cbd5e1;
+  --ink:#0f172a; --ink2:#334155; --muted:#475569; --faint:#64748b;
+  --primary:#2563eb; --primary2:#1d4ed8; --primary-soft:#eff6ff; --primary-border:#bfdbfe;
+  --teal:#0d9488; --teal-soft:#f0fdfa; --teal-border:#99f6e4;
+  --violet:#6d28d9; --violet-soft:#f5f3ff; --violet-border:#ddd6fe;
+  --ok:#059669; --ok-soft:#ecfdf5; --ok-border:#a7f3d0;
+  --warn:#d97706; --warn-soft:#fffbeb; --warn-border:#fde68a;
+  --danger:#e11d48; --danger-soft:#fff1f2; --danger-border:#fecdd3;
+  --code-bg:#f8fafc; --code-ink:#1e293b;
+  --mono:ui-monospace,"Cascadia Code","JetBrains Mono","SFMono-Regular",Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --nav:60px; --r:16px;
+  --shadow:0 1px 2px rgba(15,23,42,.04), 0 8px 24px -16px rgba(15,23,42,.16);
+  --shadow-lg:0 4px 14px rgba(15,23,42,.06), 0 20px 38px -22px rgba(37,99,235,.2);
+}
+html[data-theme="dark"]{
+  --bg:#0b0f17; --bg2:#101624; --panel:#131a28; --panel2:#172033;
+  --line:#233046; --line2:#334563;
+  --ink:#f1f5f9; --ink2:#cbd5e1; --muted:#94a3b8; --faint:#64748b;
+  --primary:#60a5fa; --primary2:#93c5fd; --primary-soft:rgba(37,99,235,.18); --primary-border:rgba(96,165,250,.32);
+  --teal:#2dd4bf; --teal-soft:rgba(13,148,136,.16); --teal-border:rgba(45,212,191,.32);
+  --violet:#a78bfa; --violet-soft:rgba(109,40,217,.18); --violet-border:rgba(167,139,250,.32);
+  --ok:#34d399; --ok-soft:rgba(5,150,105,.16); --ok-border:rgba(52,211,153,.32);
+  --warn:#fbbf24; --warn-soft:rgba(217,119,6,.16); --warn-border:rgba(251,191,36,.32);
+  --danger:#fb7185; --danger-soft:rgba(225,29,72,.16); --danger-border:rgba(251,113,133,.32);
+  --code-bg:#0d1320; --code-ink:#dbe4f0;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 12px 28px -18px rgba(0,0,0,.85);
+  --shadow-lg:0 8px 24px rgba(0,0,0,.55), 0 22px 44px -22px rgba(0,0,0,.95);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--bg); color:var(--ink); font-family:var(--sans);
+  font-size:15px; line-height:1.75; -webkit-font-smoothing:antialiased; overflow-x:hidden;
+}
+::selection{background:var(--primary-soft); color:var(--primary2)}
+a{color:var(--primary); text-decoration:none}
+a:hover{text-decoration:underline}
+code,pre,.mono{font-family:var(--mono)}
+code{background:var(--code-bg); border:1px solid var(--line); padding:1px 5px; border-radius:5px; font-size:12.6px; color:var(--primary2)}
+pre{margin:10px 0; background:var(--code-bg); border:1px solid var(--line); border-radius:11px; padding:12px 14px; overflow-x:auto}
+pre code{background:none; border:0; padding:0; color:var(--code-ink); font-size:12.7px; line-height:1.65; white-space:pre}
+button{font-family:inherit; cursor:pointer}
+h1,h2,h3,h4{margin:0; line-height:1.3; font-weight:800; letter-spacing:-.015em}
+*{scrollbar-width:thin; scrollbar-color:var(--line2) transparent}
+
+.bg-wash{
+  position:fixed; inset:0; z-index:-2; pointer-events:none;
+  background:
+    radial-gradient(1100px 520px at 10% -8%, rgba(37,99,235,.08), transparent 60%),
+    radial-gradient(900px 460px at 92% -4%, rgba(13,148,136,.07), transparent 56%),
+    linear-gradient(180deg, var(--bg), var(--bg2));
+}
+.progress{position:fixed; top:0; left:0; height:3px; width:0; z-index:70; background:linear-gradient(90deg,var(--primary),var(--teal),var(--violet))}
+
+/* Topbar */
+.topbar{
+  position:sticky; top:0; z-index:50; height:var(--nav);
+  background:color-mix(in srgb, var(--panel) 88%, transparent);
+  backdrop-filter:saturate(180%) blur(14px); -webkit-backdrop-filter:saturate(180%) blur(14px);
+  border-bottom:1px solid var(--line);
+  display:flex; align-items:center; gap:10px; padding:0 clamp(14px,2.5vw,26px);
+}
+.brand{display:flex; align-items:center; gap:9px; font-weight:800; color:var(--ink); white-space:nowrap; text-decoration:none}
+.brand:hover{text-decoration:none}
+.brand .logo{
+  width:28px; height:28px; border-radius:8px; display:grid; place-items:center;
+  background:linear-gradient(135deg, var(--primary), var(--teal)); color:#fff;
+  font-family:var(--mono); font-size:13.5px; font-weight:800;
+}
+.brand small{color:var(--faint); font-weight:600; font-size:11.5px; margin-left:4px}
+.top-right{display:flex; align-items:center; gap:7px; margin-left:auto; flex-wrap:nowrap}
+.chip-link{
+  display:inline-flex; align-items:center; gap:5px; padding:5px 12px; border-radius:999px;
+  font-size:12.5px; font-weight:600; background:var(--panel2); color:var(--ink2);
+  border:1px solid var(--line); transition:.15s; white-space:nowrap;
+}
+.chip-link:hover{border-color:var(--primary); color:var(--primary2); text-decoration:none}
+.chip-link.primary{background:var(--primary); color:#fff; border-color:var(--primary)}
+.chip-link.primary:hover{filter:brightness(1.06); color:#fff}
+.lec-select{
+  background:var(--panel); border:1px solid var(--line2); color:var(--ink);
+  border-radius:999px; padding:5px 12px; font-size:12.5px; font-weight:600; max-width:240px;
+}
+.icon-btn{
+  width:34px; height:34px; border-radius:10px; border:1px solid var(--line);
+  background:var(--panel); color:var(--muted); display:grid; place-items:center; font-size:15px; flex:none;
+}
+.icon-btn:hover{border-color:var(--primary); color:var(--primary)}
+
+/* Index Hub Page */
+.hub-wrap{max-width:1280px; margin:0 auto; padding:28px clamp(14px,3vw,28px) 64px}
+.hub-hero{
+  background:var(--panel); border:1px solid var(--line); border-radius:22px;
+  padding:28px clamp(20px,3vw,36px); margin-bottom:26px; box-shadow:var(--shadow-lg);
+  position:relative; overflow:hidden;
+}
+.hub-hero::before{content:""; position:absolute; top:0; left:0; right:0; height:4px; background:linear-gradient(90deg,var(--primary),var(--teal),var(--violet))}
+.hub-hero h1{font-size:clamp(26px,4vw,38px); margin:10px 0}
+.hub-hero h1 span{background:linear-gradient(120deg,var(--primary),var(--teal) 55%,var(--violet)); -webkit-background-clip:text; background-clip:text; color:transparent}
+.hub-hero p{color:var(--muted); max-width:860px; margin:0 0 18px; font-size:15px}
+.hub-bar{display:flex; gap:12px; flex-wrap:wrap; align-items:center}
+.hub-search{
+  flex:1; min-width:240px; background:var(--panel2); border:1.5px solid var(--line2); color:var(--ink);
+  border-radius:12px; padding:9px 14px; font-size:14px;
+}
+.hub-search:focus{outline:none; border-color:var(--primary); background:var(--panel); box-shadow:0 0 0 3px var(--primary-soft)}
+.hub-prog{display:flex; align-items:center; gap:10px; background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:8px 14px; font-size:13px; color:var(--ink2)}
+.hub-prog .bar{width:110px; height:8px; background:var(--bg2); border-radius:99px; overflow:hidden}
+.hub-prog .bar i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--primary),var(--ok)); transition:width .3s}
+
+.phase-sec{margin-bottom:28px}
+.phase-head{display:flex; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap}
+.phase-head h2{font-size:18px; color:var(--ink)}
+.phase-head .cnt{font-family:var(--mono); font-size:12px; color:var(--faint); background:var(--panel); border:1px solid var(--line); padding:2px 9px; border-radius:999px}
+.lec-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(310px,1fr)); gap:15px}
+.lec-btn{
+  --hue:var(--primary);
+  display:flex; flex-direction:column; gap:9px;
+  background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--hue);
+  border-radius:16px; padding:17px 18px 15px; color:var(--ink);
+  box-shadow:var(--shadow); transition:.18s ease; text-decoration:none; position:relative;
+}
+.lec-btn:hover{transform:translateY(-3px); border-color:var(--hue); box-shadow:var(--shadow-lg); text-decoration:none}
+.lec-btn.mastered{background:linear-gradient(180deg, var(--ok-soft), var(--panel) 55%)}
+.lec-btn-top{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+.lec-num{font-family:var(--mono); font-size:12px; font-weight:800; color:#fff; background:var(--hue); padding:2px 9px; border-radius:7px}
+.lec-lid{font-family:var(--mono); font-size:11.5px; font-weight:700; color:var(--muted); background:var(--panel2); border:1px solid var(--line); padding:1px 7px; border-radius:6px}
+.pill-hot{font-size:11px; font-weight:700; color:var(--danger); background:var(--danger-soft); border:1px solid var(--danger-border); padding:1px 8px; border-radius:999px}
+.pill-viz{font-size:11px; font-weight:700; color:var(--teal); background:var(--teal-soft); border:1px solid var(--teal-border); padding:1px 8px; border-radius:999px}
+.pill-done{margin-left:auto; font-size:11px; font-weight:700; color:var(--ok); background:var(--ok-soft); border:1px solid var(--ok-border); padding:1px 8px; border-radius:999px}
+.lec-btn h3{font-size:16.5px; color:var(--ink); margin-top:2px}
+.lec-btn .sub{font-size:12.8px; color:var(--muted); line-height:1.55; margin:0}
+.lec-tags{display:flex; gap:5px; flex-wrap:wrap}
+.lec-tags span{font-size:11.2px; font-family:var(--mono); color:var(--ink2); background:var(--panel2); border:1px solid var(--line); padding:1px 7px; border-radius:6px}
+.lec-foot{display:flex; align-items:center; justify-content:space-between; margin-top:auto; padding-top:9px; border-top:1px solid var(--line); font-size:12px; color:var(--faint); font-family:var(--mono)}
+.lec-foot .go{font-family:var(--sans); font-weight:700; color:var(--hue)}
+
+/* Single Lecture Page Layout */
+.shell{max-width:1380px; margin:0 auto; display:grid; grid-template-columns:256px minmax(0,1fr); gap:24px; padding:22px clamp(14px,2.5vw,26px) 64px}
+.sidebar{
+  position:sticky; top:calc(var(--nav) + 18px); align-self:start;
+  max-height:calc(100vh - var(--nav) - 34px); overflow-y:auto;
+  background:var(--panel); border:1px solid var(--line); border-radius:18px;
+  padding:15px 13px; box-shadow:var(--shadow);
+}
+.side-title{font-size:11.5px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--faint); margin:2px 8px 10px}
+.toc{display:flex; flex-direction:column; gap:3px}
+.toc a{display:block; padding:6px 10px; border-radius:9px; font-size:12.8px; font-weight:600; color:var(--ink2); border:1px solid transparent; transition:.14s}
+.toc a:hover{background:var(--panel2); border-color:var(--line); text-decoration:none}
+.toc a.active{background:var(--primary-soft); border-color:var(--primary-border); color:var(--primary2)}
+.toc .sep{height:1px; background:var(--line); margin:7px 4px}
+
+.lec-hero{
+  --hue:var(--primary);
+  background:var(--panel); border:1px solid var(--line); border-top:4px solid var(--hue);
+  border-radius:20px; padding:24px clamp(18px,3vw,30px); margin-bottom:20px; box-shadow:var(--shadow-lg);
+}
+.lec-hero-top{display:flex; align-items:center; gap:9px; flex-wrap:wrap; margin-bottom:10px}
+.lec-hero h1{font-size:clamp(22px,3.2vw,32px); margin-bottom:8px}
+.lec-hero .sub{font-size:14.2px; font-weight:600; color:var(--muted); margin:0 0 12px}
+.lec-hero .ov{font-size:14.8px; color:var(--ink2); margin:0 0 16px}
+.done-toggle{
+  margin-left:auto; display:inline-flex; align-items:center; gap:6px; cursor:pointer;
+  font-size:13px; font-weight:700; padding:5px 13px; border-radius:999px;
+  background:var(--panel2); border:1px solid var(--line2); color:var(--ink2);
+}
+.done-toggle.on{background:var(--ok-soft); border-color:var(--ok-border); color:var(--ok)}
+
+.sec-card{
+  --hue:var(--primary);
+  background:var(--panel); border:1px solid var(--line); border-radius:18px;
+  padding:22px clamp(16px,2.8vw,28px); margin-bottom:18px; box-shadow:var(--shadow);
+  scroll-margin-top:calc(var(--nav) + 16px);
+}
+.sec-card h2{font-size:19px; color:var(--ink); margin-bottom:10px; display:flex; align-items:center; gap:9px}
+.sec-card h2::before{content:""; width:4px; height:20px; border-radius:3px; background:var(--hue); flex:none}
+.sec-sum{color:var(--muted); font-size:14.4px; margin:0 0 12px}
+.sec-bullets{margin:0; padding-left:20px}
+.sec-bullets li{margin:7px 0; color:var(--ink2); font-size:14.5px}
+.sec-bullets li b{color:var(--ink)}
+
+.table-wrap{overflow-x:auto; margin:14px 0}
+.ntable{width:100%; border-collapse:collapse; font-size:13.4px}
+.ntable th{background:var(--panel2); color:var(--ink); font-weight:700; text-align:left; padding:8px 11px; border:1px solid var(--line); white-space:nowrap}
+.ntable td{padding:8px 11px; border:1px solid var(--line); color:var(--ink2); vertical-align:top}
+.ntable tbody tr:nth-child(even) td{background:color-mix(in srgb, var(--panel2) 55%, var(--panel))}
+
+.code-wrap{margin:14px 0; border:1px solid var(--line); border-radius:12px; overflow:hidden; background:var(--code-bg)}
+.code-bar{display:flex; align-items:center; justify-content:space-between; padding:6px 12px; background:var(--panel2); border-bottom:1px solid var(--line); font-family:var(--mono); font-size:12px; color:var(--muted)}
+.copy-btn{border:1px solid var(--line2); background:var(--panel); color:var(--ink2); border-radius:7px; padding:2px 9px; font-size:11.5px; font-weight:600}
+.copy-btn:hover{border-color:var(--primary); color:var(--primary2)}
+.code-wrap pre{margin:0; border:0; border-radius:0}
+
+.callout{margin:14px 0; padding:12px 15px; border-radius:12px; font-size:13.8px; border:1px solid var(--line); border-left-width:4px}
+.callout b{display:block; margin-bottom:4px}
+.callout.warn{background:var(--warn-soft); border-color:var(--warn-border); border-left-color:var(--warn); color:var(--ink2)}
+.callout.warn b{color:var(--warn)}
+.callout.tip{background:var(--ok-soft); border-color:var(--ok-border); border-left-color:var(--ok); color:var(--ink2)}
+.callout.tip b{color:var(--ok)}
+.callout.info{background:var(--primary-soft); border-color:var(--primary-border); border-left-color:var(--primary); color:var(--ink2)}
+.callout.info b{color:var(--primary2)}
+
+/* API Reference Section */
+.api-search{width:100%; max-width:360px; background:var(--panel2); border:1px solid var(--line2); color:var(--ink); border-radius:10px; padding:7px 12px; font-size:13.2px; margin-bottom:14px}
+.api-group{margin-bottom:18px}
+.api-group:last-child{margin-bottom:0}
+.api-group h3{font-size:14.5px; color:var(--hue); margin-bottom:10px; padding-bottom:5px; border-bottom:1.5px solid var(--line)}
+.api-list{display:flex; flex-direction:column; gap:10px}
+.api-card{background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:12px 15px}
+.api-top{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:6px}
+.api-name{font-family:var(--mono); font-size:14px; font-weight:800; color:var(--hue)}
+.api-sig{font-family:var(--mono); font-size:12.6px; background:var(--code-bg); border:1px solid var(--line); padding:3px 9px; border-radius:7px; color:var(--code-ink); overflow-x:auto; max-width:100%}
+.api-meta{display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:8px; font-size:13px; color:var(--ink2)}
+.api-meta div span{font-weight:700; color:var(--ink)}
+
+/* Traps & Worked Examples & Past Exam Questions */
+.trap-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:9px}
+.trap-list li{background:var(--warn-soft); border:1px solid var(--warn-border); border-left:4px solid var(--warn); border-radius:11px; padding:10px 14px; font-size:14px; color:var(--ink2)}
+.trap-list li b{color:var(--ink)}
+
+.ex-item{background:var(--panel2); border:1px solid var(--line); border-radius:13px; padding:14px 16px; margin-bottom:12px}
+.ex-item:last-child{margin-bottom:0}
+.ex-head{display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:7px}
+.ex-badge{font-family:var(--mono); font-size:11.5px; font-weight:700; color:var(--primary2); background:var(--primary-soft); border:1px solid var(--primary-border); padding:2px 9px; border-radius:999px}
+.ex-q{font-size:14px; color:var(--ink); line-height:1.7}
+.ex-item details{margin-top:9px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:9px 13px}
+.ex-item summary{cursor:pointer; font-size:13px; font-weight:700; color:var(--ok); user-select:none}
+.ex-ans{margin-top:8px; font-size:13.6px; color:var(--ink2); line-height:1.72}
+.ex-q table,.ex-ans table{border-collapse:collapse; width:100%; font-size:12.8px; margin:8px 0}
+.ex-q th,.ex-q td,.ex-ans th,.ex-ans td{border:1px solid var(--line); padding:5px 8px; text-align:left}
+.ex-q img,.ex-ans img{max-width:100%; height:auto; border-radius:8px; background:#fff; padding:4px; border:1px solid var(--line)}
+
+/* Prev / Next Footer Nav */
+.pager{display:grid; grid-template-columns:1fr auto 1fr; gap:12px; margin-top:24px; align-items:stretch}
+.pbtn{
+  display:flex; flex-direction:column; justify-content:center; gap:2px;
+  background:var(--panel); border:1px solid var(--line); border-radius:14px;
+  padding:13px 16px; color:var(--ink); box-shadow:var(--shadow); transition:.16s;
+}
+.pbtn:hover{border-color:var(--primary); transform:translateY(-2px); text-decoration:none}
+.pbtn small{font-size:11.5px; color:var(--faint); font-family:var(--mono)}
+.pbtn b{font-size:14px; color:var(--ink)}
+.pbtn.next{text-align:right}
+.pbtn.center{align-items:center; justify-content:center; font-weight:700; color:var(--primary2)}
+
+/* Embedded Visualizers */
+.viz-box{background:var(--panel2); border:1.5px solid color-mix(in srgb,var(--hue) 32%,var(--line)); border-radius:15px; padding:16px 18px}
+.ctrl-row{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px}
+.vbtn{border:1px solid var(--line2); background:var(--panel); color:var(--ink2); padding:6px 12px; border-radius:9px; font-size:12.6px; font-weight:600; transition:.14s}
+.vbtn:hover{border-color:var(--hue); color:var(--ink)}
+.vbtn.on,.vbtn.primary{background:var(--hue); border-color:var(--hue); color:#fff}
+.vbtn.danger{background:var(--danger-soft); border-color:var(--danger-border); color:var(--danger)}
+.vbtn.ok{background:var(--ok-soft); border-color:var(--ok-border); color:var(--ok)}
+.s-stats{display:flex; gap:9px; flex-wrap:wrap; font-family:var(--mono); font-size:12.5px; margin-bottom:10px}
+.s-stat{background:var(--panel); border:1px solid var(--line); border-radius:9px; padding:6px 11px}
+.s-stat b{color:var(--primary2); font-size:14.5px}
+.mem-bytes{display:flex; gap:6px; flex-wrap:wrap; margin:8px 0}
+.mbyte{background:var(--panel); border:1.5px solid var(--line2); border-radius:9px; padding:6px 10px; text-align:center; font-family:var(--mono); min-width:68px}
+.mbyte b{display:block; font-size:14px; color:var(--primary2)}
+.mbyte span{font-size:10.5px; color:var(--faint)}
+.fplot{width:100%; height:72px; background:var(--panel); border:1px solid var(--line); border-radius:11px; margin:8px 0}
+.ftable-wrap{max-height:220px; overflow-y:auto; border:1px solid var(--line); border-radius:10px}
+.s-grid{display:flex; flex-wrap:wrap; gap:3px; margin:10px 0; padding:12px; background:var(--panel); border:1px solid var(--line); border-radius:12px}
+.s-cell{width:38px; height:40px; border-radius:7px; display:flex; flex-direction:column; align-items:center; justify-content:center; font-family:var(--mono); font-size:10.5px; font-weight:700}
+.s-cell.data{color:#fff}
+.s-cell.pad{background:repeating-linear-gradient(45deg,var(--bg2),var(--bg2) 4px,var(--line) 4px,var(--line) 8px); color:var(--faint); border:1px solid var(--line2)}
+.s-cell small{font-size:9px; opacity:.85}
+.pipe-table{width:100%; border-collapse:separate; border-spacing:4px; font-family:var(--mono); font-size:12px}
+.pipe-table th{color:var(--faint); font-size:11px; text-align:center; padding:4px}
+.pipe-table td.inst{text-align:left; font-weight:700; color:var(--ink); white-space:nowrap; padding:6px 10px; background:var(--panel); border:1px solid var(--line); border-radius:8px}
+.pipe-cell{text-align:center; padding:6px 4px; border-radius:8px; font-weight:800; min-width:44px; border:1px solid transparent}
+.pipe-cell.F{background:#dbeafe; color:#1e40af} .pipe-cell.D{background:#ede9fe; color:#5b21b6}
+.pipe-cell.E{background:#fef3c7; color:#92400e} .pipe-cell.M{background:#d1fae5; color:#065f46}
+.pipe-cell.W{background:#fce7f3; color:#9d174d} .pipe-cell.STALL{background:#fee2e2; color:#b91c1c; border-style:dashed; border-color:#f87171}
+.pipe-cell.BUBBLE{background:#f1f5f9; color:#64748b; border-style:dashed; border-color:#94a3b8}
+.pipe-cell.cur{box-shadow:0 0 0 2.5px var(--primary)} .pipe-cell.dim{opacity:.22}
+.amat-bar{display:flex; height:28px; border-radius:10px; overflow:hidden; margin:10px 0; border:1px solid var(--line)}
+.amat-seg{display:flex; align-items:center; justify-content:center; font-family:var(--mono); font-size:11px; font-weight:700; color:#fff; white-space:nowrap; overflow:hidden}
+.io-tables{display:grid; grid-template-columns:1fr 1.1fr 1fr; gap:12px; margin:10px 0}
+.io-col{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px}
+.io-col h4{font-size:12px; color:var(--primary2); margin-bottom:8px; font-family:var(--mono)}
+.io-row{background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:7px 10px; margin-bottom:6px; font-family:var(--mono); font-size:12px; display:flex; justify-content:space-between; gap:6px}
+.io-row.hl{border-color:var(--ok); background:var(--ok-soft)}
+.io-file-strip{display:flex; gap:4px; margin-top:8px; font-family:var(--mono)}
+.io-ch{width:28px; height:28px; border-radius:7px; display:grid; place-items:center; border:1px solid var(--line2); background:var(--panel2); font-weight:700}
+.io-ch.cur{background:var(--primary); color:#fff} .io-ch.read{background:var(--ok-soft); color:var(--ok)}
+.vm-steps{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:12px 0}
+.vm-box{background:var(--panel); border:1.5px solid var(--line); border-radius:12px; padding:11px 12px; font-size:12.5px}
+.vm-box.ok{border-color:var(--ok); background:var(--ok-soft)} .vm-box.warn{border-color:var(--warn); background:var(--warn-soft)} .vm-box.bad{border-color:var(--danger); background:var(--danger-soft)}
+.vm-box b{display:block; font-family:var(--mono); font-size:12px; margin-bottom:4px; color:var(--ink)}
+.buf-slots{display:flex; gap:8px; margin:10px 0; flex-wrap:wrap}
+.bslot{width:54px; height:44px; border-radius:10px; border:1.5px dashed var(--line2); background:var(--panel); display:grid; place-items:center; font-family:var(--mono); font-weight:800; color:var(--faint)}
+.bslot.full{border-style:solid; border-color:var(--primary); background:var(--primary-soft); color:var(--primary2)}
+.sem-row{display:flex; gap:10px; flex-wrap:wrap; margin:10px 0}
+.sem-pill{font-family:var(--mono); font-size:13px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:6px 12px}
+.sem-pill b{font-size:15px; color:var(--primary2)} .sem-pill.dead{border-color:var(--danger); background:var(--danger-soft); color:var(--danger)}
+.var-chips{display:flex; gap:8px; flex-wrap:wrap; margin:10px 0}
+.vchip{padding:6px 12px; border-radius:10px; border:1.5px solid var(--line2); background:var(--panel); font-family:var(--mono); font-size:12.5px; font-weight:600; color:var(--ink2)}
+.vchip.picked{border-color:var(--primary); background:var(--primary-soft); color:var(--primary2)}
+.vchip.right{border-color:var(--ok); background:var(--ok-soft); color:var(--ok)} .vchip.wrong{border-color:var(--danger); background:var(--danger-soft); color:var(--danger)}
+input[type=text],input[type=number]{background:var(--panel); border:1px solid var(--line2); color:var(--ink); border-radius:9px; padding:6px 10px; font-family:var(--mono); font-size:13px}
+
+footer{max-width:1380px; margin:0 auto; padding:22px clamp(14px,2.5vw,26px) 42px; border-top:1px solid var(--line); display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; font-family:var(--mono); font-size:12.5px; color:var(--faint)}
+footer a{color:var(--muted); font-weight:600}
+
+@media (max-width:960px){
+  .shell{grid-template-columns:1fr}
+  .sidebar{position:static; max-height:none}
+  .io-tables,.vm-steps,.pager{grid-template-columns:1fr}
+  .lec-select{display:none}
+}
+</style>
+</head>
+<body>
+<div class="bg-wash" aria-hidden="true"></div>
+<div class="progress" id="progress"></div>
+
+<header class="topbar">
+  <a class="brand" href="./index.html" title="返回全部 23 讲总览">
+    <span class="logo">∑</span>
+    <span>ICS 23 讲复习站<small>Note 18</small></span>
+  </a>
+  <select class="lec-select" id="lecJump" aria-label="快速切换讲次"><option value="lec02.html">Note 02 · 位、字节与整数</option><option value="lec03.html">Note 03 · 浮点数</option><option value="lec04.html">Note 04 · 机器级编程基础</option><option value="lec05.html">Note 05 · 机器级编程：控制</option><option value="lec06.html">Note 06 · 机器级编程：过程调用</option><option value="lec07.html">Note 07 · 机器级编程：数据</option><option value="lec08.html">Note 08 · 机器级编程：高级主题</option><option value="lec09.html">Note 09 · 指令集架构与逻辑设计</option><option value="lec10.html">Note 10 · 顺序处理器设计</option><option value="lec11.html">Note 11 · 流水线处理器设计</option><option value="lec12.html">Note 12 · 存储层次结构</option><option value="lec13.html">Note 13 · 高速缓存存储器</option><option value="lec14.html">Note 14 · 程序性能优化</option><option value="lec15.html">Note 15 · 链接（Linking）</option><option value="lec16.html">Note 16 · 异常控制流与进程控制</option><option value="lec17.html">Note 17 · 信号与非局部跳转</option><option value="lec18.html" selected>Note 18 · 系统级输入输出（System-Level I/O） 🔥</option><option value="lec19.html">Note 19 · 虚拟内存：基础概念篇 🔥</option><option value="lec20.html">Note 20 · 虚拟内存：系统实现篇 🔥</option><option value="lec21.html">Note 21 · 动态内存分配与垃圾回收 🔥</option><option value="lec22.html">Note 22 · 计算机网络基础 🔥</option><option value="lec23.html">Note 23 · 网络编程：Socket、RIO、HTTP 与 Tiny Web Server 🔥</option><option value="lec24.html">Note 24 · 并发编程与线程同步 🔥</option></select>
+  <div class="top-right">
+    <a class="chip-link" href="./index.html">← 全部 23 讲</a>
+    <a class="chip-link" href="../lab/">LAB 中枢</a>
+    <a class="chip-link primary" href="../final/">期末刷题 →</a>
+    <button class="icon-btn" id="themeBtn" title="切换浅色 / 深色主题" aria-label="切换主题">☀️</button>
+  </div>
+</header>
+
+<div class="shell">
+  <aside class="sidebar">
+    <div class="side-title">本讲目录 · Note 18</div>
+    <nav class="toc" id="tocNav"><a href="#s1">一、Unix“一切皆文件”抽象、文件类型与目录遍历</a><a href="#s2">二、Unix I/O 核心接口：open、close、lseek 与权限掩码</a><a href="#s3">三、read/write 语义、短计数（Short Counts）与系统调用开销</a><a href="#s4">四、文件元数据与权限检查：stat、fstat、lstat</a><a href="#s5">五、内核三层文件表模型与文件共享（独立 open vs dup vs fork）</a><a href="#s6">六、I/O 重定向本质：dup/dup2 与 Shell 重定向顺序</a><a href="#s7">七、健壮 I/O（RIO）：无缓冲 rio_readn/rio_writen 与 rio_t 架构</a><a href="#s8">八、带缓冲 RIO（rio_readlineb / rio_readnb）与混用禁忌</a><a href="#s9">九、C 标准 I/O（stdio）缓冲机制与三套 I/O 选型指南</a><div class="sep"></div><a href="#sec-apis">📚 全量函数 / API / 指令速查</a><a href="#sec-viz">🛠️ 交互可视化实验室</a><a href="#sec-traps">⚠ 高频易错陷阱</a><a href="#sec-worked">💡 讲义经典例题</a><a href="#sec-exams">📌 北大真题精选 (1 / 1)</a></nav>
+  </aside>
+
+  <main>
+    <section class="lec-hero" style="--hue:#0891b2">
+      <div class="lec-hero-top">
+        <span class="lec-num">Note 18</span>
+        <span class="lec-lid">对应 L19</span>
+        <span class="lec-lid">六、期末新范围：I/O、虚拟内存、堆、网络与并发（Note 18–24）</span>
+        <span class="pill-hot">🔥 期末新范围</span>
+        <label class="done-toggle" id="doneToggle"><input type="checkbox" id="doneBox"> 标记本讲已掌握</label>
+      </div>
+      <h1>系统级输入输出（System-Level I/O）</h1>
+      <p class="sub">从 Unix I/O、文件元数据与目录遍历、内核三层文件表、dup2 重定向，到健壮 I/O（RIO）与 C 标准 I/O 选型</p>
+      <p class="ov">系统级 I/O 是应用程序与磁盘文件、终端、管道及网络套接字交换数据的基础，也是期末新范围的开篇核心讲次。本讲围绕 Unix“一切皆文件”的统一字节流抽象，系统梳理全部底层 Unix I/O 系统调用（`open`、`close`、`read`、`write`、`lseek` 及完整标志位与权限掩码 `umask`）、短计数（Short Counts）与 `EINTR` 处理、文件元数据检查（`stat`/`fstat`/`lstat` 与类型判断宏）及 POSIX 目录遍历（`opendir`/`readdir`/`closedir`）。在此基础上，重点剖析内核三层文件表（描述符表、打开文件表、v-node 表）如何精准刻画独立 `open`、`dup`/`dup2` 重定向、`fork` 文件共享与 `O_APPEND` 追加写入，并彻底讲透 CS:APP 健壮 I/O（RIO 无缓冲与带缓冲 `rio_t` 全部源码实现）与 C 标准 I/O（`FILE *` 三种缓冲模式）的适用边界与工程选型指南。</p>
+      <div class="lec-tags"><span>Unix I/O 系统调用</span><span>open 标志与 umask</span><span>短计数 Short Counts</span><span>stat 元数据与目录遍历</span><span>内核三层文件表</span><span>dup2 I/O 重定向</span><span>RIO 健壮 I/O</span><span>标准 I/O 缓冲与选型</span></div>
+    </section>
+
+    <section class="sec-card" id="s1" style="--hue:#0891b2">
+<h2>一、Unix“一切皆文件”抽象、文件类型与目录遍历</h2>
+<p class="sec-sum">理解 Unix 字节序列文件抽象、三层 I/O 接口体系、六大文件类型与文本/二进制本质，掌握 POSIX 目录遍历 API。</p>
+<ul class="sec-bullets"><li><b>统一文件抽象与三套 I/O 接口</b>：在 Unix/Linux 中，文件被抽象为有限字节序列 <code>B_0, B_1, ..., B_{m-1}</code>；磁盘、终端、管道、网络套接字及 <code>/proc</code> 虚拟文件均以统一的文件描述符接口操作（注意：接口统一不意味着所有对象都支持随机定位 <code>lseek</code>）。应用层可选三套接口：底层 <b>Unix I/O</b>（整数 <code>fd</code>）、C <b>标准 I/O</b>（<code>FILE *</code> 流）、教学库 <b>RIO</b>（<code>fd</code> 或 <code>rio_t *</code>）。</li><li><b>六大文件类型</b>：<b>普通文件（Regular）</b>、<b>目录（Directory，文件名到 inode 的索引表）</b>、<b>套接字（Socket，跨主机/本机通信端点）</b>、<b>命名管道（FIFO）</b>、<b>符号链接（Symlink，保存另一路径字符串）</b>、<b>字符/块设备（如终端/磁盘分区）</b>。</li><li><b>文本文件 vs 二进制文件</b>：操作系统内核<b>不区分</b>文本与二进制，<code>read</code>/<code>write</code> 只搬运原始字节。文本是应用程序按 ASCII/UTF-8 解释的字节流；Linux/macOS 行尾用 <code>LF</code>（<code>0x0A</code>，<code>\n</code>），Windows 与 HTTP 等网络协议用 <code>CRLF</code>（<code>0x0D 0x0A</code>，<code>\r\n</code>）；二进制文件可含任意字节包括 <code>0x00</code>（NUL），绝不可用 <code>strlen</code>/<code>strcpy</code> 处理。</li><li><b>目录项、inode 与硬链接</b>：文件自身属性存在 <b>inode</b> 中，目录只保存“文件名 → inode”的<b>目录项（Directory Entry）</b>。多个文件名指向同一 inode 称为<b>硬链接（Hard Link）</b>，删掉一个名字仅减链接数，不立即销毁文件数据；每个常规目录均含 <code>.</code>（自身）和 <code>..</code>（父目录）。</li><li><b>路径与当前工作目录（cwd）</b>：以 <code>/</code> 开头为绝对路径，否则相对进程的 <code>cwd</code> 解析（可用 <code>chdir(path)</code> 改变当前进程工作目录，子进程继承之）。</li><li><b>POSIX 目录遍历 API（<code>&lt;dirent.h&gt;</code>）</b>：目录不可移植地直接 <code>read</code>，必须用 <code>DIR *opendir(const char *name)</code> 打开目录流，循环调 <code>struct dirent *readdir(DIR *dirp)</code> 读取每项（核心字段：<code>d_ino</code> 为 inode 号、<code>d_name</code> 为文件名），最后 <code>closedir(dirp)</code> 释放。<b>关键判错规则</b>：<code>readdir</code> 返回 <code>NULL</code> 既可能是正常结束也可能是出错，因此<b>每次调用 <code>readdir</code> 前必须先将 <code>errno = 0</code></b>，返回 <code>NULL</code> 后再查 <code>errno != 0</code> 区分错误！</li></ul>
+<div class="code-wrap"><div class="code-bar"><span>POSIX 目录遍历标准模板（规范区分 EOF 与错误）</span><button type="button" class="copy-btn">复制代码</button></div><pre><code>#include &lt;dirent.h&gt;
+#include &lt;errno.h&gt;
+#include &lt;stdio.h&gt;
+
+int main(void) {
+    DIR *streamp = opendir(&quot;.&quot;);
+    if (!streamp) { perror(&quot;opendir&quot;); return 1; }
+    struct dirent *dep;
+    while (1) {
+        errno = 0;                       /* 关键：每次 readdir 前先清零 errno */
+        dep = readdir(streamp);
+        if (!dep) {
+            if (errno != 0) { perror(&quot;readdir&quot;); closedir(streamp); return 1; }
+            break;                       /* errno == 0 表示正常读完目录 */
+        }
+        printf(&quot;Found file: %s (ino=%lu)\n&quot;, dep-&gt;d_name, (unsigned long)dep-&gt;d_ino);
+    }
+    if (closedir(streamp) &lt; 0) { perror(&quot;closedir&quot;); return 1; }
+    return 0;
+}</code></pre></div>
+</section><section class="sec-card" id="s2" style="--hue:#0891b2">
+<h2>二、Unix I/O 核心接口：open、close、lseek 与权限掩码</h2>
+<p class="sec-sum">全面掌握文件描述符分配规则、open 的全部 flags 标志位与 mode/umask 权限位计算、close 语义及 lseek 随机定位。</p>
+<ul class="sec-bullets"><li><b>文件描述符（File Descriptor, <code>fd</code>）</b>：非负整数，是进程描述符表的数组下标（不是 inode 号也不是内存地址）。Shell 启动每个进程时默认打开三个标准描述符：<b><code>0 = STDIN_FILENO</code></b>（标准输入）、<b><code>1 = STDOUT_FILENO</code></b>（标准输出）、<b><code>2 = STDERR_FILENO</code></b>（标准错误）。</li><li><b><code>open(filename, flags, mode)</code> 分配规则</b>：打开已有文件或创建新文件，成功时<b>总是返回当前进程中最小且尚未使用的非负整数 <code>fd</code></b>（通常首次调用返回 <code>3</code>），失败返回 <code>-1</code> 并置 <code>errno</code>。</li><li><b><code>open</code> 访问模式与附加标志（<code>&lt;fcntl.h&gt;</code>）</b>：前三个必选其一——<b><code>O_RDONLY</code></b>（只读）、<b><code>O_WRONLY</code></b>（只写）、<b><code>O_RDWR</code></b>（读写）；可按位或组合附加标志——<b><code>O_CREAT</code></b>（文件不存在则创建，此时<b>必须提供第 3 参数 <code>mode</code></b>）、<b><code>O_TRUNC</code></b>（若文件已存在且可写，截断长度为 0）、<b><code>O_APPEND</code></b>（<b>每次 <code>write</code> 前</b>原子将写位置移至当前文件末尾）、<b><code>O_CLOEXEC</code></b>（设置 close-on-exec，成功 <code>exec</code> 时自动关闭该 <code>fd</code>）。</li><li><b>权限位宏（<code>S_I*</code>）与 <code>umask</code> 最终权限公式</b>：共 9 位基本权限（所有者 <code>USR</code> / 所属组 <code>GRP</code> / 其他用户 <code>OTH</code> 各 3 位 <code>R=4, W=2, X=1</code>）：<code>S_IRUSR(0400)</code>、<code>S_IWUSR(0200)</code>、<code>S_IXUSR(0100)</code>、<code>S_IRGRP(0040)</code>、<code>S_IWGRP(0020)</code>、<code>S_IXGRP(0010)</code>、<code>S_IROTH(0004)</code>、<code>S_IWOTH(0002)</code>、<code>S_IXOTH(0001)</code>。创建新文件时的实际权限由公式 <b><code>effective_mode = mode &amp; ~umask</code></b> 决定！例如 <code>DEF_MODE = 0666</code>（全读写）、<code>DEF_UMASK = S_IWGRP | S_IWOTH = 0022</code>（屏蔽组写与其他写），通过 <code>umask(DEF_UMASK)</code> 设置后，新文件权限为 <code>0666 &amp; ~0022 = 0644</code>（<code>rw-r--r--</code>）。</li><li><b><code>close(int fd)</code> 语义与风险</b>：释放当前进程描述符表项，并使底层打开文件描述的引用计数减 1（仅引用归零时内核才释放打开文件表项）。成功返回 <code>0</code>，失败返回 <code>-1</code>。<b>切忌重复关闭已关闭的 <code>fd</code></b>（多线程下该编号可能已被其他线程新 <code>open</code> 复用）。</li><li><b>当前文件位置与 <code>lseek(fd, offset, whence)</code></b>：每个打开文件实例维护从 0 开始的字节偏移 <code>k</code>（下次读写起点，初始通常为 0）。<code>lseek</code> 按基准 <code>whence</code> 调整偏移：<b><code>SEEK_SET</code></b>（距文件首 <code>offset</code>）、<b><code>SEEK_CUR</code></b>（距当前位置 <code>+ offset</code>）、<b><code>SEEK_END</code></b>（距文件尾 <code>+ offset</code>），成功返回新的绝对偏移（可用 <code>lseek(fd, 0, SEEK_CUR)</code> 查询当前位置），失败返回 <code>(off_t)-1</code>。管道、套接字不可定位（<code>errno = ESPIPE</code>）；普通文件定位超过 EOF 后写入会形成稀疏文件。</li></ul>
+<div class="table-wrap"><table class="ntable"><thead><tr><th>open 标志 / 权限宏 / lseek 基准</th><th>含义与典型组合</th></tr></thead><tbody><tr><td>O_RDONLY / O_WRONLY / O_RDWR</td><td>三选一：只读 / 只写 / 读写打开</td></tr><tr><td>O_CREAT / O_TRUNC / O_APPEND / O_CLOEXEC</td><td>不存在则建(须传 mode) / 截断清零 / 每次写原子追加到末尾 / exec 时自动关闭</td></tr><tr><td>S_IRUSR / S_IWUSR / S_IXUSR (0400/0200/0100)</td><td>文件所有者（User）的读 / 写 / 执行权限位</td></tr><tr><td>S_IRGRP / S_IWGRP / S_IXGRP (0040/0020/0010)</td><td>同组用户（Group）的读 / 写 / 执行权限位</td></tr><tr><td>S_IROTH / S_IWOTH / S_IXOTH (0004/0002/0001)</td><td>其他用户（Other）的读 / 写 / 执行权限位</td></tr><tr><td>umask(mode_t mask) & mode & ~umask</td><td>设置进程文件创建屏蔽字；若 mode=0666, umask=0022 -> 实际权限 0644</td></tr><tr><td>SEEK_SET / SEEK_CUR / SEEK_END</td><td>lseek 偏移基准：文件开头 / 当前偏移 / 文件末尾</td></tr></tbody></table></div>
+</section><section class="sec-card" id="s3" style="--hue:#0891b2">
+<h2>三、read/write 语义、短计数（Short Counts）与系统调用开销</h2>
+<p class="sec-sum">掌握 read/write 返回值与 ssize_t 坑点、短计数的全部诱因、EOF/EINTR/EAGAIN 辨析以及分块缓冲减少系统调用次数的量化分析。</p>
+<ul class="sec-bullets"><li><b>原型与 <code>ssize_t</code> 符号陷阱</b>：<code>ssize_t read(int fd, void *buf, size_t n)</code> 与 <code>ssize_t write(int fd, const void *buf, size_t n)</code>。参数 <code>n</code> 是无符号 <code>size_t</code>，返回值是<b>有符号 <code>ssize_t</code></b>（成功返回实际传输字节数 <code>&gt;= 0</code>，出错返回 <code>-1</code>）。<b>严禁</b>用 <code>size_t</code> 接返回值，否则 <code>-1</code> 会变成极大正数导致 <code>n &lt; 0</code> 恒假！</li><li><b>返回值精确语义</b>：对正数请求 <code>n &gt; 0</code>，<code>read</code> 返回 <code>&gt; 0</code> 表示实际读入字节数（并推进偏移）、返回 <code>0</code> 表示遇到 <b>EOF</b>、返回 <code>-1</code> 表示出错（查 <code>errno</code>）；<code>write</code> 返回 <code>&gt; 0</code> 表示实际写出字节数、返回 <code>0</code> 表示无进展（循环中应防死循环）、返回 <code>-1</code> 表示出错。<b>注意</b>：<code>read</code> 绝不自动追加字符串终止符 <code>'\0'</code>！</li><li><b>什么是短计数（Short Counts）？</b>：请求传输 <code>N</code> 字节但 <code>read</code>/<code>write</code> 只完成了 <code>0 &lt; k &lt; N</code> 字节。<b>短计数不是错误</b>，也不意味着下一次必遇 EOF！</li><li><b>产生短计数的五大典型原因</b>：① <b>读普通磁盘文件遇 EOF</b>（文件仅剩 20 字节却请求 50 字节，返回 20，下次才返回 0）；② <b>从终端读文本行</b>（规范模式按行交付，每次 <code>read</code> 返回一行）；③ <b>读写管道（Pipe）与网络套接字（Socket）</b>（内核缓冲区限制与网络传输延迟，TCP 字节流随时分片到达）；④ <b>系统调用被信号打断</b>（未传数据前返回 <code>-1 / EINTR</code>，已传部分数据时返回正短计数）；⑤ <b>磁盘配额/空间不足或非阻塞模式（<code>EAGAIN</code>/<code>EWOULDBLOCK</code>）</b>。</li><li><b>EOF 不是字符！</b>：EOF（End-Of-File）是内核检测到“当前偏移 &gt;= 文件长度”（或 TCP 对端优雅关闭写端）时报告的<b>条件状态</b>，文件中并不存在所谓的“EOF 字符”；若其他进程随后向文件追加数据，原本返回 EOF 的 <code>fd</code> 还能继续读出新字节。</li><li><b>系统调用开销与分块缓冲量化</b>：即便数据全在内核页缓存（Page Cache）中，每次 <code>read</code>/<code>write</code> 仍要陷入内核态。拷贝 <code>M = 4096</code> 字节文件，块大小 <code>B</code> 所需理论系统调用数为 <code>R(B) = ceil(M/B) + 1</code>（多一次确认 EOF）、<code>W(B) = ceil(M/B)</code>：逐字节拷贝（<code>B=1</code>）需 <b>8193 次</b>系统调用，而 <code>B=4096</code> 仅需 <b>3 次</b>！可用 <code>strace -e trace=read,write ./prog</code> 直观验证。<b>辨析</b>：用户态缓冲减少陷入内核次数，内核页缓存减少物理磁盘 I/O，直接调 <code>read</code>/<code>write</code> 依然会经过内核页缓存。</li></ul>
+<div class="code-wrap"><div class="code-bar"><span>正确处理短写与 EINTR 的分块文件拷贝循环</span><button type="button" class="copy-btn">复制代码</button></div><pre><code>char buf[4096];
+for (;;) {
+    ssize_t n = read(infd, buf, sizeof(buf));
+    if (n == 0) break;                     /* 正常 EOF */
+    if (n &lt; 0) {
+        if (errno == EINTR) continue;      /* 被信号打断，重试 */
+        perror(&quot;read&quot;); return 1;
+    }
+    ssize_t done = 0;
+    while (done &lt; n) {                     /* 循环写完实际读到的 n 字节，应对短写 */
+        ssize_t w = write(STDOUT_FILENO, buf + done, (size_t)(n - done));
+        if (w &lt; 0 &amp;&amp; errno == EINTR) continue;
+        if (w &lt;= 0) { if (w == 0) errno = EIO; perror(&quot;write&quot;); return 1; }
+        done += w;
+    }
+}</code></pre></div>
+</section><section class="sec-card" id="s4" style="--hue:#0891b2">
+<h2>四、文件元数据与权限检查：stat、fstat、lstat</h2>
+<p class="sec-sum">掌握 stat/fstat/lstat 三者的精确区别、struct stat 全部核心字段、文件类型判断宏及避免 TOCTOU 竞态的原则。</p>
+<ul class="sec-bullets"><li><b><code>stat</code> 家族三兄弟（<code>&lt;sys/stat.h&gt;</code>）</b>：均查询文件元数据（写入 <code>struct stat *buf</code>，成功返回 <code>0</code>，失败 <code>-1</code>），<b>不会读取文件内容也不会改变文件偏移</b>。区别在于：<b><code>stat(path, &amp;sb)</code></b> 按路径查询且<b>跟随（解引用）符号链接</b>；<b><code>lstat(path, &amp;sb)</code></b> 不跟随末尾符号链接，直接返回符号链接自身属性；<b><code>fstat(fd, &amp;sb)</code></b> 对已打开的文件描述符查询，既省去路径解析又能避免先检查路径再打开的 <b>TOCTOU（Time-Of-Check to Time-Of-Use）竞态</b>！</li><li><b><code>struct stat</code> 核心字段</b>：<code>st_dev</code>（设备 ID）与 <code>st_ino</code>（inode 号）共同唯一标识一个文件系统对象（硬链接的两条路径具有完全相同的 <code>st_dev</code> 和 <code>st_ino</code>）；<code>st_mode</code>（文件类型与 12 位权限/特殊位掩码）；<code>st_nlink</code>（硬链接数，<b>不是</b>打开描述符数！）；<code>st_uid</code>/<code>st_gid</code>（所有者与组）；<code>st_size</code>（普通文件逻辑字节大小）；<code>st_blksize</code>/<code>st_blocks</code>（建议 I/O 块大小 / 实际分配的 512 字节物理块数）；<code>st_atime</code>/<code>st_mtime</code>/<code>st_ctime</code>（最后访问 / 最后修改内容 / 最后修改 <b>inode 状态</b>时间，注意 <code>st_ctime</code> 不是创建时间！）。</li><li><b>文件类型判断宏（作用于 <code>sb.st_mode</code>）</b>：绝不能靠文件扩展名猜类型，必须用标准宏：<b><code>S_ISREG(m)</code></b>（普通文件）、<b><code>S_ISDIR(m)</code></b>（目录）、<b><code>S_ISSOCK(m)</code></b>（套接字）、<b><code>S_ISLNK(m)</code></b>（符号链接，须配 <code>lstat</code>）、<b><code>S_ISFIFO(m)</code></b>（管道/FIFO）、<b><code>S_ISCHR(m)</code></b>（字符设备）、<b><code>S_ISBLK(m)</code></b>（块设备）。</li><li><b>权限位检测与实际可访问性</b>：用 <code>(sb.st_mode &amp; S_IRUSR)</code> 可判断所有者读权限位是否置 1，但这<b>不等同于</b>当前进程一定有权打开该文件（实际权限还取决于有效 UID/GID、父目录执行搜索权限 <code>x</code>、ACL 与挂载选项）；最佳实践是直接尝试 <code>open</code> 并检查返回值。</li><li><b>目录权限与硬链接辨析</b>：对普通文件而言 <code>r/w/x</code> 表示读内容、改内容、可执行；对<b>目录</b>而言，<code>r</code> 允许读取目录项列表（<code>ls</code>），<code>x</code> 允许搜索/穿越目录进入子路径（缺少 <code>x</code> 即使知道文件名也无法打开），<code>w</code> 配合 <code>x</code> 允许在目录中增删文件。另外，<code>st_nlink</code> 记录的是指向同一 inode 的<b>目录项硬链接数</b>，与打开该文件的进程/描述符数量 <code>refcnt</code> 属于完全不同的概念。</li></ul>
+<div class="table-wrap"><table class="ntable"><thead><tr><th>struct stat 字段</th><th>类型与核心语义</th></tr></thead><tbody><tr><td>st_dev, st_ino</td><td>设备标识与 inode 编号；两者共同唯一标识一个文件对象（硬链接相同）</td></tr><tr><td>st_mode</td><td>高比特存文件类型（用 S_IS* 宏测），低 9 位存 rwxrwxrwx 基本权限</td></tr><tr><td>st_nlink</td><td>指向该 inode 的硬链接数（非打开描述符数）</td></tr><tr><td>st_uid, st_gid</td><td>文件所有者用户 ID 与所属组 ID</td></tr><tr><td>st_size</td><td>普通文件的逻辑字节长度</td></tr><tr><td>st_blksize, st_blocks</td><td>建议最优 I/O 块大小与实际占用的 512 字节磁盘块数</td></tr><tr><td>st_atime, st_mtime, st_ctime</td><td>最后访问内容、最后修改内容、最后修改 inode 状态的时间（非创建时间）</td></tr></tbody></table></div>
+<div class="code-wrap"><div class="code-bar"><span>CS:APP 经典 statcheck：读取文件类型与所有者读权限</span><button type="button" class="copy-btn">复制代码</button></div><pre><code>#include &lt;sys/stat.h&gt;
+#include &lt;stdio.h&gt;
+
+int main(int argc, char **argv) {
+    struct stat st;
+    if (stat(argv[1], &amp;st) &lt; 0) { perror(&quot;stat&quot;); return 1; }
+    const char *type = S_ISREG(st.st_mode)  ? &quot;regular&quot; :
+                       S_ISDIR(st.st_mode)  ? &quot;directory&quot; :
+                       S_ISSOCK(st.st_mode) ? &quot;socket&quot; : &quot;other&quot;;
+    const char *readok = (st.st_mode &amp; S_IRUSR) ? &quot;yes&quot; : &quot;no&quot;;
+    printf(&quot;type: %s, read: %s, size: %lld\n&quot;, type, readok, (long long)st.st_size);
+    return 0;
+}</code></pre></div>
+</section><section class="sec-card" id="s5" style="--hue:#0891b2">
+<h2>五、内核三层文件表模型与文件共享（独立 open vs dup vs fork）</h2>
+<p class="sec-sum">彻底掌握描述符表、打开文件表、v-node 表三层结构，精准推演两次独立 open、dup、fork 与 exec 下的偏移共享与引用计数。</p>
+<ul class="sec-bullets"><li><b>第一层：描述符表（Descriptor Table，每进程私有）</b>：以非负整数 <code>fd</code> 为索引，每个表项存放<b>指向打开文件表的指针</b>及描述符级标志（如 <code>FD_CLOEXEC</code>）。同一进程的多线程共享此表。</li><li><b>第二层：打开文件表（Open File Table，全系统所有进程共享）</b>：每个表项称为一个<b>打开文件描述（Open File Description）</b>，存放：① <b>当前文件位置（offset / pos）</b>；② <b>文件状态标志（如 <code>O_APPEND</code>、<code>O_NONBLOCK</code>、读/写模式）</b>；③ <b>引用计数 <code>refcnt</code></b>（指向该表项的描述符数量，仅 <code>refcnt</code> 归零时释放该表项）；④ 指向 v-node 表的指针。</li><li><b>第三层：v-node 表（Virtual Node Table，全系统共享）</b>：存放文件本身与具体打开无关的元数据（与 <code>struct stat</code> 对应，如文件类型、大小、权限、底层磁盘块指针；Linux 中对应 inode/dentry 对象）。</li><li><b>情形 1：同一文件执行两次独立 <code>open()</code></b>：每次成功的 <code>open()</code> 都会在打开文件表中<b>创建一条全新的打开文件表项</b>（各自 <code>pos = 0, refcnt = 1</code>），但两条表项指向<b>同一个 v-node 表项</b>！结果：<b>文件内容共享，但文件偏移完全独立</b>——通过 <code>fd1</code> 读 1 字节后，<code>fd2</code> 依然从偏移 0 开始读到同一个字符！</li><li><b>情形 2：<code>dup()</code> / <code>dup2()</code> 复制描述符</b>：不创建新的打开文件表项，而是让新 <code>fd</code> 指向与 <code>oldfd</code> <b>完全相同的打开文件表项</b>并使 <code>refcnt++</code>！结果：两个 <code>fd</code> <b>共享同一个文件偏移和状态标志</b>（但 <code>FD_CLOEXEC</code> 独立），关闭其中一个不影响另一个。</li><li><b>情形 3：<code>fork()</code> 创建子进程</b>：子进程获得父进程描述符表的<b>完整副本</b>，对应 <code>fd</code> 指向<b>相同的打开文件表项</b>且每个共享表项的 <code>refcnt++</code>！因此父子进程<b>共享当前文件偏移</b>（例如父进程读了 <code>'a'</code> 使偏移=1 后 <code>fork</code>，随后父子各读 1 字节，先调度者读 <code>'b'</code>、后调度者读 <code>'c'</code>，最终偏移=3）。父子必须各自 <code>close</code> 才会使 <code>refcnt</code> 归零。</li><li><b>情形 4：<code>execve()</code> 装载新程序</b>：内核描述符表默认<b>完整保留</b>（只有设置了 <code>O_CLOEXEC</code> / <code>fcntl(fd, F_SETFD, FD_CLOEXEC)</code> 的描述符会自动关闭），但原进程的用户态 stdio 缓冲区随旧地址空间被丢弃。</li><li><b>考题万能推演四步法</b>：① 每见一次 <code>open</code> 就画一个新打开文件表项（记录初始偏移 0 与是否有 <code>O_APPEND</code>）；② 每见 <code>dup</code>/<code>dup2</code>/<code>fork</code> 只加指针连线并改 <code>refcnt</code>，绝不新建偏移；③ 每次读写只更新该 <code>fd</code> 所指表项的 <code>pos</code>（若是 <code>O_APPEND</code> 则每次 <code>write</code> 先将写点跳至当时文件末尾再写入）；④ <code>close</code> 只断一条线并 <code>refcnt--</code>。</li></ul>
+<div class="table-wrap"><table class="ntable"><thead><tr><th>操作场景</th><th>打开文件表项数</th><th>是否共享文件偏移 (pos)</th><th>是否共享文件内容 (v-node)</th></tr></thead><tbody><tr><td>同一进程（或两进程）各自 open 同一文件</td><td>2 个独立表项</td><td>否（各自独立偏移与状态标志）</td><td>是（指向同一 v-node）</td></tr><tr><td>同一进程内 fd2 = dup(fd1) 或 dup2</td><td>1 个共享表项 (refcnt+1)</td><td>是（共享同一偏移与 O_APPEND 等）</td><td>是</td></tr><tr><td>open 之后再 fork() 产生的父子进程</td><td>1 个共享表项 (refcnt+1)</td><td>是（父子交替推进同一偏移）</td><td>是</td></tr><tr><td>先 fork() 之后父子各自再 open 同一文件</td><td>2 个独立表项</td><td>否（两次独立 open！）</td><td>是</td></tr></tbody></table></div>
+</section><section class="sec-card" id="s6" style="--hue:#0891b2">
+<h2>六、I/O 重定向本质：dup/dup2 与 Shell 重定向顺序</h2>
+<p class="sec-sum">理解 dup2 原子替换描述符表项的底层机制、边界条件，掌握 Shell 完整的 open + dup2 + close + exec 重定向流程及 2>&1 顺序陷阱。</p>
+<ul class="sec-bullets"><li><b><code>int dup(int oldfd)</code></b>：分配当前进程<b>最小可用 <code>fd</code></b> 作为 <code>oldfd</code> 的副本，指向同一打开文件表项（<code>refcnt++</code>），失败返回 <code>-1</code>。</li><li><b><code>int dup2(int oldfd, int newfd)</code> 核心语义</b>：将描述符表项 <code>oldfd</code> 复制到指定编号的 <code>newfd</code>，覆盖 <code>newfd</code> 原有指向，成功返回 <code>newfd</code>，失败返回 <code>-1</code>。<b>三大边界细节</b>：① 若 <code>newfd</code> 原本已打开，内核<b>原子地</b>先关闭 <code>newfd</code> 旧引用（旧表项 <code>refcnt--</code>）再令其指向 <code>oldfd</code> 的表项（<code>refcnt++</code>），避免 <code>close+dup</code> 的多线程竞态；② 若 <code>oldfd == newfd</code> 且 <code>oldfd</code> 有效，什么也不做直接返回 <code>newfd</code>；③ 若 <code>oldfd</code> 无效，失败返回 <code>-1</code> 且<b>不会关闭 <code>newfd</code></b>。</li><li><b><code>dup2</code> 不拷贝数据也不移动偏移</b>：它只修改当前进程描述符表里的指针指向！例如 <code>dup2(4, 1)</code> 后，进程写 <code>STDOUT_FILENO</code>（<code>fd 1</code>）的所有字节都会直接流向 <code>fd 4</code> 所指向的文件。</li><li><b>Shell 执行 <code>ls &gt; foo.txt</code> 的完整三步</b>（在 <code>fork()</code> 后的子进程中、<code>execve()</code> 之前）：① <code>fd = open("foo.txt", O_WRONLY | O_CREAT | O_TRUNC, 0666)</code>；② <code>dup2(fd, STDOUT_FILENO)</code> 使 <code>fd 1</code> 指向 <code>foo.txt</code>；③ 若 <code>fd != STDOUT_FILENO</code> 则 <code>close(fd)</code> 释放多余临时句柄；④ <code>execve("/bin/ls", ...)</code>——由于 <code>execve</code> 默认保留 <code>fd 1</code>，<code>ls</code> 毫不知情地照常写标准输出，结果全部落入 <code>foo.txt</code>！</li><li><b>Shell 重定向从左到右求值——经典考题陷阱！</b>：<b><code>cmd &gt; out 2&gt;&amp;1</code></b> 先令 <code>fd 1</code> 指向 <code>out</code>，再执行 <code>dup2(1, 2)</code> 让 <code>fd 2</code> 复制当时的 <code>fd 1</code>，于是<b>标准输出和标准错误全部进入 <code>out</code></b>；反之 <b><code>cmd 2&gt;&amp;1 &gt; out</code></b> 先执行 <code>dup2(1, 2)</code> 让 <code>fd 2</code> 复制<b>原来的 <code>fd 1</code>（通常是终端）</b>，随后才改 <code>fd 1</code> 指向 <code>out</code>——结果 <b><code>stdout</code> 进 <code>out</code>，而 <code>stderr</code> 仍打在终端上！</b></li></ul>
+<div class="table-wrap"><table class="ntable"><thead><tr><th>Shell 重定向命令</th><th>等价底层操作序列</th><th>stdout / stderr 最终去向</th></tr></thead><tbody><tr><td>ls > foo.txt</td><td>open("foo.txt", O_WRONLY|O_CREAT|O_TRUNC, 0666) -> dup2(fd, 1)</td><td>stdout -> 截断后的 foo.txt</td></tr><tr><td>ls >> foo.txt</td><td>open("foo.txt", O_WRONLY|O_CREAT|O_APPEND, 0666) -> dup2(fd, 1)</td><td>stdout -> 追加到 foo.txt 末尾</td></tr><tr><td>cat < in.txt</td><td>open("in.txt", O_RDONLY) -> dup2(fd, 0)</td><td>stdin <- in.txt</td></tr><tr><td>cmd > out 2>&1</td><td>先 dup2(fd_out, 1)，再 dup2(1, 2)</td><td>stdout 和 stderr 均进入 out</td></tr><tr><td>cmd 2>&1 > out</td><td>先 dup2(1, 2)（保留原终端），再 dup2(fd_out, 1)</td><td>stdout 进 out，stderr 仍去原终端！</td></tr></tbody></table></div>
+<div class="code-wrap"><div class="code-bar"><span>子进程中实现 Shell 输出重定向 (ls &gt; foo.txt) 的标准写法</span><button type="button" class="copy-btn">复制代码</button></div><pre><code>if (fork() == 0) {
+    int fd = open(&quot;foo.txt&quot;, O_WRONLY | O_CREAT | O_TRUNC, 0666);
+    if (fd &lt; 0) { perror(&quot;open&quot;); _exit(1); }
+    if (dup2(fd, STDOUT_FILENO) &lt; 0) { perror(&quot;dup2&quot;); _exit(1); }
+    if (fd != STDOUT_FILENO &amp;&amp; close(fd) &lt; 0) { perror(&quot;close&quot;); _exit(1); }
+    execlp(&quot;ls&quot;, &quot;ls&quot;, (char *)NULL);
+    perror(&quot;exec&quot;);
+    _exit(127);
+}</code></pre></div>
+</section><section class="sec-card" id="s7" style="--hue:#0891b2">
+<h2>七、健壮 I/O（RIO）：无缓冲 rio_readn/rio_writen 与 rio_t 架构</h2>
+<p class="sec-sum">理解网络字节流为何需要 RIO，掌握无缓冲 rio_readn/rio_writen 的循环不变式实现，以及带缓冲 rio_t 结构与静态辅助函数 rio_read。</p>
+<ul class="sec-bullets"><li><b>为什么需要 RIO（Robust I/O）？</b>：在 TCP 网络编程中，对端一次 <code>write(100)</code> 完全可能被接收方拆成 <code>40 + 60</code> 两次短读，且阻塞系统调用随时可能被信号打断返回 <code>EINTR</code>。RIO 是 CS:APP 课程库（<code>csapp.h</code>/<code>csapp.c</code>，非 POSIX 自带）构建在 Unix I/O 之上的健壮封装，<b>自动循环处理所有短计数与 <code>EINTR</code></b>。</li><li><b>无缓冲输入 <code>rio_readn(int fd, void *usrbuf, size_t n)</code></b>：不维护用户态预读缓冲，循环调 <code>read</code> 直到凑满 <code>n</code> 字节或遇 EOF。维护不变式 <code>已读 = n - nleft</code>：若 <code>read</code> 返回 <code>-1</code> 且 <code>errno == EINTR</code> 则重试（<code>nread = 0</code>）；其他错误直接返回 <code>-1</code>；遇 <code>read == 0</code>（EOF）立即 <code>break</code>，返回实际已读字节数（可能 <code>&lt; n</code>）。</li><li><b>无缓冲输出 <code>rio_writen(int fd, void *usrbuf, size_t n)</code></b>：无用户态写缓冲，循环调 <code>write</code> 直至全部 <code>n</code> 字节写出（绝不会返回短计数！）。遇到 <code>EINTR</code> 重试；遇到其他错误或无进展（<code>w == 0</code>）立即返回 <code>-1</code>。注意：向对端已关闭的套接字/管道写入会触发 <code>SIGPIPE</code>（若被忽略则返回 <code>EPIPE</code>）。</li><li><b>带缓冲输入结构体 <code>rio_t</code> 与 <code>rio_readinitb(rio_t *rp, int fd)</code></b>：包含四个字段——<code>int rio_fd</code>（关联描述符）、<code>int rio_cnt</code>（缓冲区内<b>尚未被应用消费</b>的剩余字节数）、<code>char *rio_bufptr</code>（指向下一个待消费字节的指针）、<code>char rio_buf[RIO_BUFSIZE]</code>（默认 8192 字节内部预读数组）。<code>rio_readinitb</code> 仅初始化这三个控制字段（<code>rio_cnt = 0; rio_bufptr = rp-&gt;rio_buf;</code>），<b>不打开文件也不触发 <code>read</code></b>。</li><li><b>核心位置等式</b>：在连续读取的可定位文件上，若内核打开文件表的实际偏移为 <code>P</code>、<code>rio_t</code> 中未消费字节数为 <code>C = rp-&gt;rio_cnt</code>，则应用程序逻辑消费位置恒为 <b><code>P - C</code></b>（内核偏移领先用户消费位置）。</li><li><b>内部静态辅助函数 <code>static ssize_t rio_read(rio_t *rp, char *usrbuf, size_t n)</code></b>：带缓冲版 <code>read</code>。只要 <code>rp-&gt;rio_cnt &lt;= 0</code>（缓存空），就调用一次大块 <code>read(rp-&gt;rio_fd, rp-&gt;rio_buf, sizeof(rp-&gt;rio_buf))</code> 一次性预读补充缓存（遇 <code>EINTR</code> 重试，EOF 返回 <code>0</code>，错返 <code>-1</code>），并重置 <code>rio_bufptr = rp-&gt;rio_buf</code>；随后用用户态 <code>memcpy</code> 拷贝 <code>cnt = min(n, rp-&gt;rio_cnt)</code> 字节到 <code>usrbuf</code>，推进 <code>rio_bufptr += cnt</code>、减少 <code>rio_cnt -= cnt</code> 并返回 <code>cnt</code>。</li></ul>
+<div class="code-wrap"><div class="code-bar"><span>RIO 无缓冲 rio_readn / rio_writen 与带缓冲 rio_t / rio_read 核心源码</span><button type="button" class="copy-btn">复制代码</button></div><pre><code>#define RIO_BUFSIZE 8192
+typedef struct {
+    int   rio_fd;                /* 底层文件描述符 */
+    int   rio_cnt;               /* 缓冲区中尚未读取的有效字节数 */
+    char *rio_bufptr;            /* 指向缓冲区中下一个未读字节 */
+    char  rio_buf[RIO_BUFSIZE];  /* 内部预读缓冲区 */
+} rio_t;
+
+ssize_t rio_readn(int fd, void *usrbuf, size_t n) {
+    size_t nleft = n;
+    char *bufp = usrbuf;
+    while (nleft &gt; 0) {
+        ssize_t nread = read(fd, bufp, nleft);
+        if (nread &lt; 0) {
+            if (errno == EINTR) continue;
+            return -1;
+        } else if (nread == 0) break;  /* EOF */
+        nleft -= (size_t)nread;
+        bufp  += nread;
+    }
+    return (ssize_t)(n - nleft);       /* 返回值 &gt;= 0 */
+}
+
+ssize_t rio_writen(int fd, void *usrbuf, size_t n) {
+    size_t nleft = n;
+    const char *bufp = usrbuf;
+    while (nleft &gt; 0) {
+        ssize_t nwritten = write(fd, bufp, nleft);
+        if (nwritten &lt; 0) {
+            if (errno == EINTR) continue;
+            return -1;
+        }
+        if (nwritten == 0) { errno = EIO; return -1; }
+        nleft -= (size_t)nwritten;
+        bufp  += nwritten;
+    }
+    return (ssize_t)n;
+}
+
+void rio_readinitb(rio_t *rp, int fd) {
+    rp-&gt;rio_fd = fd; rp-&gt;rio_cnt = 0; rp-&gt;rio_bufptr = rp-&gt;rio_buf;
+}
+
+static ssize_t rio_read(rio_t *rp, char *usrbuf, size_t n) {
+    while (rp-&gt;rio_cnt &lt;= 0) {         /* 缓存空则向内核大块预读 */
+        rp-&gt;rio_cnt = (int)read(rp-&gt;rio_fd, rp-&gt;rio_buf, sizeof(rp-&gt;rio_buf));
+        if (rp-&gt;rio_cnt &lt; 0) { if (errno != EINTR) return -1; }
+        else if (rp-&gt;rio_cnt == 0) return 0; /* EOF */
+        else rp-&gt;rio_bufptr = rp-&gt;rio_buf;
+    }
+    size_t cnt = (n &lt; (size_t)rp-&gt;rio_cnt) ? n : (size_t)rp-&gt;rio_cnt;
+    memcpy(usrbuf, rp-&gt;rio_bufptr, cnt);
+    rp-&gt;rio_bufptr += cnt;
+    rp-&gt;rio_cnt    -= (int)cnt;
+    return (ssize_t)cnt;
+}</code></pre></div>
+</section><section class="sec-card" id="s8" style="--hue:#0891b2">
+<h2>八、带缓冲 RIO（rio_readlineb / rio_readnb）与混用禁忌</h2>
+<p class="sec-sum">掌握 rio_readlineb 和 rio_readnb 的边界细节与源码实现，理解预读缓存上的安全交替规则与致命混用风险。</p>
+<ul class="sec-bullets"><li><b><code>rio_readlineb(rio_t *rp, void *usrbuf, size_t maxlen)</code></b>：从 <code>rp</code> 最多读取 <b><code>maxlen - 1</code></b> 个数据字节（留 1 字节放 <code>'\0'</code>！），遇到三个条件之一即停止：① 读到换行符 <code>'\n'</code>（<b>保留 <code>'\n'</code></b> 并存入缓冲区）；② 已读满 <code>maxlen - 1</code> 字节（超长行截断，剩余部分由下次调用读取）；③ 遇到 EOF。最后自动追加 <code>'\0'</code>，<b>返回值是实际读入的数据字节数（包含 <code>'\n'</code>，不包含末尾 <code>'\0'</code>）</b>；空遇 EOF 返回 <code>0</code>，出错返回 <code>-1</code>。</li><li><b><code>rio_readnb(rio_t *rp, void *usrbuf, size_t n)</code></b>：结构与 <code>rio_readn</code> 完全对称，但底层循环调用的是 <b><code>rio_read(rp, ...)</code></b> 而非裸 <code>read</code>！用于从同一带缓冲流中按固定字节数读取二进制负载，不添加 <code>'\0'</code>。</li><li><b>为什么 HTTP/文本+二进制混合协议必须共用同一个 <code>rio_t</code>？</b>：假设网络流数据为 <code>LEN 5\nABC\0D</code>（共 11 字节）。首次调 <code>rio_readlineb</code> 时，底层 <code>rio_read</code> 一次 <code>read</code> 就把 11 字节全部预读进了 <code>rio_buf</code>！<code>rio_readlineb</code> 消费前 6 字节（<code>LEN 5\n</code>）返回 6，此时 <b>剩余 5 字节（<code>ABC\0D</code>）正躺在 <code>rio_buf</code> 中（<code>rio_cnt = 5</code>），而内核偏移已经推进到 11</b>！随后必须调 <b><code>rio_readnb(&amp;rp, body, 5)</code></b> 才能无缝取走这 5 字节。</li><li><b>致命混用禁忌</b>：若在上述场景中改用无缓冲的 <code>rio_readn(fd, body, 5)</code> 或裸 <code>read(fd, body, 5)</code>，它们完全看不见 <code>rio_t</code> 缓存里剩下的 5 字节，会直接从内核偏移 11 开始读——导致<b>凭空跳过 5 字节数据、阻塞或误遇 EOF</b>！</li><li><b>允许的安全搭配</b>：① 同一 <code>rio_t</code> 上的 <code>rio_readlineb</code> 与 <code>rio_readnb</code> 可自由交替；② 无缓冲 <code>rio_readn</code> 与 <code>rio_writen</code> 可在双向套接字上交替；③ 带缓冲输入（<code>rio_readlineb</code>/<code>rio_readnb</code>）可与无缓冲输出 <code>rio_writen</code> 放心搭配（写操作不触碰输入缓存）。</li><li><b>线程安全辨析</b>：RIO 不依赖全局静态缓冲区，故不同线程各自持有独立的 <code>rio_t</code> 操作不同 <code>fd</code> 是安全的；但 <code>rio_t</code> 内部无互斥锁，多线程并发操作<b>同一个 <code>rio_t</code></b> 仍需外部加锁！</li></ul>
+<div class="code-wrap"><div class="code-bar"><span>rio_readlineb 与 rio_readnb 完整实现</span><button type="button" class="copy-btn">复制代码</button></div><pre><code>ssize_t rio_readlineb(rio_t *rp, void *usrbuf, size_t maxlen) {
+    if (maxlen &lt; 2) { errno = EINVAL; return -1; }
+    char c, *bufp = usrbuf;
+    size_t n;
+    for (n = 1; n &lt; maxlen; n++) {        /* 最多读 maxlen - 1 个字节 */
+        ssize_t rc = rio_read(rp, &amp;c, 1); /* 从用户态缓存取 1 字节，极少陷入内核 */
+        if (rc == 1) {
+            *bufp++ = c;
+            if (c == &#x27;\n&#x27;) { n++; break; }
+        } else if (rc == 0) {
+            if (n == 1) return 0;         /* 尚未读到任何数据即遇 EOF */
+            else break;                   /* 已读部分数据后遇 EOF */
+        } else {
+            return -1;                    /* 出错 */
+        }
+    }
+    *bufp = &#x27;\0&#x27;;                         /* 补齐 C 字符串终止符 */
+    return (ssize_t)(n - 1);              /* 返回实际字节数（不含 &#x27;\0&#x27;） */
+}
+
+ssize_t rio_readnb(rio_t *rp, void *usrbuf, size_t n) {
+    size_t nleft = n;
+    char *bufp = usrbuf;
+    while (nleft &gt; 0) {
+        ssize_t nread = rio_read(rp, bufp, nleft);
+        if (nread &lt; 0) return -1;
+        else if (nread == 0) break;
+        nleft -= (size_t)nread;
+        bufp  += nread;
+    }
+    return (ssize_t)(n - nleft);
+}</code></pre></div>
+</section><section class="sec-card" id="s9" style="--hue:#0891b2">
+<h2>九、C 标准 I/O（stdio）缓冲机制与三套 I/O 选型指南</h2>
+<p class="sec-sum">掌握 FILE * 流的三种缓冲模式、常用 stdio API 与易错点，为什么套接字不推荐用 stdio，以及 Unix I/O / 标准 I/O / RIO 终极选型矩阵。</p>
+<ul class="sec-bullets"><li><b>标准 I/O 流（<code>FILE *</code>）封装</b>：<code>&lt;stdio.h&gt;</code> 将底层 <code>fd</code>、用户态缓冲区、EOF/错误标志和缓冲模式封装为不透明的 <code>FILE</code> 对象，默认提供 <code>stdin</code>(0)、<code>stdout</code>(1)、<code>stderr</code>(2)。核心函数涵盖：<code>fopen</code>/<code>fdopen</code>/<code>fclose</code>、块读写 <code>fread</code>/<code>fwrite</code>（返回<b>完整元素个数</b>而非字节数！）、行读写 <code>fgets</code>/<code>fputs</code>（严禁使用无界的 <code>gets</code>）、字符读写 <code>getc</code>/<code>putc</code>/<code>ungetc</code>（返回 <b><code>int</code></b> 以容纳 <code>EOF</code> 与全部 <code>unsigned char</code>）、格式化 <code>fscanf</code>/<code>fprintf</code>/<code>snprintf</code>、刷新定位 <code>fflush</code>/<code>fseek</code>/<code>ftell</code> 及状态检测 <code>feof</code>/<code>ferror</code>/<code>clearerr</code>。</li><li><b>三种用户态缓冲模式（<code>setvbuf</code> 可设 <code>_IOFBF</code> / <code>_IOLBF</code> / <code>_IONBF</code>）</b>：① <b>全缓冲（Full）</b>：缓冲区满、显式 <code>fflush</code> 或正常 <code>fclose</code>/<code>exit</code> 才写给内核（如重定向到普通文件的 <code>stdout</code>）；② <b>行缓冲（Line）</b>：遇 <code>'\n'</code>、缓冲满或刷新即写出（如连接交互终端的 <code>stdout</code>）；③ <b>无缓冲（None）</b>：立即写出（如 <code>stderr</code>）。<b>切记</b>：<code>fflush</code> 只是把用户态数据交到内核页缓存，<b>不等于持久化落盘</b>（落盘需 <code>fsync</code>）！</li><li><b>标准 I/O 五大经典坑</b>：① 绝不用 <code>while (!feof(fp))</code> 控制循环（EOF 标志在读取失败后才置位，会多处理一次末尾垃圾），应以读取函数返回值判结束；② <code>getc</code> 返回值必须存 <code>int</code> 而非 <code>char</code>；③ 禁止 <code>fprintf(stdout, user_str)</code> 防格式字符串漏洞，应写 <code>fputs</code> 或 <code>fprintf(stdout, "%s", str)</code>；④ <code>fork()</code> 前若未 <code>fflush(NULL)</code>，用户缓冲会被复制导致父子各打印一遍；⑤ <code>fdopen(fd, "r")</code> 接管原 <code>fd</code>，<code>fclose</code> 会连同关闭该 <code>fd</code>。</li><li><b>为什么网络套接字（Socket）强烈不推荐用标准 I/O？</b>：C 标准 I/O 双向更新流（如 <code>r+</code>）规定：① <b>输出后跟输入</b>，中间必须调用 <code>fflush</code>、<code>fseek</code>、<code>fsetpos</code> 或 <code>rewind</code>；② <b>输入后跟输出</b>，中间必须调用定位函数（<code>fseek</code> 等，除非遇 EOF）。但<b>网络套接字根本不支持 <code>lseek</code>/<code>fseek</code> 定位</b>！虽然可以通过 <code>dup(sockfd)</code> 拆成读、写两个独立 <code>FILE *</code> 流绕过，但在多线程下关闭一个流会连带关闭共享底层 fd，且 stdio 隐式缓冲容易导致交互协议死锁——因此网络编程应直接用 <b>RIO</b>！</li><li><b>终极 I/O 选型准则</b>：① 普通磁盘文件与终端文本/格式化处理 → 优先用 <b>标准 I/O（stdio）</b>；② 需要 <code>stat</code> 元数据、<code>dup2</code> 重定向、<code>lseek</code>、非阻塞/事件循环（<code>epoll</code>）或信号处理函数内输出（异步信号安全） → 用 <b>Unix I/O</b>；③ 阻塞式网络套接字字节流读写（按行读 HTTP 头 + 按长读二进制体） → 用 <b>RIO</b>。</li></ul>
+<div class="table-wrap"><table class="ntable"><thead><tr><th>对比维度</th><th>Unix I/O（系统调用）</th><th>C 标准 I/O（stdio）</th><th>健壮 I/O（RIO）</th></tr></thead><tbody><tr><td>操作句柄</td><td>整数 fd</td><td>FILE * 流指针</td><td>fd（无缓冲）或 rio_t *（带缓冲）</td></tr><tr><td>用户态缓冲</td><td>无（直接调用内核）</td><td>读写均可缓冲（全/行/无缓冲）</td><td>带缓冲输入；无缓冲输出</td></tr><tr><td>短计数与 EINTR</td><td>完全由调用者自行循环处理</td><td>库内部处理部分细节，仍需查返回值</td><td>内部自动循环处理全部短计数与 EINTR</td></tr><tr><td>格式化与按行</td><td>无，需自行实现</td><td>极丰富（printf/scanf/fgets 等）</td><td>支持有界按行 rio_readlineb，无格式化</td></tr><tr><td>信号处理函数安全</td><td>白名单（read/write/close/dup2）安全</td><td>不安全（持锁/全局缓冲，严禁调用）</td><td>非 POSIX 异步信号安全保证</td></tr><tr><td>网络套接字适用性</td><td>原生支持，但代码繁琐易漏短计数</td><td>不推荐（fseek 限制、缓冲死锁、dup 风险）</td><td>最佳选择（专为阻塞式 TCP 字节流设计）</td></tr><tr><td>典型应用场景</td><td>重定向、元数据、非阻塞/底层控制、信号内</td><td>普通磁盘文件、终端交互、格式化文本</td><td>网络服务器/客户端（如 Tiny Web Server）</td></tr></tbody></table></div>
+</section>
+    <section class="sec-card" id="sec-apis" style="--hue:#0891b2"><h2>全量函数 / 指令 / 结构体 / 标志位速查（共 27 项）</h2><input type="search" class="api-search" id="apiFilter" placeholder="过滤本讲函数、指令、结构体或宏…"><div class="api-group"><h3>Unix I/O 核心系统调用（&lt;fcntl.h&gt;, &lt;unistd.h&gt;, &lt;sys/types.h&gt;）</h3><div class="api-list"><div class="api-card" data-api-text="open int open(const char *filename, int flags, mode_t mode); filename: 文件路径; flags: 访问模式(o_rdonly|o_wronly|o_rdwr) | 附加标志(o_creat|o_trunc|o_append|o_cloexec); mode: 含 o_creat 时必传的新文件权限位 每次调用新建一条内核打开文件表项（独立偏移 pos=0）；实际创建权限为 mode &amp; ~umask。"><div class="api-top"><span class="api-name">open</span><code class="api-sig">int open(const char *filename, int flags, mode_t mode);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>filename: 文件路径; flags: 访问模式(O_RDONLY|O_WRONLY|O_RDWR) | 附加标志(O_CREAT|O_TRUNC|O_APPEND|O_CLOEXEC); mode: 含 O_CREAT 时必传的新文件权限位</div><div><span>返回值 / 效果：</span>成功返回最小可用非负整数 fd；失败返回 -1 并置 errno</div><div><span>考点 / 注意：</span>每次调用新建一条内核打开文件表项（独立偏移 pos=0）；实际创建权限为 mode & ~umask。</div></div></div><div class="api-card" data-api-text="close int close(int fd); fd: 待关闭的打开文件描述符 释放当前进程 fd 表项并使对应打开文件表项 refcnt--；避免重复关闭同一 fd。"><div class="api-top"><span class="api-name">close</span><code class="api-sig">int close(int fd);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>fd: 待关闭的打开文件描述符</div><div><span>返回值 / 效果：</span>成功返回 0，失败返回 -1 并置 errno</div><div><span>考点 / 注意：</span>释放当前进程 fd 表项并使对应打开文件表项 refcnt--；避免重复关闭同一 fd。</div></div></div><div class="api-card" data-api-text="read ssize_t read(int fd, void *buf, size_t n); fd: 文件描述符; buf: 目标内存缓冲区; n: 最多读取字节数（&lt;= ssize_max） 可能返回短计数（&lt; n）且不自动追加 &#x27;\0&#x27;；返回值必须存有符号 ssize_t。"><div class="api-top"><span class="api-name">read</span><code class="api-sig">ssize_t read(int fd, void *buf, size_t n);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>fd: 文件描述符; buf: 目标内存缓冲区; n: 最多读取字节数（<= SSIZE_MAX）</div><div><span>返回值 / 效果：</span>成功返回实际读取字节数(>0)，遇 EOF 返回 0，出错返回 -1 并置 errno</div><div><span>考点 / 注意：</span>可能返回短计数（< n）且不自动追加 '\0'；返回值必须存有符号 ssize_t。</div></div></div><div class="api-card" data-api-text="write ssize_t write(int fd, const void *buf, size_t n); fd: 文件描述符; buf: 待写数据首地址; n: 期望写入字节数 管道/套接字/配额/信号中断均可导致短写；若带 o_append 则每次写前原子跳至文件末尾。"><div class="api-top"><span class="api-name">write</span><code class="api-sig">ssize_t write(int fd, const void *buf, size_t n);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>fd: 文件描述符; buf: 待写数据首地址; n: 期望写入字节数</div><div><span>返回值 / 效果：</span>成功返回实际写入字节数(>=0)，出错返回 -1 并置 errno</div><div><span>考点 / 注意：</span>管道/套接字/配额/信号中断均可导致短写；若带 O_APPEND 则每次写前原子跳至文件末尾。</div></div></div><div class="api-card" data-api-text="lseek off_t lseek(int fd, off_t offset, int whence); fd: 可定位文件描述符; offset: 相对偏移量(可负); whence: seek_set(文件首) | seek_cur(当前位置) | seek_end(文件尾) 只修改打开文件表中的 pos，不执行 i/o；lseek(fd, 0, seek_cur) 可查询当前偏移。"><div class="api-top"><span class="api-name">lseek</span><code class="api-sig">off_t lseek(int fd, off_t offset, int whence);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>fd: 可定位文件描述符; offset: 相对偏移量(可负); whence: SEEK_SET(文件首) | SEEK_CUR(当前位置) | SEEK_END(文件尾)</div><div><span>返回值 / 效果：</span>成功返回距文件首的新绝对偏移；失败返回 (off_t)-1（管道/套接字置 errno=ESPIPE）</div><div><span>考点 / 注意：</span>只修改打开文件表中的 pos，不执行 I/O；lseek(fd, 0, SEEK_CUR) 可查询当前偏移。</div></div></div></div></div><div class="api-group"><h3>open 标志位、文件权限宏、umask 与 lseek 常量</h3><div class="api-list"><div class="api-card" data-api-text="o_rdonly / o_wronly / o_rdwr flags = o_rdonly | o_wronly | o_rdwr (三选一) open 第二参数必选访问模式 决定该打开文件描述允许的读/写操作权限。"><div class="api-top"><span class="api-name">O_RDONLY / O_WRONLY / O_RDWR</span><code class="api-sig">flags = O_RDONLY | O_WRONLY | O_RDWR (三选一)</code></div><div class="api-meta"><div><span>参数 / 选项：</span>open 第二参数必选访问模式</div><div><span>返回值 / 效果：</span>整型标志常量</div><div><span>考点 / 注意：</span>决定该打开文件描述允许的读/写操作权限。</div></div></div><div class="api-card" data-api-text="o_creat / o_trunc / o_append / o_cloexec flags |= o_creat | o_trunc | o_append | o_cloexec open 第二参数可选按位或修饰标志 o_creat 必须提供 mode；o_trunc 截断为 0；o_append 每次 write 原子追加到当时 eof；o_cloexec 在 exec 时关闭。"><div class="api-top"><span class="api-name">O_CREAT / O_TRUNC / O_APPEND / O_CLOEXEC</span><code class="api-sig">flags |= O_CREAT | O_TRUNC | O_APPEND | O_CLOEXEC</code></div><div class="api-meta"><div><span>参数 / 选项：</span>open 第二参数可选按位或修饰标志</div><div><span>返回值 / 效果：</span>整型标志常量</div><div><span>考点 / 注意：</span>O_CREAT 必须提供 mode；O_TRUNC 截断为 0；O_APPEND 每次 write 原子追加到当时 EOF；O_CLOEXEC 在 exec 时关闭。</div></div></div><div class="api-card" data-api-text="s_irusr .. s_ixoth (9 位权限掩码宏) s_irusr(0400), s_iwusr(0200), s_ixusr(0100)
+s_irgrp(0040), s_iwgrp(0020), s_ixgrp(0010)
+s_iroth(0004), s_iwoth(0002), s_ixoth(0001) 用于 open 的 mode 参数、umask 参数以及检查 stat.st_mode cs:app 常用 def_mode = s_irusr|s_iwusr|s_irgrp|s_iwgrp|s_iroth|s_iwoth (0666)。"><div class="api-top"><span class="api-name">S_IRUSR .. S_IXOTH (9 位权限掩码宏)</span><code class="api-sig">S_IRUSR(0400), S_IWUSR(0200), S_IXUSR(0100)
+S_IRGRP(0040), S_IWGRP(0020), S_IXGRP(0010)
+S_IROTH(0004), S_IWOTH(0002), S_IXOTH(0001)</code></div><div class="api-meta"><div><span>参数 / 选项：</span>用于 open 的 mode 参数、umask 参数以及检查 stat.st_mode</div><div><span>返回值 / 效果：</span>mode_t 位掩码常量</div><div><span>考点 / 注意：</span>CS:APP 常用 DEF_MODE = S_IRUSR|S_IWUSR|S_IRGRP|S_IWGRP|S_IROTH|S_IWOTH (0666)。</div></div></div><div class="api-card" data-api-text="umask mode_t umask(mode_t mask); mask: 要屏蔽（清零）的权限位掩码（如 0022 = s_iwgrp | s_iwoth） 进程创建文件时实际权限 = mode &amp; ~umask；子进程继承父进程的 umask。"><div class="api-top"><span class="api-name">umask</span><code class="api-sig">mode_t umask(mode_t mask);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>mask: 要屏蔽（清零）的权限位掩码（如 0022 = S_IWGRP | S_IWOTH）</div><div><span>返回值 / 效果：</span>返回先前的进程 umask 值（总是成功）</div><div><span>考点 / 注意：</span>进程创建文件时实际权限 = mode & ~umask；子进程继承父进程的 umask。</div></div></div><div class="api-card" data-api-text="seek_set / seek_cur / seek_end whence = seek_set | seek_cur | seek_end lseek / fseek 的基准点参数 分别以文件开头、当前位置、文件末尾为基准计算新偏移。"><div class="api-top"><span class="api-name">SEEK_SET / SEEK_CUR / SEEK_END</span><code class="api-sig">whence = SEEK_SET | SEEK_CUR | SEEK_END</code></div><div class="api-meta"><div><span>参数 / 选项：</span>lseek / fseek 的基准点参数</div><div><span>返回值 / 效果：</span>整型常量（通常为 0, 1, 2）</div><div><span>考点 / 注意：</span>分别以文件开头、当前位置、文件末尾为基准计算新偏移。</div></div></div></div></div><div class="api-group"><h3>描述符复制、重定向与控制（&lt;unistd.h&gt;, &lt;fcntl.h&gt;）</h3><div class="api-list"><div class="api-card" data-api-text="dup int dup(int oldfd); oldfd: 有效的已打开文件描述符 新旧描述符共享同一打开文件表项（共享文件偏移与状态标志，refcnt++）。"><div class="api-top"><span class="api-name">dup</span><code class="api-sig">int dup(int oldfd);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>oldfd: 有效的已打开文件描述符</div><div><span>返回值 / 效果：</span>成功返回最小可用新描述符，失败返回 -1</div><div><span>考点 / 注意：</span>新旧描述符共享同一打开文件表项（共享文件偏移与状态标志，refcnt++）。</div></div></div><div class="api-card" data-api-text="dup2 int dup2(int oldfd, int newfd); oldfd: 源描述符; newfd: 目标描述符编号 原子地关闭已打开的 newfd 并复制 oldfd 到 newfd；若 oldfd==newfd 且有效则无操作；shell i/o 重定向核心。"><div class="api-top"><span class="api-name">dup2</span><code class="api-sig">int dup2(int oldfd, int newfd);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>oldfd: 源描述符; newfd: 目标描述符编号</div><div><span>返回值 / 效果：</span>成功返回 newfd，失败返回 -1</div><div><span>考点 / 注意：</span>原子地关闭已打开的 newfd 并复制 oldfd 到 newfd；若 oldfd==newfd 且有效则无操作；Shell I/O 重定向核心。</div></div></div><div class="api-card" data-api-text="stdin_fileno / stdout_fileno / stderr_fileno &amp; fcntl #define stdin_fileno 0
+#define stdout_fileno 1
+#define stderr_fileno 2
+int fcntl(int fd, int cmd, ...); cmd 如 f_setfd 配合 fd_cloexec 设置 exec 时关闭标志 比硬编码 0/1/2 更具可读性；设置 close-on-exec 优先用 open 的 o_cloexec 原子完成。"><div class="api-top"><span class="api-name">STDIN_FILENO / STDOUT_FILENO / STDERR_FILENO &amp; fcntl</span><code class="api-sig">#define STDIN_FILENO 0
+#define STDOUT_FILENO 1
+#define STDERR_FILENO 2
+int fcntl(int fd, int cmd, ...);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>cmd 如 F_SETFD 配合 FD_CLOEXEC 设置 exec 时关闭标志</div><div><span>返回值 / 效果：</span>fcntl 成功依 cmd 返回，失败 -1</div><div><span>考点 / 注意：</span>比硬编码 0/1/2 更具可读性；设置 close-on-exec 优先用 open 的 O_CLOEXEC 原子完成。</div></div></div></div></div><div class="api-group"><h3>文件元数据查询与类型宏（&lt;sys/stat.h&gt;）</h3><div class="api-list"><div class="api-card" data-api-text="stat / fstat / lstat int stat(const char *filename, struct stat *buf);
+int fstat(int fd, struct stat *buf);
+int lstat(const char *filename, struct stat *buf); filename: 路径; fd: 已打开描述符; buf: 输出元数据结构体指针 stat 跟随符号链接，lstat 检查符号链接自身，fstat 操作已打开 fd 可防止 toctou 竞态。"><div class="api-top"><span class="api-name">stat / fstat / lstat</span><code class="api-sig">int stat(const char *filename, struct stat *buf);
+int fstat(int fd, struct stat *buf);
+int lstat(const char *filename, struct stat *buf);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>filename: 路径; fd: 已打开描述符; buf: 输出元数据结构体指针</div><div><span>返回值 / 效果：</span>成功返回 0，失败返回 -1 并置 errno</div><div><span>考点 / 注意：</span>stat 跟随符号链接，lstat 检查符号链接自身，fstat 操作已打开 fd 可防止 TOCTOU 竞态。</div></div></div><div class="api-card" data-api-text="struct stat struct stat { dev_t st_dev; ino_t st_ino; mode_t st_mode; nlink_t st_nlink; uid_t st_uid; gid_t st_gid; off_t st_size; time_t st_atime, st_mtime, st_ctime; ... }; 由 stat/fstat/lstat 填充 st_dev+st_ino 唯一标识文件对象；st_nlink 是硬链接数非打开 fd 数；st_ctime 是 inode 状态变更时间。"><div class="api-top"><span class="api-name">struct stat</span><code class="api-sig">struct stat { dev_t st_dev; ino_t st_ino; mode_t st_mode; nlink_t st_nlink; uid_t st_uid; gid_t st_gid; off_t st_size; time_t st_atime, st_mtime, st_ctime; ... };</code></div><div class="api-meta"><div><span>参数 / 选项：</span>由 stat/fstat/lstat 填充</div><div><span>返回值 / 效果：</span>文件完整元数据（大小、类型、权限、硬链接数、时间戳、设备与 inode）</div><div><span>考点 / 注意：</span>st_dev+st_ino 唯一标识文件对象；st_nlink 是硬链接数非打开 fd 数；st_ctime 是 inode 状态变更时间。</div></div></div><div class="api-card" data-api-text="s_isreg / s_isdir / s_issock 等类型判断宏 s_isreg(m), s_isdir(m), s_issock(m), s_islnk(m), s_isfifo(m), s_ischr(m), s_isblk(m) m: struct stat.st_mode 字段 判断符号链接 s_islnk 必须配合 lstat() 使用。"><div class="api-top"><span class="api-name">S_ISREG / S_ISDIR / S_ISSOCK 等类型判断宏</span><code class="api-sig">S_ISREG(m), S_ISDIR(m), S_ISSOCK(m), S_ISLNK(m), S_ISFIFO(m), S_ISCHR(m), S_ISBLK(m)</code></div><div class="api-meta"><div><span>参数 / 选项：</span>m: struct stat.st_mode 字段</div><div><span>返回值 / 效果：</span>属于该文件类型返回非零（真），否则 0</div><div><span>考点 / 注意：</span>判断符号链接 S_ISLNK 必须配合 lstat() 使用。</div></div></div></div></div><div class="api-group"><h3>POSIX 目录遍历（&lt;sys/types.h&gt;, &lt;dirent.h&gt;, &lt;unistd.h&gt;）</h3><div class="api-list"><div class="api-card" data-api-text="opendir / readdir / closedir dir *opendir(const char *name);
+struct dirent *readdir(dir *dirp);
+int closedir(dir *dirp); name: 目录路径; dirp: 目录流指针 readdir 返回 null 可能是 eof 或错误，务必每次调用前先置 errno = 0！"><div class="api-top"><span class="api-name">opendir / readdir / closedir</span><code class="api-sig">DIR *opendir(const char *name);
+struct dirent *readdir(DIR *dirp);
+int closedir(DIR *dirp);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>name: 目录路径; dirp: 目录流指针</div><div><span>返回值 / 效果：</span>opendir 返回 DIR* 或 NULL；readdir 返回下一目录项指针或 NULL；closedir 成功 0 失败 -1</div><div><span>考点 / 注意：</span>readdir 返回 NULL 可能是 EOF 或错误，务必每次调用前先置 errno = 0！</div></div></div><div class="api-card" data-api-text="struct dirent &amp; chdir struct dirent { ino_t d_ino; char d_name[256]; ... };
+int chdir(const char *path); d_ino: 目录项 inode 号; d_name: nul 结尾文件名; path: 新工作目录 readdir 返回的项不保证按字母序排列，且指向静态/内部缓冲可能被下次 readdir 覆盖。"><div class="api-top"><span class="api-name">struct dirent &amp; chdir</span><code class="api-sig">struct dirent { ino_t d_ino; char d_name[256]; ... };
+int chdir(const char *path);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>d_ino: 目录项 inode 号; d_name: NUL 结尾文件名; path: 新工作目录</div><div><span>返回值 / 效果：</span>chdir 成功 0，失败 -1</div><div><span>考点 / 注意：</span>readdir 返回的项不保证按字母序排列，且指向静态/内部缓冲可能被下次 readdir 覆盖。</div></div></div></div></div><div class="api-group"><h3>健壮 I/O（RIO，CS:APP 课程库 &quot;csapp.h&quot;）</h3><div class="api-list"><div class="api-card" data-api-text="rio_readn ssize_t rio_readn(int fd, void *usrbuf, size_t n); fd: 文件描述符; usrbuf: 目标缓冲区; n: 期望读取字节数 无用户态预读，自动循环处理短读和 eintr，不追加 &#x27;\0&#x27;；适合读取定长二进制协议头。"><div class="api-top"><span class="api-name">rio_readn</span><code class="api-sig">ssize_t rio_readn(int fd, void *usrbuf, size_t n);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>fd: 文件描述符; usrbuf: 目标缓冲区; n: 期望读取字节数</div><div><span>返回值 / 效果：</span>成功返回读取字节数（仅遇 EOF 时可能 < n），遇 EOF 返回 0，出错返回 -1</div><div><span>考点 / 注意：</span>无用户态预读，自动循环处理短读和 EINTR，不追加 '\0'；适合读取定长二进制协议头。</div></div></div><div class="api-card" data-api-text="rio_writen ssize_t rio_writen(int fd, void *usrbuf, size_t n); fd: 文件描述符; usrbuf: 源数据地址; n: 写入字节数 无用户态写缓冲，自动循环处理短写和 eintr；可安全与带缓冲 rio 输入在双向套接字上混用。"><div class="api-top"><span class="api-name">rio_writen</span><code class="api-sig">ssize_t rio_writen(int fd, void *usrbuf, size_t n);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>fd: 文件描述符; usrbuf: 源数据地址; n: 写入字节数</div><div><span>返回值 / 效果：</span>成功总是返回 n（永不短写），出错返回 -1</div><div><span>考点 / 注意：</span>无用户态写缓冲，自动循环处理短写和 EINTR；可安全与带缓冲 RIO 输入在双向套接字上混用。</div></div></div><div class="api-card" data-api-text="rio_t &amp; rio_readinitb typedef struct { int rio_fd; int rio_cnt; char *rio_bufptr; char rio_buf[rio_bufsize]; } rio_t;
+void rio_readinitb(rio_t *rp, int fd); rp: 内部缓冲结构体指针; fd: 绑定的已打开描述符 将 fd 与 8192 字节预读缓冲关联，初始化 rio_cnt=0；不发起 read 系统调用。"><div class="api-top"><span class="api-name">rio_t &amp; rio_readinitb</span><code class="api-sig">typedef struct { int rio_fd; int rio_cnt; char *rio_bufptr; char rio_buf[RIO_BUFSIZE]; } rio_t;
+void rio_readinitb(rio_t *rp, int fd);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>rp: 内部缓冲结构体指针; fd: 绑定的已打开描述符</div><div><span>返回值 / 效果：</span>无返回值</div><div><span>考点 / 注意：</span>将 fd 与 8192 字节预读缓冲关联，初始化 rio_cnt=0；不发起 read 系统调用。</div></div></div><div class="api-card" data-api-text="rio_readlineb ssize_t rio_readlineb(rio_t *rp, void *usrbuf, size_t maxlen); rp: 已初始化的 rio_t*; usrbuf: 目标字符数组; maxlen: 数组总容量(含 &#x27;\0&#x27;，最多读 maxlen-1 字节) 遇 &#x27;\n&#x27;、maxlen-1 或 eof 停止并补 &#x27;\0&#x27;；与 rio_readnb 共享同一预读缓存。"><div class="api-top"><span class="api-name">rio_readlineb</span><code class="api-sig">ssize_t rio_readlineb(rio_t *rp, void *usrbuf, size_t maxlen);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>rp: 已初始化的 rio_t*; usrbuf: 目标字符数组; maxlen: 数组总容量(含 '\0'，最多读 maxlen-1 字节)</div><div><span>返回值 / 效果：</span>返回实际读入字节数（含 '\n' 不含 '\0'），遇 EOF 返回 0，出错返回 -1</div><div><span>考点 / 注意：</span>遇 '\n'、maxlen-1 或 EOF 停止并补 '\0'；与 rio_readnb 共享同一预读缓存。</div></div></div><div class="api-card" data-api-text="rio_readnb ssize_t rio_readnb(rio_t *rp, void *usrbuf, size_t n); rp: 已初始化的 rio_t*; usrbuf: 目标缓冲区; n: 期望字节数 优先消费 rio_t 预读缓存，不足时大块补充；严禁对同一 fd 与裸 read / rio_readn 混用！"><div class="api-top"><span class="api-name">rio_readnb</span><code class="api-sig">ssize_t rio_readnb(rio_t *rp, void *usrbuf, size_t n);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>rp: 已初始化的 rio_t*; usrbuf: 目标缓冲区; n: 期望字节数</div><div><span>返回值 / 效果：</span>返回实际读取字节数（仅遇 EOF 时 < n），出错返回 -1</div><div><span>考点 / 注意：</span>优先消费 rio_t 预读缓存，不足时大块补充；严禁对同一 fd 与裸 read / rio_readn 混用！</div></div></div></div></div><div class="api-group"><h3>C 标准 I/O（stdio，&lt;stdio.h&gt;）</h3><div class="api-list"><div class="api-card" data-api-text="fopen / fdopen / fclose file *fopen(const char *path, const char *mode);
+file *fdopen(int fd, const char *mode);
+int fclose(file *stream); mode: &quot;r&quot;|&quot;w&quot;|&quot;a&quot; 可加 &quot;+&quot;(更新) 或 &quot;b&quot;(二进制) fclose 先刷新输出缓冲再关闭流及底层 fd；fdopen 接管原 fd 而非 dup。"><div class="api-top"><span class="api-name">fopen / fdopen / fclose</span><code class="api-sig">FILE *fopen(const char *path, const char *mode);
+FILE *fdopen(int fd, const char *mode);
+int fclose(FILE *stream);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>mode: "r"|"w"|"a" 可加 "+"(更新) 或 "b"(二进制)</div><div><span>返回值 / 效果：</span>fopen/fdopen 成功返回 FILE* 失败 NULL；fclose 成功 0 失败 EOF</div><div><span>考点 / 注意：</span>fclose 先刷新输出缓冲再关闭流及底层 fd；fdopen 接管原 fd 而非 dup。</div></div></div><div class="api-card" data-api-text="fread / fwrite size_t fread(void *ptr, size_t size, size_t nmemb, file *stream);
+size_t fwrite(const void *ptr, size_t size, size_t nmemb, file *stream); size: 单元素字节大小; nmemb: 元素个数 返回小于 nmemb 时需用 feof/ferror 区分 eof 与错误；适合带缓冲的磁盘二进制读写。"><div class="api-top"><span class="api-name">fread / fwrite</span><code class="api-sig">size_t fread(void *ptr, size_t size, size_t nmemb, FILE *stream);
+size_t fwrite(const void *ptr, size_t size, size_t nmemb, FILE *stream);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>size: 单元素字节大小; nmemb: 元素个数</div><div><span>返回值 / 效果：</span>返回成功传输的完整元素个数（不是字节数，除非 size==1）</div><div><span>考点 / 注意：</span>返回小于 nmemb 时需用 feof/ferror 区分 EOF 与错误；适合带缓冲的磁盘二进制读写。</div></div></div><div class="api-card" data-api-text="fgets / fputs / getc / putc / ungetc char *fgets(char *s, int n, file *fp); int fputs(const char *s, file *fp);
+int getc(file *fp); int putc(int c, file *fp); int ungetc(int c, file *fp); fgets 最多读 n-1 字节并补 &#x27;\0&#x27;；getc 返回 int 绝对禁用 gets()；getc 返回值必须用 int 接收以防 char 混淆 0xff 与 eof。"><div class="api-top"><span class="api-name">fgets / fputs / getc / putc / ungetc</span><code class="api-sig">char *fgets(char *s, int n, FILE *fp); int fputs(const char *s, FILE *fp);
+int getc(FILE *fp); int putc(int c, FILE *fp); int ungetc(int c, FILE *fp);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>fgets 最多读 n-1 字节并补 '\0'；getc 返回 int</div><div><span>返回值 / 效果：</span>fgets 成功返回 s，EOF/出错返回 NULL；getc 返回读取字符或 EOF(-1)</div><div><span>考点 / 注意：</span>绝对禁用 gets()；getc 返回值必须用 int 接收以防 char 混淆 0xFF 与 EOF。</div></div></div><div class="api-card" data-api-text="fflush / fseek / ftell / setvbuf / feof / ferror int fflush(file *fp);
+int fseek(file *fp, long offset, int whence); long ftell(file *fp);
+int setvbuf(file *fp, char *buf, int mode, size_t size);
+int feof(file *fp); int ferror(file *fp); void clearerr(file *fp); setvbuf mode: _iofbf(全缓冲) | _iolbf(行缓冲) | _ionbf(无缓冲) fflush(null) 刷新所有输出流（fork 前防重复输出）；fflush 不保证物理落盘（fsync 才落盘）；不可对套接字调 fseek。"><div class="api-top"><span class="api-name">fflush / fseek / ftell / setvbuf / feof / ferror</span><code class="api-sig">int fflush(FILE *fp);
+int fseek(FILE *fp, long offset, int whence); long ftell(FILE *fp);
+int setvbuf(FILE *fp, char *buf, int mode, size_t size);
+int feof(FILE *fp); int ferror(FILE *fp); void clearerr(FILE *fp);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>setvbuf mode: _IOFBF(全缓冲) | _IOLBF(行缓冲) | _IONBF(无缓冲)</div><div><span>返回值 / 效果：</span>fflush/fseek/setvbuf 成功 0；feof/ferror 置位返回非零</div><div><span>考点 / 注意：</span>fflush(NULL) 刷新所有输出流（fork 前防重复输出）；fflush 不保证物理落盘（fsync 才落盘）；不可对套接字调 fseek。</div></div></div></div></div></section>
+    <section class="sec-card" id="sec-viz" style="--hue:#0891b2"><h2>交互可视化实验室：内核三张表（FD 表 → Open File Table → v-node）交互模拟器</h2><div class="viz-box"><div class="ctrl-row">
+          <button class="vbtn on" data-io="two_open">场景 A：两次 open 同一文件</button>
+          <button class="vbtn" data-io="fork_share">场景 B：open 后 fork (2025期末Q17)</button>
+          <button class="vbtn" data-io="dup2">场景 C：dup2(3, 1) 输出重定向</button>
+        </div>
+        <div class="ctrl-row" id="ioActions"></div>
+        <div class="io-tables" id="ioTables"></div>
+        <div id="ioLog" style="font-family:var(--mono);font-size:12.5px;background:var(--code-bg);border:1px solid var(--line);border-radius:10px;padding:10px 13px"></div></div></section>
+    <section class="sec-card" id="sec-traps" style="--hue:#0891b2"><h2>高频易错陷阱与干扰项排雷</h2><ul class="trap-list"><li><b>陷阱 1：混淆“同一文件独立 <code>open</code> 两次”与“<code>dup</code> / <code>fork</code> 共享”</b>：两次独立 <code>open</code> 产生<b>两个打开文件表项</b>，偏移完全独立（读同一位置、写会互相覆盖）；而 <code>dup</code>/<code>dup2</code>/<code>fork</code> 共用<b>同一个打开文件表项</b>，偏移严格共享推进！</li><li><b>陷阱 2：误解 <code>O_APPEND</code> 的生效时机</b>：<code>O_APPEND</code> <b>不是</b>只在 <code>open()</code> 时把偏移移到末尾一次，而是保证<b>此后每一次 <code>write()</code> 调用前内核都原子地将写位置设到当时的最新文件末尾</b>！即使另一独立打开的 <code>fd</code> 刚把文件拉长，带 <code>O_APPEND</code> 的写入依然会接在最新末尾之后。</li><li><b>陷阱 3：把 <code>cmd 2&gt;&amp;1 &gt; out</code> 和 <code>cmd &gt; out 2&gt;&amp;1</code> 当成等价</b>：Shell 从左向右依次执行 <code>dup2</code>！<code>2&gt;&amp;1 &gt; out</code> 先让 <code>fd 2</code> 复制原本的 <code>fd 1</code>（终端），再改 <code>fd 1</code> 指向 <code>out</code>，导致错误输出依然打印在终端而未写入 <code>out</code>！正确写法必须是 <code>&gt; out 2&gt;&amp;1</code>。</li><li><b>陷阱 4：在同一个 <code>fd</code> 上混用带缓冲的 <code>rio_readlineb</code>/<code>rio_readnb</code> 与裸 <code>read</code>/<code>rio_readn</code></b>：带缓冲 RIO 已经一次性从内核预读了多余字节存放在用户态 <code>rio_buf</code> 中（内核偏移领先应用消费位置 <code>rio_cnt</code> 字节）；此时调用裸 <code>read</code> 或 <code>rio_readn</code> 会直接从领先的内核偏移继续读，<b>凭空丢弃缓存里的 <code>rio_cnt</code> 字节</b>！</li><li><b>陷阱 5：用无符号 <code>size_t</code> 接收 <code>read</code>/<code>write</code> 返回值，或以为 <code>read</code> 会自动加 <code>'\0'</code></b>：<code>read</code>/<code>write</code> 出错返回 <code>-1</code>，存入 <code>size_t</code> 会回绕成极大正数使 <code>if (n &lt; 0)</code> 永远不成立；另外 <code>read</code> 和 <code>rio_readn</code> 均只传原始字节不补 NUL（只有 <code>rio_readlineb</code> 和 <code>fgets</code> 会补 <code>'\0'</code>）。</li><li><b>陷阱 6：在网络套接字上使用标准 I/O（<code>FILE *</code>）或用 <code>while (!feof(fp))</code> 读文件</b>：套接字不支持 <code>fseek</code> 定位，违反标准 I/O 双向更新流的读写切换规则且易因全缓冲导致协议死锁；<code>while (!feof(fp))</code> 则因 EOF 标志滞后置位导致末尾数据被错误重复处理一次。</li><li><b>陷阱 7：调用 <code>readdir()</code> 前不清空 <code>errno</code>，或用 <code>stat()</code> 检查符号链接自身</b>：<code>readdir</code> 正常结束与出错都返回 <code>NULL</code>，唯有调用前设 <code>errno = 0</code> 才能区分；<code>stat</code> 会解引用跟随符号链接，判断 <code>S_ISLNK</code> 必须调用 <code>lstat</code>。</li><li><b>陷阱 8：以为 <code>fflush(stdout)</code> 就等于数据安全落盘，或把 <code>open</code> 的 <code>mode</code> 当成最终权限</b>：<code>fflush</code> 仅将用户态缓冲提交给内核页缓存，断电仍可能丢失（持久化需 <code>fsync</code>）；<code>open(..., O_CREAT, mode)</code> 创建的文件权限必须经过进程屏蔽字过滤：<code>mode &amp; ~umask</code>。</li></ul></section>
+    <section class="sec-card" id="sec-worked" style="--hue:#0891b2"><h2>讲义经典例题精讲</h2><div class="ex-item"><div class="ex-head"><b>例 1 · 例题 1：内核三层表推演——三次 open + dup2 与 fork 共享偏移</b><span class="ex-badge">讲义经典例题</span></div><div class="ex-q">设磁盘文件 <code>foo.txt</code> 初始内容为 <code>"abcde"</code>（5 字节），所有系统调用均成功：
+<b>(A)</b> <code>int f1 = open("foo.txt", O_RDONLY); int f2 = open("foo.txt", O_RDONLY); int f3 = open("foo.txt", O_RDONLY); dup2(f2, f3);</code>
+随后依次执行 <code>read(f1, &a, 1); read(f2, &b, 1); read(f3, &c, 1);</code>，求 <code>a, b, c</code> 的值。
+<b>(B)</b> <code>int fd = open("foo.txt", O_RDONLY); char c1, c2; read(fd, &c1, 1);</code> 紧接着 <code>if (fork() == 0) { read(fd, &c2, 1); printf("C:%c%c\n", c1, c2); } else { wait(NULL); read(fd, &c2, 1); printf("P:%c%c\n", c1, c2); }</code>，求最终输出及内核偏移。</div><details><summary>展开分步解析</summary><div class="ex-ans"><b>解答 (A)：<code>a = 'a', b = 'a', c = 'b'</code></b>：
+- 三次独立 <code>open</code> 最初创建三个打开文件表项 A(f1)、B(f2)、C(f3)，初始偏移均为 0。
+- 执行 <code>dup2(f2, f3)</code>：关闭 f3 原先指向的表项 C（<code>refcnt</code> 归 0 释放），令 f3 指向表项 B（此时 B 的 <code>refcnt = 2</code>，f2 与 f3 共享偏移）。
+- <code>read(f1, &a, 1)</code>：从表项 A(pos=0) 读得 <b><code>a = 'a'</code></b>，A.pos → 1。
+- <code>read(f2, &b, 1)</code>：从表项 B(pos=0) 读得 <b><code>b = 'a'</code></b>，B.pos → 1。
+- <code>read(f3, &c, 1)</code>：因 f3 与 f2 共享表项 B，从 B(pos=1) 读得 <b><code>c = 'b'</code></b>，B.pos → 2。
+
+<b>解答 (B)：输出先 <code>C:ab</code> 后 <code>P:ac</code>，最终内核偏移为 3</b>：
+- <code>fork()</code> 前父进程已读走 <code>'a'</code>，故 <code>c1 = 'a'</code>，打开文件表项偏移 <code>pos = 1</code>。
+- <code>fork()</code> 复制用户态变量 <code>c1 = 'a'</code>，同时父子 <code>fd</code> 共享同一个内核打开文件表项（<code>refcnt = 2</code>）。
+- 因父进程调用 <code>wait(NULL)</code> 强制同步，子进程必然先读：从 <code>pos = 1</code> 读得 <code>c2 = 'b'</code>（<code>pos → 2</code>），打印 <b><code>C:ab</code></b> 后退出。
+- 父进程 <code>wait</code> 返回后再读：共享表项已是 <code>pos = 2</code>，故读得 <code>c2 = 'c'</code>（<code>pos → 3</code>），打印 <b><code>P:ac</code></b>。</div></details></div><div class="ex-item"><div class="ex-head"><b>例 2 · 例题 2：O_APPEND + dup 交替写入最终文件内容推演（期末高频压轴）</b><span class="ex-badge">讲义经典例题</span></div><div class="ex-q">分析下列代码执行完毕后，文件 <code>data.txt</code> 的最终内容、长度以及各打开文件表项的最终偏移（所有写入均完整成功）：
+<code>int f1 = open("data.txt", O_CREAT | O_TRUNC | O_RDWR, 0600);</code>
+<code>write(f1, "pqrs", 4);</code>
+<code>int f3 = open("data.txt", O_APPEND | O_WRONLY);</code>
+<code>write(f3, "jklmn", 5);</code>
+<code>int f2 = dup(f1);</code>
+<code>write(f2, "wxyz", 4);</code>
+<code>write(f3, "ef", 2);</code></div><details><summary>展开分步解析</summary><div class="ex-ans"><b>1. 识别打开文件表项</b>：
+- 表项 A（无 <code>O_APPEND</code>）：最初由 <code>f1</code> 指向，<code>dup(f1)</code> 后由 <code>f1</code> 和 <code>f2</code> 共享。
+- 表项 B（带 <b><code>O_APPEND</code></b>）：由第二次独立 <code>open</code> 得到的 <code>f3</code> 单独指向。
+
+<b>2. 逐步追踪表项 A 偏移、表项 B 偏移与文件内容</b>：
+- ① <code>write(f1, "pqrs", 4)</code>：A.pos 从 0 → 4，内容 = <code>"pqrs"</code>（长 4）。
+- ② <code>open(..., O_APPEND)</code>：建表项 B，B.pos = 0，内容仍为 <code>"pqrs"</code>。
+- ③ <code>write(f3, "jklmn", 5)</code>：表项 B 具 <code>O_APPEND</code>，写前原子将 B.pos 移至当前文件末尾 4，写入 5 字节 → B.pos = 9，内容 = <code>"pqrsjklmn"</code>（长 9），<b>注意 A.pos 仍为 4 不变</b>！
+- ④ <code>f2 = dup(f1)</code>：<code>f2</code> 共享表项 A（A.pos = 4）。
+- ⑤ <code>write(f2, "wxyz", 4)</code>：从 A.pos = 4 开始覆盖写入 4 字节（恰好覆盖 <code>"jklm"</code>，保留索引 8 的 <code>'n'</code>！）→ A.pos = 8，内容 = <code>"pqrswxyzn"</code>（长仍为 9）。
+- ⑥ <code>write(f3, "ef", 2)</code>：表项 B 具 <code>O_APPEND</code>，写前原子将写位置设到当前文件末尾 9，追加 <code>"ef"</code> → B.pos = 11，内容 = <b><code>"pqrswxyznef"</code></b>。
+
+<b>最终结论</b>：文件内容为 <b><code>pqrswxyznef</code></b>（长度 11 字节），表项 A 偏移为 8，表项 B 偏移为 11。</div></details></div><div class="ex-item"><div class="ex-head"><b>例 3 · 例题 3：RIO 预读状态追踪与混用裸 read 的数据丢失计算</b><span class="ex-badge">讲义经典例题</span></div><div class="ex-q">某普通文件起始 40 字节为连续数据（下标 0..39）。程序打开该文件得到 <code>fd</code>，执行 <code>rio_readinitb(&rp, fd);</code>，假定首次底层 <code>read</code> 一次性预读了全部 40 字节进 <code>rp.rio_buf</code>。随后程序依次调用：
+1) <code>rio_readlineb(&rp, line, 64)</code> 读取第一行，返回值 <code>7</code>（含 <code>'\n'</code>）；
+2) <code>rio_readnb(&rp, body, 10)</code> 读取 10 字节负载，返回值 <code>10</code>。
+请问：
+(1) 此时 <code>rp.rio_cnt</code>、内核打开文件表偏移 <code>P</code> 与应用逻辑消费位置分别是多少？
+(2) 若紧接着错误地调用 <code>read(fd, extra, 5)</code>（而不是 <code>rio_readnb(&rp, extra, 5)</code>），它会从文件哪个字节下标开始读？有多少字节被跳过？</div><details><summary>展开分步解析</summary><div class="ex-ans"><b>(1) 缓冲状态与位置等式计算</b>：
+- 首次 <code>rio_readlineb</code> 触发内部 <code>rio_read</code> 一次性从内核预读 40 字节，内核偏移立刻推进至 <b><code>P = 40</code></b>，缓冲有效数置为 40。
+- <code>rio_readlineb</code> 消费 7 字节（下标 0..6）后，<code>rio_cnt = 40 - 7 = 33</code>。
+- <code>rio_readnb</code> 消费 10 字节（下标 7..16）后（无需再调内核 <code>read</code>），<b><code>rp.rio_cnt = 33 - 10 = 23</code></b>。
+- 验证核心等式：应用下次应消费的逻辑位置 = <code>P - rio_cnt = 40 - 23 = <b>17</b></code>（即下标 17，紧接已消费的 0..16 之后）。
+
+<b>(2) 混用裸 <code>read(fd, extra, 5)</code> 的后果</b>：
+- 裸 <code>read</code> 直接使用内核打开文件表的当前偏移 <b><code>P = 40</code></b>，完全无视用户态 <code>rp.rio_buf</code> 里尚未消费的 23 字节（下标 17..39）！
+- 因此它会从<b>字节下标 40</b> 开始读取（若文件总长仅 40 字节则直接返回 0 误报 EOF），<b>凭空跳过了 23 字节</b>未读数据！</div></details></div></section>
+    <section class="sec-card" id="sec-exams" style="--hue:#0891b2"><h2>北大历年真题精选（展示 1 / 共收录 1 题）</h2><p class="sec-sum">以下题目直接取自本站真题库（优先展示 2025 / 2024 期末与阶段测验）。想刷全套 1 题请前往 <a href="../final/"><b>对应刷题台 →</b></a></p><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 期末 · A17 (3 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>文件 <code>t.txt</code> 的内容恰好是 4 字节：<code>abcd</code>（示意）</p>
+<div class="code-block lang-c"><div class="code-lang">C</div><pre><code>int main(void){
+    int fd = open(&quot;t.txt&quot;, O_RDONLY);
+    char x, y;
+    fork();
+    read(fd, &amp;x, 1);
+    read(fd, &amp;y, 1);
+    printf(&quot;%c%c\n&quot;, x, y);
+    return 0;
+}</code></pre></div>
+<p>下列哪些可能作为某一次 <code>printf</code> 打印出的那一行内容出现？</p>
+<blockquote><p>本题同时用到「父子进程共享同一个打开文件描述（open file description）」这一系统级 I/O 知识点，属第 17 讲与期末 I/O 部分的交叉题。</p></blockquote>
+<hr></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><strong>ABE</strong></p>
+<p>父子进程共享同一个 open file description，因此 4 次 <code>read</code> 总体上按顺序消耗 <code>a,b,c,d</code>。某个进程读到的两个字节一定是「先后顺序递增」的组合（如 <code>ab</code>/<code>ac</code>/<code>bd</code>/<code>cd</code>…），但不可能倒序（<code>ca</code>）也不可能重复读同一字节（<code>aa</code>）。</p>
+<hr></div></details></div></section>
+
+    <nav class="pager">
+      <a class="pbtn" href="lec17.html"><small>← 上一讲 · Note 17</small><b>信号与非局部跳转</b></a>
+      <a class="pbtn center" href="./index.html">📚 全部 23 讲</a>
+      <a class="pbtn next" href="lec19.html"><small>下一讲 · Note 19 →</small><b>虚拟内存：基础概念篇</b></a>
+    </nav>
+  </main>
+</div>
+
+<footer>
+  <div>Note 18 · 系统级输入输出（System-Level I/O） · 更新于 <time data-updated>2026-12-17 00:19</time>（UTC+8） · Powered by Sept, 2026.</div>
+  <div><a href="../">← ICS 首页</a> · <a href="./index.html">23 讲导航</a> · <a href="../final/">期末刷题台</a> · <a href="../lab/">LAB 中枢</a></div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(s, r){ return (r || document).querySelector(s); };
+  var $$ = function(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  // Theme
+  function syncTheme(){ $('#themeBtn').textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? '🌙' : '☀️'; }
+  $('#themeBtn').addEventListener('click', function(){
+    var n = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', n);
+    try{ localStorage.setItem('icsnotes.theme', n); }catch(e){}
+    syncTheme();
+  });
+  syncTheme();
+
+  // Lecture dropdown jump
+  var jmp = $('#lecJump');
+  if (jmp) jmp.addEventListener('change', function(){ location.href = jmp.value; });
+
+  // Mastered toggle
+  var KEY = 'icsnotes.lecDone', NOTE_ID = '18';
+  var doneMap = {};
+  try{ doneMap = JSON.parse(localStorage.getItem(KEY) || '{}'); }catch(e){}
+  var box = $('#doneBox'), tog = $('#doneToggle');
+  function syncDone(){
+    var on = !!doneMap[NOTE_ID];
+    box.checked = on;
+    tog.classList.toggle('on', on);
+  }
+  box.addEventListener('change', function(){
+    doneMap[NOTE_ID] = box.checked;
+    try{ localStorage.setItem(KEY, JSON.stringify(doneMap)); }catch(e){}
+    syncDone();
+  });
+  syncDone();
+
+  // Copy code buttons
+  $$('.copy-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var code = btn.closest('.code-wrap').querySelector('code').textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(code);
+      btn.textContent = '已复制 ✓';
+      setTimeout(function(){ btn.textContent = '复制代码'; }, 1200);
+    });
+  });
+
+  // API filter
+  var af = $('#apiFilter');
+  if (af) af.addEventListener('input', function(){
+    var q = af.value.trim().toLowerCase();
+    $$('.api-card').forEach(function(c){
+      c.hidden = !!(q && (c.dataset.apiText || '').indexOf(q) < 0);
+    });
+  });
+
+  // Scroll progress & TOC spy
+  var tocLinks = $$('#tocNav a');
+  var targets = tocLinks.map(function(a){ return $(a.getAttribute('href')); });
+  function onScroll(){
+    var st = window.scrollY, h = document.documentElement.scrollHeight - window.innerHeight;
+    $('#progress').style.width = (h > 0 ? st / h * 100 : 0) + '%';
+    var cur = 0;
+    targets.forEach(function(t, i){ if (t && t.getBoundingClientRect().top <= 135) cur = i; });
+    tocLinks.forEach(function(a, i){ a.classList.toggle('active', i === cur); });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  
+        var FSTR='abcdef', ioMode='two_open', ioS=null;
+        function initIo(m){
+          ioMode=m;
+          if(m==='two_open') ioS={fds:[{p:'进程P',fd:3,oft:0},{p:'进程P',fd:4,oft:1}],ofts:[{id:0,pos:0,ref:1,vn:0},{id:1,pos:0,ref:1,vn:0}],logs:['// 两次 open：两个独立 OFT 表项，各自维护独立 offset。']};
+          else if(m==='fork_share') ioS={fds:[{p:'父进程',fd:3,oft:0},{p:'子进程',fd:3,oft:0}],ofts:[{id:0,pos:0,ref:2,vn:0}],logs:['// open 后 fork：父子 FD 指向同一 OFT#0 (ref=2)，共享 file offset！']};
+          else ioS={fds:[{p:'进程P',fd:1,oft:0},{p:'进程P',fd:3,oft:1}],ofts:[{id:0,pos:0,ref:1,vn:1},{id:1,pos:0,ref:1,vn:0}],duped:false,logs:['// 初始：fd=1 指终端(OFT#0)，fd=3 指 foobar.txt(OFT#1)。']};
+          renderIo();
+        }
+        function ioRead(i){
+          var f=ioS.fds[i]; if(f.closed){ioS.logs.push(f.p+' fd='+f.fd+' 已关闭');renderIo();return;}
+          var o=ioS.ofts[f.oft]; if(o.pos>=FSTR.length){ioS.logs.push(f.p+' read → EOF(0)');renderIo();return;}
+          var ch=FSTR[o.pos++]; ioS.logs.push(f.p+' read(fd='+f.fd+',1) → 读到 \''+ch+'\'，OFT#'+o.id+' pos='+o.pos); renderIo();
+        }
+        function ioClose(i){ var f=ioS.fds[i]; if(f.closed)return; f.closed=true; ioS.ofts[f.oft].ref--; ioS.logs.push(f.p+' close(fd='+f.fd+') → OFT#'+f.oft+' ref='+ioS.ofts[f.oft].ref); renderIo(); }
+        function renderIo(){
+          var a=$('#ioActions'); a.innerHTML='';
+          var btns = ioMode==='two_open' ? [['读 fd=3',function(){ioRead(0);}],['读 fd=4',function(){ioRead(1);}],['重置',function(){initIo('two_open');}]]
+                   : ioMode==='fork_share' ? [['父 read(fd,1)',function(){ioRead(0);}],['子 read(fd,1)',function(){ioRead(1);}],['父 close(fd)',function(){ioClose(0);}],['重置',function(){initIo('fork_share');}]]
+                   : [['执行 dup2(3,1)',function(){ if(!ioS.duped){ioS.duped=true;ioS.fds[0].oft=1;ioS.ofts[0].ref=0;ioS.ofts[1].ref=2;ioS.logs.push('dup2(3,1) → fd=1 改指 OFT#1 (ref=2)，原终端 OFT#0 ref=0！');renderIo();} }],['重置',function(){initIo('dup2');}]];
+          btns.forEach(function(x){ var b=document.createElement('button'); b.className='vbtn'; b.textContent=x[0]; b.onclick=x[1]; a.appendChild(b); });
+          var c1='<div class="io-col"><h4>1. 描述符表 (每进程)</h4>'+ioS.fds.map(function(f){return '<div class="io-row'+(f.closed?'':' hl')+'"><span>'+f.p+' fd='+f.fd+'</span><span>'+(f.closed?'已关闭':'→ OFT#'+f.oft)+'</span></div>';}).join('')+'</div>';
+          var c2='<div class="io-col"><h4>2. 打开文件表 (系统)</h4>'+ioS.ofts.map(function(o){return '<div class="io-row'+(o.ref>0?' hl':'')+'"><span>OFT#'+o.id+' (ref='+o.ref+')</span><span>pos='+o.pos+' → vn#'+o.vn+'</span></div>';}).join('')+'</div>';
+          var mp=Math.max.apply(null,ioS.ofts.filter(function(o){return o.vn===0;}).map(function(o){return o.pos;}));
+          var c3='<div class="io-col"><h4>3. v-node (foobar.txt)</h4><div class="io-row hl"><span>vn#0</span><span>size=6B</span></div><div class="io-file-strip">'+FSTR.split('').map(function(ch,i){return '<div class="io-ch'+(i===mp?' cur':(i<mp?' read':''))+'">'+ch+'</div>';}).join('')+'</div></div>';
+          $('#ioTables').innerHTML=c1+c2+c3;
+          $('#ioLog').innerHTML=ioS.logs.slice(-4).map(function(l){return '<div>'+l+'</div>';}).join('');
+        }
+        $$('[data-io]').forEach(function(b){ b.addEventListener('click',function(){ $$('[data-io]').forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); initIo(b.dataset.io); }); });
+        initIo('two_open');
+        
+})();
+</script>
+</body>
+</html>

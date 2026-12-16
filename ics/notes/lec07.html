@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Note 07 · 机器级编程：数据 | ICS 知识点复习站</title>
+<meta name="theme-color" content="#f5f7fb">
+<script>
+(function(){
+  try{
+    var t = localStorage.getItem('icsnotes.theme') || localStorage.getItem('theme');
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  }catch(e){}
+})();
+</script>
+<style>
+:root{
+  --bg:#f5f7fb; --bg2:#edf1f8; --panel:#ffffff; --panel2:#f8fafd;
+  --line:#e2e8f0; --line2:#cbd5e1;
+  --ink:#0f172a; --ink2:#334155; --muted:#475569; --faint:#64748b;
+  --primary:#2563eb; --primary2:#1d4ed8; --primary-soft:#eff6ff; --primary-border:#bfdbfe;
+  --teal:#0d9488; --teal-soft:#f0fdfa; --teal-border:#99f6e4;
+  --violet:#6d28d9; --violet-soft:#f5f3ff; --violet-border:#ddd6fe;
+  --ok:#059669; --ok-soft:#ecfdf5; --ok-border:#a7f3d0;
+  --warn:#d97706; --warn-soft:#fffbeb; --warn-border:#fde68a;
+  --danger:#e11d48; --danger-soft:#fff1f2; --danger-border:#fecdd3;
+  --code-bg:#f8fafc; --code-ink:#1e293b;
+  --mono:ui-monospace,"Cascadia Code","JetBrains Mono","SFMono-Regular",Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --nav:60px; --r:16px;
+  --shadow:0 1px 2px rgba(15,23,42,.04), 0 8px 24px -16px rgba(15,23,42,.16);
+  --shadow-lg:0 4px 14px rgba(15,23,42,.06), 0 20px 38px -22px rgba(37,99,235,.2);
+}
+html[data-theme="dark"]{
+  --bg:#0b0f17; --bg2:#101624; --panel:#131a28; --panel2:#172033;
+  --line:#233046; --line2:#334563;
+  --ink:#f1f5f9; --ink2:#cbd5e1; --muted:#94a3b8; --faint:#64748b;
+  --primary:#60a5fa; --primary2:#93c5fd; --primary-soft:rgba(37,99,235,.18); --primary-border:rgba(96,165,250,.32);
+  --teal:#2dd4bf; --teal-soft:rgba(13,148,136,.16); --teal-border:rgba(45,212,191,.32);
+  --violet:#a78bfa; --violet-soft:rgba(109,40,217,.18); --violet-border:rgba(167,139,250,.32);
+  --ok:#34d399; --ok-soft:rgba(5,150,105,.16); --ok-border:rgba(52,211,153,.32);
+  --warn:#fbbf24; --warn-soft:rgba(217,119,6,.16); --warn-border:rgba(251,191,36,.32);
+  --danger:#fb7185; --danger-soft:rgba(225,29,72,.16); --danger-border:rgba(251,113,133,.32);
+  --code-bg:#0d1320; --code-ink:#dbe4f0;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 12px 28px -18px rgba(0,0,0,.85);
+  --shadow-lg:0 8px 24px rgba(0,0,0,.55), 0 22px 44px -22px rgba(0,0,0,.95);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--bg); color:var(--ink); font-family:var(--sans);
+  font-size:15px; line-height:1.75; -webkit-font-smoothing:antialiased; overflow-x:hidden;
+}
+::selection{background:var(--primary-soft); color:var(--primary2)}
+a{color:var(--primary); text-decoration:none}
+a:hover{text-decoration:underline}
+code,pre,.mono{font-family:var(--mono)}
+code{background:var(--code-bg); border:1px solid var(--line); padding:1px 5px; border-radius:5px; font-size:12.6px; color:var(--primary2)}
+pre{margin:10px 0; background:var(--code-bg); border:1px solid var(--line); border-radius:11px; padding:12px 14px; overflow-x:auto}
+pre code{background:none; border:0; padding:0; color:var(--code-ink); font-size:12.7px; line-height:1.65; white-space:pre}
+button{font-family:inherit; cursor:pointer}
+h1,h2,h3,h4{margin:0; line-height:1.3; font-weight:800; letter-spacing:-.015em}
+*{scrollbar-width:thin; scrollbar-color:var(--line2) transparent}
+
+.bg-wash{
+  position:fixed; inset:0; z-index:-2; pointer-events:none;
+  background:
+    radial-gradient(1100px 520px at 10% -8%, rgba(37,99,235,.08), transparent 60%),
+    radial-gradient(900px 460px at 92% -4%, rgba(13,148,136,.07), transparent 56%),
+    linear-gradient(180deg, var(--bg), var(--bg2));
+}
+.progress{position:fixed; top:0; left:0; height:3px; width:0; z-index:70; background:linear-gradient(90deg,var(--primary),var(--teal),var(--violet))}
+
+/* Topbar */
+.topbar{
+  position:sticky; top:0; z-index:50; height:var(--nav);
+  background:color-mix(in srgb, var(--panel) 88%, transparent);
+  backdrop-filter:saturate(180%) blur(14px); -webkit-backdrop-filter:saturate(180%) blur(14px);
+  border-bottom:1px solid var(--line);
+  display:flex; align-items:center; gap:10px; padding:0 clamp(14px,2.5vw,26px);
+}
+.brand{display:flex; align-items:center; gap:9px; font-weight:800; color:var(--ink); white-space:nowrap; text-decoration:none}
+.brand:hover{text-decoration:none}
+.brand .logo{
+  width:28px; height:28px; border-radius:8px; display:grid; place-items:center;
+  background:linear-gradient(135deg, var(--primary), var(--teal)); color:#fff;
+  font-family:var(--mono); font-size:13.5px; font-weight:800;
+}
+.brand small{color:var(--faint); font-weight:600; font-size:11.5px; margin-left:4px}
+.top-right{display:flex; align-items:center; gap:7px; margin-left:auto; flex-wrap:nowrap}
+.chip-link{
+  display:inline-flex; align-items:center; gap:5px; padding:5px 12px; border-radius:999px;
+  font-size:12.5px; font-weight:600; background:var(--panel2); color:var(--ink2);
+  border:1px solid var(--line); transition:.15s; white-space:nowrap;
+}
+.chip-link:hover{border-color:var(--primary); color:var(--primary2); text-decoration:none}
+.chip-link.primary{background:var(--primary); color:#fff; border-color:var(--primary)}
+.chip-link.primary:hover{filter:brightness(1.06); color:#fff}
+.lec-select{
+  background:var(--panel); border:1px solid var(--line2); color:var(--ink);
+  border-radius:999px; padding:5px 12px; font-size:12.5px; font-weight:600; max-width:240px;
+}
+.icon-btn{
+  width:34px; height:34px; border-radius:10px; border:1px solid var(--line);
+  background:var(--panel); color:var(--muted); display:grid; place-items:center; font-size:15px; flex:none;
+}
+.icon-btn:hover{border-color:var(--primary); color:var(--primary)}
+
+/* Index Hub Page */
+.hub-wrap{max-width:1280px; margin:0 auto; padding:28px clamp(14px,3vw,28px) 64px}
+.hub-hero{
+  background:var(--panel); border:1px solid var(--line); border-radius:22px;
+  padding:28px clamp(20px,3vw,36px); margin-bottom:26px; box-shadow:var(--shadow-lg);
+  position:relative; overflow:hidden;
+}
+.hub-hero::before{content:""; position:absolute; top:0; left:0; right:0; height:4px; background:linear-gradient(90deg,var(--primary),var(--teal),var(--violet))}
+.hub-hero h1{font-size:clamp(26px,4vw,38px); margin:10px 0}
+.hub-hero h1 span{background:linear-gradient(120deg,var(--primary),var(--teal) 55%,var(--violet)); -webkit-background-clip:text; background-clip:text; color:transparent}
+.hub-hero p{color:var(--muted); max-width:860px; margin:0 0 18px; font-size:15px}
+.hub-bar{display:flex; gap:12px; flex-wrap:wrap; align-items:center}
+.hub-search{
+  flex:1; min-width:240px; background:var(--panel2); border:1.5px solid var(--line2); color:var(--ink);
+  border-radius:12px; padding:9px 14px; font-size:14px;
+}
+.hub-search:focus{outline:none; border-color:var(--primary); background:var(--panel); box-shadow:0 0 0 3px var(--primary-soft)}
+.hub-prog{display:flex; align-items:center; gap:10px; background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:8px 14px; font-size:13px; color:var(--ink2)}
+.hub-prog .bar{width:110px; height:8px; background:var(--bg2); border-radius:99px; overflow:hidden}
+.hub-prog .bar i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--primary),var(--ok)); transition:width .3s}
+
+.phase-sec{margin-bottom:28px}
+.phase-head{display:flex; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap}
+.phase-head h2{font-size:18px; color:var(--ink)}
+.phase-head .cnt{font-family:var(--mono); font-size:12px; color:var(--faint); background:var(--panel); border:1px solid var(--line); padding:2px 9px; border-radius:999px}
+.lec-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(310px,1fr)); gap:15px}
+.lec-btn{
+  --hue:var(--primary);
+  display:flex; flex-direction:column; gap:9px;
+  background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--hue);
+  border-radius:16px; padding:17px 18px 15px; color:var(--ink);
+  box-shadow:var(--shadow); transition:.18s ease; text-decoration:none; position:relative;
+}
+.lec-btn:hover{transform:translateY(-3px); border-color:var(--hue); box-shadow:var(--shadow-lg); text-decoration:none}
+.lec-btn.mastered{background:linear-gradient(180deg, var(--ok-soft), var(--panel) 55%)}
+.lec-btn-top{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+.lec-num{font-family:var(--mono); font-size:12px; font-weight:800; color:#fff; background:var(--hue); padding:2px 9px; border-radius:7px}
+.lec-lid{font-family:var(--mono); font-size:11.5px; font-weight:700; color:var(--muted); background:var(--panel2); border:1px solid var(--line); padding:1px 7px; border-radius:6px}
+.pill-hot{font-size:11px; font-weight:700; color:var(--danger); background:var(--danger-soft); border:1px solid var(--danger-border); padding:1px 8px; border-radius:999px}
+.pill-viz{font-size:11px; font-weight:700; color:var(--teal); background:var(--teal-soft); border:1px solid var(--teal-border); padding:1px 8px; border-radius:999px}
+.pill-done{margin-left:auto; font-size:11px; font-weight:700; color:var(--ok); background:var(--ok-soft); border:1px solid var(--ok-border); padding:1px 8px; border-radius:999px}
+.lec-btn h3{font-size:16.5px; color:var(--ink); margin-top:2px}
+.lec-btn .sub{font-size:12.8px; color:var(--muted); line-height:1.55; margin:0}
+.lec-tags{display:flex; gap:5px; flex-wrap:wrap}
+.lec-tags span{font-size:11.2px; font-family:var(--mono); color:var(--ink2); background:var(--panel2); border:1px solid var(--line); padding:1px 7px; border-radius:6px}
+.lec-foot{display:flex; align-items:center; justify-content:space-between; margin-top:auto; padding-top:9px; border-top:1px solid var(--line); font-size:12px; color:var(--faint); font-family:var(--mono)}
+.lec-foot .go{font-family:var(--sans); font-weight:700; color:var(--hue)}
+
+/* Single Lecture Page Layout */
+.shell{max-width:1380px; margin:0 auto; display:grid; grid-template-columns:256px minmax(0,1fr); gap:24px; padding:22px clamp(14px,2.5vw,26px) 64px}
+.sidebar{
+  position:sticky; top:calc(var(--nav) + 18px); align-self:start;
+  max-height:calc(100vh - var(--nav) - 34px); overflow-y:auto;
+  background:var(--panel); border:1px solid var(--line); border-radius:18px;
+  padding:15px 13px; box-shadow:var(--shadow);
+}
+.side-title{font-size:11.5px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--faint); margin:2px 8px 10px}
+.toc{display:flex; flex-direction:column; gap:3px}
+.toc a{display:block; padding:6px 10px; border-radius:9px; font-size:12.8px; font-weight:600; color:var(--ink2); border:1px solid transparent; transition:.14s}
+.toc a:hover{background:var(--panel2); border-color:var(--line); text-decoration:none}
+.toc a.active{background:var(--primary-soft); border-color:var(--primary-border); color:var(--primary2)}
+.toc .sep{height:1px; background:var(--line); margin:7px 4px}
+
+.lec-hero{
+  --hue:var(--primary);
+  background:var(--panel); border:1px solid var(--line); border-top:4px solid var(--hue);
+  border-radius:20px; padding:24px clamp(18px,3vw,30px); margin-bottom:20px; box-shadow:var(--shadow-lg);
+}
+.lec-hero-top{display:flex; align-items:center; gap:9px; flex-wrap:wrap; margin-bottom:10px}
+.lec-hero h1{font-size:clamp(22px,3.2vw,32px); margin-bottom:8px}
+.lec-hero .sub{font-size:14.2px; font-weight:600; color:var(--muted); margin:0 0 12px}
+.lec-hero .ov{font-size:14.8px; color:var(--ink2); margin:0 0 16px}
+.done-toggle{
+  margin-left:auto; display:inline-flex; align-items:center; gap:6px; cursor:pointer;
+  font-size:13px; font-weight:700; padding:5px 13px; border-radius:999px;
+  background:var(--panel2); border:1px solid var(--line2); color:var(--ink2);
+}
+.done-toggle.on{background:var(--ok-soft); border-color:var(--ok-border); color:var(--ok)}
+
+.sec-card{
+  --hue:var(--primary);
+  background:var(--panel); border:1px solid var(--line); border-radius:18px;
+  padding:22px clamp(16px,2.8vw,28px); margin-bottom:18px; box-shadow:var(--shadow);
+  scroll-margin-top:calc(var(--nav) + 16px);
+}
+.sec-card h2{font-size:19px; color:var(--ink); margin-bottom:10px; display:flex; align-items:center; gap:9px}
+.sec-card h2::before{content:""; width:4px; height:20px; border-radius:3px; background:var(--hue); flex:none}
+.sec-sum{color:var(--muted); font-size:14.4px; margin:0 0 12px}
+.sec-bullets{margin:0; padding-left:20px}
+.sec-bullets li{margin:7px 0; color:var(--ink2); font-size:14.5px}
+.sec-bullets li b{color:var(--ink)}
+
+.table-wrap{overflow-x:auto; margin:14px 0}
+.ntable{width:100%; border-collapse:collapse; font-size:13.4px}
+.ntable th{background:var(--panel2); color:var(--ink); font-weight:700; text-align:left; padding:8px 11px; border:1px solid var(--line); white-space:nowrap}
+.ntable td{padding:8px 11px; border:1px solid var(--line); color:var(--ink2); vertical-align:top}
+.ntable tbody tr:nth-child(even) td{background:color-mix(in srgb, var(--panel2) 55%, var(--panel))}
+
+.code-wrap{margin:14px 0; border:1px solid var(--line); border-radius:12px; overflow:hidden; background:var(--code-bg)}
+.code-bar{display:flex; align-items:center; justify-content:space-between; padding:6px 12px; background:var(--panel2); border-bottom:1px solid var(--line); font-family:var(--mono); font-size:12px; color:var(--muted)}
+.copy-btn{border:1px solid var(--line2); background:var(--panel); color:var(--ink2); border-radius:7px; padding:2px 9px; font-size:11.5px; font-weight:600}
+.copy-btn:hover{border-color:var(--primary); color:var(--primary2)}
+.code-wrap pre{margin:0; border:0; border-radius:0}
+
+.callout{margin:14px 0; padding:12px 15px; border-radius:12px; font-size:13.8px; border:1px solid var(--line); border-left-width:4px}
+.callout b{display:block; margin-bottom:4px}
+.callout.warn{background:var(--warn-soft); border-color:var(--warn-border); border-left-color:var(--warn); color:var(--ink2)}
+.callout.warn b{color:var(--warn)}
+.callout.tip{background:var(--ok-soft); border-color:var(--ok-border); border-left-color:var(--ok); color:var(--ink2)}
+.callout.tip b{color:var(--ok)}
+.callout.info{background:var(--primary-soft); border-color:var(--primary-border); border-left-color:var(--primary); color:var(--ink2)}
+.callout.info b{color:var(--primary2)}
+
+/* API Reference Section */
+.api-search{width:100%; max-width:360px; background:var(--panel2); border:1px solid var(--line2); color:var(--ink); border-radius:10px; padding:7px 12px; font-size:13.2px; margin-bottom:14px}
+.api-group{margin-bottom:18px}
+.api-group:last-child{margin-bottom:0}
+.api-group h3{font-size:14.5px; color:var(--hue); margin-bottom:10px; padding-bottom:5px; border-bottom:1.5px solid var(--line)}
+.api-list{display:flex; flex-direction:column; gap:10px}
+.api-card{background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:12px 15px}
+.api-top{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:6px}
+.api-name{font-family:var(--mono); font-size:14px; font-weight:800; color:var(--hue)}
+.api-sig{font-family:var(--mono); font-size:12.6px; background:var(--code-bg); border:1px solid var(--line); padding:3px 9px; border-radius:7px; color:var(--code-ink); overflow-x:auto; max-width:100%}
+.api-meta{display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:8px; font-size:13px; color:var(--ink2)}
+.api-meta div span{font-weight:700; color:var(--ink)}
+
+/* Traps & Worked Examples & Past Exam Questions */
+.trap-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:9px}
+.trap-list li{background:var(--warn-soft); border:1px solid var(--warn-border); border-left:4px solid var(--warn); border-radius:11px; padding:10px 14px; font-size:14px; color:var(--ink2)}
+.trap-list li b{color:var(--ink)}
+
+.ex-item{background:var(--panel2); border:1px solid var(--line); border-radius:13px; padding:14px 16px; margin-bottom:12px}
+.ex-item:last-child{margin-bottom:0}
+.ex-head{display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:7px}
+.ex-badge{font-family:var(--mono); font-size:11.5px; font-weight:700; color:var(--primary2); background:var(--primary-soft); border:1px solid var(--primary-border); padding:2px 9px; border-radius:999px}
+.ex-q{font-size:14px; color:var(--ink); line-height:1.7}
+.ex-item details{margin-top:9px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:9px 13px}
+.ex-item summary{cursor:pointer; font-size:13px; font-weight:700; color:var(--ok); user-select:none}
+.ex-ans{margin-top:8px; font-size:13.6px; color:var(--ink2); line-height:1.72}
+.ex-q table,.ex-ans table{border-collapse:collapse; width:100%; font-size:12.8px; margin:8px 0}
+.ex-q th,.ex-q td,.ex-ans th,.ex-ans td{border:1px solid var(--line); padding:5px 8px; text-align:left}
+.ex-q img,.ex-ans img{max-width:100%; height:auto; border-radius:8px; background:#fff; padding:4px; border:1px solid var(--line)}
+
+/* Prev / Next Footer Nav */
+.pager{display:grid; grid-template-columns:1fr auto 1fr; gap:12px; margin-top:24px; align-items:stretch}
+.pbtn{
+  display:flex; flex-direction:column; justify-content:center; gap:2px;
+  background:var(--panel); border:1px solid var(--line); border-radius:14px;
+  padding:13px 16px; color:var(--ink); box-shadow:var(--shadow); transition:.16s;
+}
+.pbtn:hover{border-color:var(--primary); transform:translateY(-2px); text-decoration:none}
+.pbtn small{font-size:11.5px; color:var(--faint); font-family:var(--mono)}
+.pbtn b{font-size:14px; color:var(--ink)}
+.pbtn.next{text-align:right}
+.pbtn.center{align-items:center; justify-content:center; font-weight:700; color:var(--primary2)}
+
+/* Embedded Visualizers */
+.viz-box{background:var(--panel2); border:1.5px solid color-mix(in srgb,var(--hue) 32%,var(--line)); border-radius:15px; padding:16px 18px}
+.ctrl-row{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px}
+.vbtn{border:1px solid var(--line2); background:var(--panel); color:var(--ink2); padding:6px 12px; border-radius:9px; font-size:12.6px; font-weight:600; transition:.14s}
+.vbtn:hover{border-color:var(--hue); color:var(--ink)}
+.vbtn.on,.vbtn.primary{background:var(--hue); border-color:var(--hue); color:#fff}
+.vbtn.danger{background:var(--danger-soft); border-color:var(--danger-border); color:var(--danger)}
+.vbtn.ok{background:var(--ok-soft); border-color:var(--ok-border); color:var(--ok)}
+.s-stats{display:flex; gap:9px; flex-wrap:wrap; font-family:var(--mono); font-size:12.5px; margin-bottom:10px}
+.s-stat{background:var(--panel); border:1px solid var(--line); border-radius:9px; padding:6px 11px}
+.s-stat b{color:var(--primary2); font-size:14.5px}
+.mem-bytes{display:flex; gap:6px; flex-wrap:wrap; margin:8px 0}
+.mbyte{background:var(--panel); border:1.5px solid var(--line2); border-radius:9px; padding:6px 10px; text-align:center; font-family:var(--mono); min-width:68px}
+.mbyte b{display:block; font-size:14px; color:var(--primary2)}
+.mbyte span{font-size:10.5px; color:var(--faint)}
+.fplot{width:100%; height:72px; background:var(--panel); border:1px solid var(--line); border-radius:11px; margin:8px 0}
+.ftable-wrap{max-height:220px; overflow-y:auto; border:1px solid var(--line); border-radius:10px}
+.s-grid{display:flex; flex-wrap:wrap; gap:3px; margin:10px 0; padding:12px; background:var(--panel); border:1px solid var(--line); border-radius:12px}
+.s-cell{width:38px; height:40px; border-radius:7px; display:flex; flex-direction:column; align-items:center; justify-content:center; font-family:var(--mono); font-size:10.5px; font-weight:700}
+.s-cell.data{color:#fff}
+.s-cell.pad{background:repeating-linear-gradient(45deg,var(--bg2),var(--bg2) 4px,var(--line) 4px,var(--line) 8px); color:var(--faint); border:1px solid var(--line2)}
+.s-cell small{font-size:9px; opacity:.85}
+.pipe-table{width:100%; border-collapse:separate; border-spacing:4px; font-family:var(--mono); font-size:12px}
+.pipe-table th{color:var(--faint); font-size:11px; text-align:center; padding:4px}
+.pipe-table td.inst{text-align:left; font-weight:700; color:var(--ink); white-space:nowrap; padding:6px 10px; background:var(--panel); border:1px solid var(--line); border-radius:8px}
+.pipe-cell{text-align:center; padding:6px 4px; border-radius:8px; font-weight:800; min-width:44px; border:1px solid transparent}
+.pipe-cell.F{background:#dbeafe; color:#1e40af} .pipe-cell.D{background:#ede9fe; color:#5b21b6}
+.pipe-cell.E{background:#fef3c7; color:#92400e} .pipe-cell.M{background:#d1fae5; color:#065f46}
+.pipe-cell.W{background:#fce7f3; color:#9d174d} .pipe-cell.STALL{background:#fee2e2; color:#b91c1c; border-style:dashed; border-color:#f87171}
+.pipe-cell.BUBBLE{background:#f1f5f9; color:#64748b; border-style:dashed; border-color:#94a3b8}
+.pipe-cell.cur{box-shadow:0 0 0 2.5px var(--primary)} .pipe-cell.dim{opacity:.22}
+.amat-bar{display:flex; height:28px; border-radius:10px; overflow:hidden; margin:10px 0; border:1px solid var(--line)}
+.amat-seg{display:flex; align-items:center; justify-content:center; font-family:var(--mono); font-size:11px; font-weight:700; color:#fff; white-space:nowrap; overflow:hidden}
+.io-tables{display:grid; grid-template-columns:1fr 1.1fr 1fr; gap:12px; margin:10px 0}
+.io-col{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px}
+.io-col h4{font-size:12px; color:var(--primary2); margin-bottom:8px; font-family:var(--mono)}
+.io-row{background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:7px 10px; margin-bottom:6px; font-family:var(--mono); font-size:12px; display:flex; justify-content:space-between; gap:6px}
+.io-row.hl{border-color:var(--ok); background:var(--ok-soft)}
+.io-file-strip{display:flex; gap:4px; margin-top:8px; font-family:var(--mono)}
+.io-ch{width:28px; height:28px; border-radius:7px; display:grid; place-items:center; border:1px solid var(--line2); background:var(--panel2); font-weight:700}
+.io-ch.cur{background:var(--primary); color:#fff} .io-ch.read{background:var(--ok-soft); color:var(--ok)}
+.vm-steps{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:12px 0}
+.vm-box{background:var(--panel); border:1.5px solid var(--line); border-radius:12px; padding:11px 12px; font-size:12.5px}
+.vm-box.ok{border-color:var(--ok); background:var(--ok-soft)} .vm-box.warn{border-color:var(--warn); background:var(--warn-soft)} .vm-box.bad{border-color:var(--danger); background:var(--danger-soft)}
+.vm-box b{display:block; font-family:var(--mono); font-size:12px; margin-bottom:4px; color:var(--ink)}
+.buf-slots{display:flex; gap:8px; margin:10px 0; flex-wrap:wrap}
+.bslot{width:54px; height:44px; border-radius:10px; border:1.5px dashed var(--line2); background:var(--panel); display:grid; place-items:center; font-family:var(--mono); font-weight:800; color:var(--faint)}
+.bslot.full{border-style:solid; border-color:var(--primary); background:var(--primary-soft); color:var(--primary2)}
+.sem-row{display:flex; gap:10px; flex-wrap:wrap; margin:10px 0}
+.sem-pill{font-family:var(--mono); font-size:13px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:6px 12px}
+.sem-pill b{font-size:15px; color:var(--primary2)} .sem-pill.dead{border-color:var(--danger); background:var(--danger-soft); color:var(--danger)}
+.var-chips{display:flex; gap:8px; flex-wrap:wrap; margin:10px 0}
+.vchip{padding:6px 12px; border-radius:10px; border:1.5px solid var(--line2); background:var(--panel); font-family:var(--mono); font-size:12.5px; font-weight:600; color:var(--ink2)}
+.vchip.picked{border-color:var(--primary); background:var(--primary-soft); color:var(--primary2)}
+.vchip.right{border-color:var(--ok); background:var(--ok-soft); color:var(--ok)} .vchip.wrong{border-color:var(--danger); background:var(--danger-soft); color:var(--danger)}
+input[type=text],input[type=number]{background:var(--panel); border:1px solid var(--line2); color:var(--ink); border-radius:9px; padding:6px 10px; font-family:var(--mono); font-size:13px}
+
+footer{max-width:1380px; margin:0 auto; padding:22px clamp(14px,2.5vw,26px) 42px; border-top:1px solid var(--line); display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; font-family:var(--mono); font-size:12.5px; color:var(--faint)}
+footer a{color:var(--muted); font-weight:600}
+
+@media (max-width:960px){
+  .shell{grid-template-columns:1fr}
+  .sidebar{position:static; max-height:none}
+  .io-tables,.vm-steps,.pager{grid-template-columns:1fr}
+  .lec-select{display:none}
+}
+</style>
+</head>
+<body>
+<div class="bg-wash" aria-hidden="true"></div>
+<div class="progress" id="progress"></div>
+
+<header class="topbar">
+  <a class="brand" href="./index.html" title="返回全部 23 讲总览">
+    <span class="logo">∑</span>
+    <span>ICS 23 讲复习站<small>Note 07</small></span>
+  </a>
+  <select class="lec-select" id="lecJump" aria-label="快速切换讲次"><option value="lec02.html">Note 02 · 位、字节与整数</option><option value="lec03.html">Note 03 · 浮点数</option><option value="lec04.html">Note 04 · 机器级编程基础</option><option value="lec05.html">Note 05 · 机器级编程：控制</option><option value="lec06.html">Note 06 · 机器级编程：过程调用</option><option value="lec07.html" selected>Note 07 · 机器级编程：数据</option><option value="lec08.html">Note 08 · 机器级编程：高级主题</option><option value="lec09.html">Note 09 · 指令集架构与逻辑设计</option><option value="lec10.html">Note 10 · 顺序处理器设计</option><option value="lec11.html">Note 11 · 流水线处理器设计</option><option value="lec12.html">Note 12 · 存储层次结构</option><option value="lec13.html">Note 13 · 高速缓存存储器</option><option value="lec14.html">Note 14 · 程序性能优化</option><option value="lec15.html">Note 15 · 链接（Linking）</option><option value="lec16.html">Note 16 · 异常控制流与进程控制</option><option value="lec17.html">Note 17 · 信号与非局部跳转</option><option value="lec18.html">Note 18 · 系统级输入输出（System-Level I/O） 🔥</option><option value="lec19.html">Note 19 · 虚拟内存：基础概念篇 🔥</option><option value="lec20.html">Note 20 · 虚拟内存：系统实现篇 🔥</option><option value="lec21.html">Note 21 · 动态内存分配与垃圾回收 🔥</option><option value="lec22.html">Note 22 · 计算机网络基础 🔥</option><option value="lec23.html">Note 23 · 网络编程：Socket、RIO、HTTP 与 Tiny Web Server 🔥</option><option value="lec24.html">Note 24 · 并发编程与线程同步 🔥</option></select>
+  <div class="top-right">
+    <a class="chip-link" href="./index.html">← 全部 23 讲</a>
+    <a class="chip-link" href="../lab/">LAB 中枢</a>
+    <a class="chip-link primary" href="../final/">期末刷题 →</a>
+    <button class="icon-btn" id="themeBtn" title="切换浅色 / 深色主题" aria-label="切换主题">☀️</button>
+  </div>
+</header>
+
+<div class="shell">
+  <aside class="sidebar">
+    <div class="side-title">本讲目录 · Note 07</div>
+    <nav class="toc" id="tocNav"><a href="#s1">一、一维数组连续布局、指针算术与数组名退化例外</a><a href="#s2">二、二维连续数组：行优先布局、定长/变长矩阵与三种传参辨析</a><a href="#s3">三、多级数组（指针数组）：二次访存与布局对比</a><a href="#s4">四、结构体成员偏移、链表汇编与自然对齐手算规则</a><a href="#s5">五、尾部填充必要性、结构体数组步长与字段重排</a><a href="#s6">六、x86-64 浮点编程：XMM 寄存器、标量/SIMD 与 NaN 无序比较</a><a href="#s7">七、复杂 C 指针与数组声明：从内向外读类型与 sizeof 辨析</a><div class="sep"></div><a href="#sec-apis">📚 全量函数 / API / 指令速查</a><a href="#sec-viz">🛠️ 交互可视化实验室</a><a href="#sec-traps">⚠ 高频易错陷阱</a><a href="#sec-worked">💡 讲义经典例题</a><a href="#sec-exams">📌 北大真题精选 (6 / 60)</a></nav>
+  </aside>
+
+  <main>
+    <section class="lec-hero" style="--hue:#9333ea">
+      <div class="lec-hero-top">
+        <span class="lec-num">Note 07</span>
+        <span class="lec-lid">对应 L7</span>
+        <span class="lec-lid">二、程序的机器级表示（Note 04–08）</span>
+        
+        <label class="done-toggle" id="doneToggle"><input type="checkbox" id="doneBox"> 标记本讲已掌握</label>
+      </div>
+      <h1>机器级编程：数据</h1>
+      <p class="sub">Machine-Level Programming IV: Data · 数组、结构体对齐、XMM 浮点与复杂声明</p>
+      <p class="ov">本讲系统解析 C 语言复合数据结构与浮点运算在 x86-64（LP64 / System V AMD64）下的字节布局与指令实现。内容覆盖一维数组与指针算术、数组名退化例外（sizeof 与 &A）、行优先二维数组（定长/变长/扁平化）与多级指针数组的两级访存对比、结构体成员偏移与内部/尾部对齐填充的手算规则、XMM 128 位浮点寄存器的标量/SIMD 操作及 NaN 无序比较（ZF/PF/CF），以及从内向外解读复杂 C 指针/数组声明的方法。结构体对齐计算、二维数组 vs 指针数组辨析以及复杂声明 sizeof 是绝对必考大题。</p>
+      <div class="lec-tags"><span>数组与指针算术</span><span>二维行优先布局</span><span>多级指针数组</span><span>结构体对齐与填充</span><span>XMM 与 SSE 浮点</span><span>ucomisd 无序 NaN</span><span>复杂 C 声明解读</span></div>
+    </section>
+
+    <section class="sec-card" id="s1" style="--hue:#9333ea">
+<h2>一、一维数组连续布局、指针算术与数组名退化例外</h2>
+<p class="sec-sum">声明 <code>T A[L]</code> 在内存中分配 <code>L · sizeof(T)</code> 字节连续空间。在机器层面，下标运算 <code>a[i]</code> 就是按元素大小缩放的地址计算 <code>*(a + i)</code>，而指针加 1 的步长永远由“所指向对象的类型”决定。</p>
+<ul class="sec-bullets"><li><b>地址与指针算术公式</b>：设 <code>sizeof(T) = K</code>，首地址为 <code>x</code>，则 <code>addr(A[i]) = x + i·K</code>，<code>addr(p + i) = addr(p) + i·K</code>，指针相减返回相差的元素个数（非字节数）。</li><li><b>数组名退化（Array Decay）及两大例外</b>：在绝大多数表达式中，数组名 <code>A</code> 自动转为指向首元素的指针 <code>T *</code>；但 <b><code>sizeof A</code></b>（返回整个数组字节数，如 <code>int a[5]</code> 为 20）与 <b><code>&amp;A</code></b>（类型为 <code>int (*)[5]</code>，虽数值地址等于 <code>x</code>，但 <b><code>&amp;A + 1</code> 前进 20 字节</b>，而 <code>A + 1</code> 仅前进 4 字节）<b>不发生退化</b>！</li><li><b>数组形参自动调整为指针</b>：<code>int get_digit(zip_dig z, int digit)</code> 中，形参 <code>z</code> 实际是 <code>int *</code>（仅 8 字节），丢失了原数组长度，对应单条寻址指令 <code>movl (%rdi,%rsi,4), %eax</code>。</li><li><b>边界规则与越界 UB</b>：形成末尾后一位指针 <code>a + L</code> 允许用于比较或相减，但绝不可解引用；读取 <code>a[L]</code> 是未定义行为（UB）。</li><li><b><code>zincr</code> 循环汇编特征</b>：对 <code>size_t i</code> 递增循环，编译器使用原地读-改-写指令 <code>addl $1, (%rdi,%rax,4)</code> 配合无符号 <code>cmpq $4, %rax; jbe .Lbody</code>。</li></ul>
+<div class="table-wrap"><table class="ntable"><thead><tr><th>表达式（int val[5]={1,5,2,1,3}，首址 x）</th><th>类型</th><th>数值结果或地址</th><th>说明</th></tr></thead><tbody><tr><td>val[4]</td><td>int</td><td>3</td><td>读取 x + 16 处的 4 字节整数</td></tr><tr><td>val / &amp;val[0]</td><td>int *</td><td>x</td><td>加 1 前进 4 字节（x + 4）</td></tr><tr><td>&amp;val</td><td>int (*)[5]</td><td>x</td><td>指向整个数组！&amp;val + 1 为 x + 20</td></tr><tr><td>val + 2 / &amp;val[2]</td><td>int *</td><td>x + 8</td><td>仅算地址，不读内存</td></tr><tr><td>*(val + 1)</td><td>int</td><td>5</td><td>等价于 val[1]</td></tr><tr><td>&amp;val[3] - &amp;val[1]</td><td>ptrdiff_t</td><td>2</td><td>返回元素个数差，不是 8 字节</td></tr><tr><td>val[5]</td><td>int</td><td>未定义行为 (UB)</td><td>越界访问，绝不可依赖相邻内存</td></tr></tbody></table></div>
+</section><section class="sec-card" id="s2" style="--hue:#9333ea">
+<h2>二、二维连续数组：行优先布局、定长/变长矩阵与三种传参辨析</h2>
+<p class="sec-sum">C 语言的二维数组 <code>T A[R][C]</code> 本质是“R 个元素，每个元素是长度 C 的一维数组”，按<b>行优先（Row-Major）</b>连续存放，行与行之间没有任何指针表。</p>
+<ul class="sec-bullets"><li><b>行优先精确地址公式</b>：每行占 <code>C · K</code> 字节，总大小 <code>R · C · K</code> 字节。第 <code>i</code> 行首地址 <code>addr(A[i]) = x + i·C·K</code>，元素地址 <b><code>addr(A[i][j]) = x + (i·C + j)·K</code></b>（乘的是<b>列数 C</b>，不是行数 R！）。一维编号 <code>k = i·C + j</code>，逆向 <code>i = ⌊k/C⌋, j = k mod C</code>。</li><li><b>定长矩阵汇编特征</b>：<code>int pgh[4][5]</code> 中 <code>pgh[index][dig]</code> 先用 <code>leaq (%rdi,%rdi,4), %rax</code> 算 <code>5·index</code>，再缩放 4 字节；<code>typedef int fix_matrix[16][16]</code> 每行 64 字节，编译器直接 <code>salq $6, %rsi</code>（<code>64i</code>）+ <code>addq %rsi, %rdi</code> + <code>movl (%rdi,%rdx,4), %eax</code>。</li><li><b>C99 变长数组（VLA）矩阵汇编特征</b>：<code>int var_ele(size_t n, int a[n][n], size_t i, size_t j)</code> 中行宽 <code>n</code> 是运行时变量，必须使用通用乘法 <code>imulq %rdx, %rdi</code>（<code>n*i</code>）→ <code>leaq (%rsi,%rdi,4), %rax</code>（<code>a + 4ni</code>）→ <code>movl (%rax,%rcx,4), %eax</code>。</li><li><b>严禁混用 <code>int a[][5]</code>、<code>int *a</code> 与 <code>int **a</code></b>：<code>int x[4][5]</code> 传参时自然退化为 <code>int (*)[5]</code>（步长 20B），<b>绝不能直接传给 <code>int **</code></b>！强转也不会凭空造出指针表。</li></ul>
+<div class="table-wrap"><table class="ntable"><thead><tr><th>函数形参写法</th><th>调整后的实际类型</th><th>指针 + 1 步长</th><th>合法实参</th></tr></thead><tbody><tr><td>int a[][5]</td><td>int (*)[5]</td><td>+20 字节（一整行）</td><td>连续二维数组 int x[4][5]</td></tr><tr><td>int *a</td><td>int *</td><td>+4 字节（一个 int）</td><td>一维数组或某行首元素 x[0]</td></tr><tr><td>int **a</td><td>int **</td><td>+8 字节（一个指针）</td><td>真正的指针数组 int *rows[4]</td></tr></tbody></table></div>
+</section><section class="sec-card" id="s3" style="--hue:#9333ea">
+<h2>三、多级数组（指针数组）：二次访存与布局对比</h2>
+<p class="sec-sum">多级数组 <code>int *univ[3] = {mit, cmu, ucb}</code> 在 C 语法上与二维数组同写为 <code>univ[i][j]</code>，但底层数据结构与机器访存次数截然不同。</p>
+<ul class="sec-bullets"><li><b>指针表 + 独立目标数组</b>：<code>univ</code> 本身只是一张包含 3 个 8 字节指针的表（共 24 字节），每个表项指向内存别处的一个一维数组，各行可分散存放、长度各异（锯齿数组），甚至可多个表项共享同一行。</li><li><b>两级寻址公式（核心考点！）</b>：<code>value(univ[i][j]) = Mem4(Mem8(u + 8·i) + 4·j)</code>。与连续二维数组的单次数据读取 <code>Mem4(p + 20i + 4j)</code> 相比，多级数组必须先做一次 <b>8 字节指针读取（Mem8）</b>，再以读出的地址加 <code>4j</code> 做第二次 <b>4 字节整数读取（Mem4）</b>，两次加载存在数据依赖。</li><li><b>仅求地址 <code>&amp;rows[i][j]</code> 也要读内存！</b>：对连续二维数组，<code>&amp;pgh[i][j]</code> 纯属地址算术（0 次访存）；但对多级数组，<code>&amp;univ[i][j]</code> 依然需要 <b>1 次内存读取</b>（先从 <code>u + 8i</code> 读出该行首地址指针），然后加 <code>4j</code>。</li><li><b>安全性注意</b>：指针数组不携带各行长度，访问 <code>rows[i][j]</code> 前必须分别校验 <code>i</code>、<code>rows[i] != NULL</code> 和 <code>j</code>。</li></ul>
+<div class="table-wrap"><table class="ntable"><thead><tr><th>对比维度</th><th>连续二维数组 int pgh[4][5]</th><th>多级指针数组 int *univ[3]</th></tr></thead><tbody><tr><td>元素存储</td><td>单块连续 80 字节（20 个 int）</td><td>指针表 24 字节 + 各目标数组分散存储</td></tr><tr><td>寻址公式</td><td>Mem4(p + 20i + 4j)（1 次访存）</td><td>Mem4(Mem8(u + 8i) + 4j)（2 次依赖访存）</td></tr><tr><td>取元素地址 &amp;a[i][j]</td><td>0 次访存（纯地址计算）</td><td>1 次访存（须先读取行指针）</td></tr><tr><td>行宽与灵活性</td><td>列宽固定，缓存局部性好</td><td>支持不等长行、行共享、O(1) 交换行指针</td></tr></tbody></table></div>
+</section><section class="sec-card" id="s4" style="--hue:#9333ea">
+<h2>四、结构体成员偏移、链表汇编与自然对齐手算规则</h2>
+<p class="sec-sum">结构体把不同类型成员按声明顺序封装在连续内存中，编译器在编译期将所有 <code>r-&gt;field</code> 翻译为固定字节偏移，并插入<b>内部填充（Internal Padding）</b>与<b>尾部填充（Trailing Padding）</b>以满足硬件与 ABI 的对齐要求。</p>
+<ul class="sec-bullets"><li><b>自然对齐原则（x86-64 Linux LP64）</b>：<code>char</code> 对齐 1，<code>short</code> 对齐 2，<code>int / float</code> 对齐 4，<code>long / double / 指针</code> 对齐 8（<code>long double</code> 常为 16）。对齐值 <code>a</code> 意味着对象首地址必须是 <code>a</code> 的整数倍（二进制最低 <code>log2(a)</code> 位为 0）。</li><li><b>为什么需要对齐</b>：避免单次标量读写跨越缓存行或虚拟内存页边界导致双倍访存甚至硬件异常（部分 RISC 架构严格禁止非对齐访问，x86-64 虽兼容但可能变慢）。</li><li><b>手算结构体布局四步法（必掌握！）</b>：维护当前偏移 <code>q = 0</code>：① 对每个成员，将其偏移向上取整到该成员对齐值 <code>align_up(q, a_i) = a_i · ⌈q / a_i⌉</code>（数组成员的对齐值等于其<b>元素对齐值</b>，而非数组总大小！）；② 放置成员后 <code>q = offset + size_i</code>；③ 结构体整体对齐值 <code>A = max(a_i)</code>；④ 所有成员放完后，<b><code>sizeof = align_up(q, A)</code></b>。</li><li><b>链表遍历汇编（<code>set_val</code>）</b>：<code>struct node { int a[4]; int i; struct node *next; };</code> 中 <code>a</code> 占 <code>0..15</code>，<code>i</code> 占 <code>16..19</code>，填充 4 字节（<code>20..23</code>），<code>next</code> 占 <code>24..31</code>。汇编用 <code>movslq 16(%rdi), %rax</code> 将 32 位 <code>int i</code> 符号扩展为 64 位下标，再 <code>movl %esi, (%rdi,%rax,4)</code> 写入 <code>r-&gt;a[i]</code>，最后 <code>movq 24(%rdi), %rdi</code> 步进到 <code>r-&gt;next</code>。</li></ul>
+<div class="table-wrap"><table class="ntable"><thead><tr><th>struct S1 { char c; int i[2]; double v; } 推导步</th><th>原 q</th><th>成员对齐值</th><th>实际偏移</th><th>新 q</th><th>填充说明</th></tr></thead><tbody><tr><td>放 char c (1B)</td><td>0</td><td>1</td><td>0</td><td>1</td><td>无填充</td></tr><tr><td>放 int i[2] (8B)</td><td>1</td><td>4（元素 int）</td><td>4</td><td>12</td><td>偏移 1–3 插入 3B 内部填充</td></tr><tr><td>放 double v (8B)</td><td>12</td><td>8</td><td>16</td><td>24</td><td>偏移 12–15 插入 4B 内部填充</td></tr><tr><td>结束对齐 (max=8)</td><td>24</td><td>8</td><td>—</td><td>24</td><td>24 已是 8 的倍数，总大小 24B</td></tr></tbody></table></div>
+</section><section class="sec-card" id="s5" style="--hue:#9333ea">
+<h2>五、尾部填充必要性、结构体数组步长与字段重排</h2>
+<p class="sec-sum">理解为什么末尾看似多余的空白字节必须计入 <code>sizeof</code>，以及如何通过调整字段顺序压缩内存占用，是系统性能优化与二进制协议设计的必备功底。</p>
+<ul class="sec-bullets"><li><b>为什么尾部填充绝非浪费</b>：考察 <code>struct S2 { double v; int i[2]; char c; };</code>。<code>v</code> 在 0..7，<code>i</code> 在 8..15，<code>c</code> 在 16，数据仅用到 17 字节，但整体对齐为 8，故末尾补 7 字节使 <b><code>sizeof(S2) = 24</code></b>！因为一旦声明数组 <code>struct S2 a[10]</code>，只有步长为 24 才能保证 <code>a[1].v</code>（偏移 24）、<code>a[2].v</code>（偏移 48）依然 8 字节对齐！</li><li><b>结构体数组元素地址公式</b>：<code>struct S3 { short i; float v; short j; } a[10];</code> 中 <code>i(0..1) + pad(2..3) + v(4..7) + j(8..9) + pad(10..11)</code>，故 <code>sizeof(S3) = 12</code>，<code>addr(a[idx].j) = addr(a) + 12·idx + 8</code>（编译器常先用 <code>leaq (%rdi,%rdi,2)</code> 算 <code>3·idx</code>，再乘 4）。</li><li><b>字段重排省空间原则</b>：通常将<b>对齐要求更大（更宽）的字段集中排在前面</b>可显著消除内部空洞。如 <code>struct S4 { char c; int i; char d; }</code> 占 <b>12B</b>，重排为 <code>struct S5 { int i; char c; char d; }</code> 仅占 <b>8B</b>（节省 33%！）。</li><li><b>验证宏与跨平台序列化警告</b>：可用 C11 <code>_Alignof(T)</code> 和 <code>&lt;stddef.h&gt;</code> 的 <code>offsetof(T, member)</code> 验证实际平台布局。切勿直接将含填充字节的结构体内存 <code>write()</code> 到网络或文件（填充字节内容未定义且 ABI/大小端不同）。</li></ul>
+</section><section class="sec-card" id="s6" style="--hue:#9333ea">
+<h2>六、x86-64 浮点编程：XMM 寄存器、标量/SIMD 与 NaN 无序比较</h2>
+<p class="sec-sum">现代 x86-64 抛弃了古老的 x87 浮点栈，改用 16 个 128 位 <b>SSE XMM 寄存器（<code>%xmm0 ~ %xmm15</code>）</b>同时支持标量（Scalar）和单指令多数据向量（SIMD）浮点运算。</p>
+<ul class="sec-bullets"><li><b>浮点 ABI 调用约定</b>：浮点参数与整数/指针参数<b>各自独立编号</b>！前 8 个浮点实参依次放入 <code>%xmm0 ~ %xmm7</code>，浮点返回值放 <code>%xmm0</code>；且 <b>所有 16 个 XMM 寄存器均为 Caller-saved</b>（跨调用必须由调用者自行压栈保存）。</li><li><b>指令后缀核心区分</b>：<code>ss</code> = Scalar Single（低 32 位单个 float）；<code>sd</code> = Scalar Double（低 64 位单个 double）；<code>ps</code> = Packed Single（4 路并行 float SIMD）；<code>pd</code> = Packed Double（2 路并行 double SIMD）。</li><li><b>浮点常量与清零技巧</b>：SSE 指令不支持编码任意浮点立即数！非零浮点常量必须存放在只读段 <code>.rodata</code> 由内存加载；唯独 <code>+0.0</code> 可用 <code>xorpd %xmm0, %xmm0</code> 单条指令快速清零。</li><li><b><code>ucomiss / ucomisd</code> 无序比较陷阱（必考！）</b>：浮点比较除了大于、小于、等于外，当任一操作数为 <b>NaN</b> 时会产生第四种结果——<b>无序（Unordered）</b>，此时置 <b><code>ZF=1, PF=1, CF=1</code></b>（同时清零 OF 和 SF）。因为“相等（1,0,0）”和“无序（1,1,1）”都会让 <code>ZF=1</code>，所以判 C 的 <code>x == y</code> <b>绝不能只看 <code>je</code></b>，必须同时排除 <code>PF=1</code>（奇偶标志 jp/jnp）！</li></ul>
+<div class="table-wrap"><table class="ntable"><thead><tr><th>ucomiss / ucomisd 比较结果</th><th>ZF</th><th>PF (奇偶/无序标志)</th><th>CF</th><th>对应判断注意点</th></tr></thead><tbody><tr><td>前者 &gt; 后者</td><td>0</td><td>0</td><td>0</td><td>可用 ja（无符号 above）</td></tr><tr><td>前者 &lt; 后者</td><td>0</td><td>0</td><td>1</td><td>注意无序也会使 CF=1，需区分 PF</td></tr><tr><td>前者 == 后者</td><td>1</td><td>0</td><td>0</td><td>真相等必须满足 ZF=1 且 PF=0！</td></tr><tr><td>无序（至少一方为 NaN）</td><td>1</td><td>1</td><td>1</td><td>PF=1 唯一标识无序；C 中 == 返回假，!= 返回真</td></tr></tbody></table></div>
+<div class="code-wrap"><div class="code-bar"><span>混合整数指针与浮点参数示例：double dincr(double *p, double v)</span><button type="button" class="copy-btn">复制代码</button></div><pre><code># double dincr(double *p, double v) { double x = *p; *p = x + v; return x; }
+# 指针 p 走整数通道 %rdi，浮点数 v 走浮点通道 %xmm0，返回值放 %xmm0
+dincr:
+    movapd %xmm0, %xmm1      # 将 v 备份到 %xmm1（寄存器间 128 位复制）
+    movsd  (%rdi), %xmm0     # x = *p（读 8 字节双精度直接进返回寄存器 %xmm0）
+    addsd  %xmm0, %xmm1      # %xmm1 = v + x（标量双精度加法）
+    movsd  %xmm1, (%rdi)     # *p = v + x（写回 8 字节内存）
+    ret</code></pre></div>
+</section><section class="sec-card" id="s7" style="--hue:#9333ea">
+<h2>七、复杂 C 指针与数组声明：从内向外读类型与 sizeof 辨析</h2>
+<p class="sec-sum">C 语言声明符中，后缀 <code>[]</code> 与 <code>()</code> 的优先级<b>高于</b>前缀 <code>*</code>。只要“从标识符出发，先看右边再看左边，遇括号跳出一层”，就能零失误拆解任意嵌套指针与数组声明。</p>
+<ul class="sec-bullets"><li><b>核心优先级对比</b>：<code>int *A[3]</code> → <code>A</code> 先与 <code>[3]</code> 结合，是“3 个 <code>int *</code> 组成的数组”（24 字节）；<code>int (*A)[3]</code> → 括号强迫 <code>A</code> 先与 <code>*</code> 结合，是“指向长度 3 的 <code>int</code> 数组的指针”（8 字节）。</li><li><b>逐步拆解终极例 <code>int (*A5[3])[5]</code></b>：<code>A5</code> 先遇 <code>[3]</code>（3 元素数组）→ 再遇 <code>*</code>（每元素是指针）→ 再遇 <code>[5]</code>（每个指针指向 5 个 <code>int</code> 的数组）。解引用链：<code>A5 (24B) → *A5 (8B, int(*)[5]) → **A5 (20B, int[5]) → ***A5 (4B, int)</code>！</li><li><b>严格区分三件事：① 类型是否合法；② <code>sizeof</code> 能否求值；③ 运行时解引用是否安全</b>。对于非变长类型，<code>sizeof(expr)</code> <b>在编译期仅看静态类型，根本不求值操作数</b>！因此即便文件作用域全局指针 <code>int (*A3)[3];</code> 初始化为 <code>NULL</code>，<code>sizeof *A3</code> 依然安全合法地等于 <code>12</code>，而运行时真正求值 <code>*A3</code> 则是非法解引用空指针！</li></ul>
+<div class="table-wrap"><table class="ntable"><thead><tr><th>复杂声明（LP64: int=4, ptr=8）</th><th>sizeof A</th><th>sizeof *A</th><th>sizeof **A</th><th>sizeof ***A</th><th>对象本质</th></tr></thead><tbody><tr><td>int A1[3]</td><td>12</td><td>4</td><td>—</td><td>—</td><td>3 个 int 的数组</td></tr><tr><td>int *A2[3]</td><td>24</td><td>8</td><td>4</td><td>—</td><td>3 个 int* 的数组</td></tr><tr><td>int (*A3)[3]</td><td>8</td><td>12</td><td>4</td><td>—</td><td>指向 int[3] 的指针</td></tr><tr><td>int A1[3][5]</td><td>60</td><td>20</td><td>4</td><td>—</td><td>3×5 连续二维数组</td></tr><tr><td>int *A2[3][5]</td><td>120</td><td>40</td><td>8</td><td>4</td><td>3×5 指针二维数组</td></tr><tr><td>int (*A3)[3][5]</td><td>8</td><td>60</td><td>20</td><td>4</td><td>指向 int[3][5] 的指针</td></tr><tr><td>int (*A5[3])[5]</td><td>24</td><td>8</td><td>20</td><td>4</td><td>3 个“指向 int[5] 的指针”组成的数组</td></tr></tbody></table></div>
+</section>
+    <section class="sec-card" id="sec-apis" style="--hue:#9333ea"><h2>全量函数 / 指令 / 结构体 / 标志位速查（共 11 项）</h2><input type="search" class="api-search" id="apiFilter" placeholder="过滤本讲函数、指令、结构体或宏…"><div class="api-group"><h3>复合数据寻址公式与 C 布局验证工具</h3><div class="api-list"><div class="api-card" data-api-text="一维数组 t a[l] addr(a[i]) = x + i·sizeof(t) 0 ≤ i &lt; l sizeof a = l·k；&amp;a + 1 前进 l·k 字节"><div class="api-top"><span class="api-name">一维数组 T A[L]</span><code class="api-sig">addr(A[i]) = x + i·sizeof(T)</code></div><div class="api-meta"><div><span>参数 / 选项：</span>0 ≤ i < L</div><div><span>返回值 / 效果：</span>第 i 元素首地址</div><div><span>考点 / 注意：</span>sizeof A = L·K；&A + 1 前进 L·K 字节</div></div></div><div class="api-card" data-api-text="二维数组 t a[r][c] addr(a[i][j]) = x + (i·c + j)·sizeof(t) 行 i, 列 j, 列宽 c 行优先连续存储；形参调整为 t (*)[c]"><div class="api-top"><span class="api-name">二维数组 T A[R][C]</span><code class="api-sig">addr(A[i][j]) = x + (i·C + j)·sizeof(T)</code></div><div class="api-meta"><div><span>参数 / 选项：</span>行 i, 列 j, 列宽 C</div><div><span>返回值 / 效果：</span>1 次内存读取</div><div><span>考点 / 注意：</span>行优先连续存储；形参调整为 T (*)[C]</div></div></div><div class="api-card" data-api-text="多级数组 t *u[r] memk(mem8(u + 8·i) + k·j) 指针表基址 u，索引 i, j &amp;u[i][j] 也必须执行 1 次内存读取取得行首地址"><div class="api-top"><span class="api-name">多级数组 T *U[R]</span><code class="api-sig">MemK(Mem8(u + 8·i) + K·j)</code></div><div class="api-meta"><div><span>参数 / 选项：</span>指针表基址 u，索引 i, j</div><div><span>返回值 / 效果：</span>2 次依赖内存读取</div><div><span>考点 / 注意：</span>&U[i][j] 也必须执行 1 次内存读取取得行首地址</div></div></div><div class="api-card" data-api-text="对齐向上取整 align_up(n, a) = a · ceil(n / a) 当前字节偏移 n，对齐要求 a 整体对齐 = max(所有成员对齐)；数组成员取其元素对齐"><div class="api-top"><span class="api-name">对齐向上取整</span><code class="api-sig">align_up(n, a) = a · ceil(n / a)</code></div><div class="api-meta"><div><span>参数 / 选项：</span>当前字节偏移 n，对齐要求 a</div><div><span>返回值 / 效果：</span>对齐后的偏移或总大小</div><div><span>考点 / 注意：</span>整体对齐 = max(所有成员对齐)；数组成员取其元素对齐</div></div></div><div class="api-card" data-api-text="_alignof / offsetof _alignof(t) ; offsetof(struct s, field) 完整类型 t 或结构体成员名 offsetof 定义在 &lt;stddef.h&gt; 中；sizeof 不对非 vla 操作数求值"><div class="api-top"><span class="api-name">_Alignof / offsetof</span><code class="api-sig">_Alignof(T) ; offsetof(struct S, field)</code></div><div class="api-meta"><div><span>参数 / 选项：</span>完整类型 T 或结构体成员名</div><div><span>返回值 / 效果：</span>size_t 字节对齐要求 / 成员偏移</div><div><span>考点 / 注意：</span>offsetof 定义在 <stddef.h> 中；sizeof 不对非 VLA 操作数求值</div></div></div></div></div><div class="api-group"><h3>x86-64 SSE 浮点寄存器与核心指令</h3><div class="api-list"><div class="api-card" data-api-text="%xmm0 – %xmm15 16 个 128 位浮点/simd 寄存器 前 8 个(%xmm0–%xmm7)传浮点参，%xmm0 返回 独立于通用整数参数寄存器编号"><div class="api-top"><span class="api-name">%xmm0 – %xmm15</span><code class="api-sig">16 个 128 位浮点/SIMD 寄存器</code></div><div class="api-meta"><div><span>参数 / 选项：</span>前 8 个(%xmm0–%xmm7)传浮点参，%xmm0 返回</div><div><span>返回值 / 效果：</span>全部为 Caller-saved</div><div><span>考点 / 注意：</span>独立于通用整数参数寄存器编号</div></div></div><div class="api-card" data-api-text="movss / movsd / movapd movsd src, dst ; movapd %xmm0, %xmm1 标量单/双精度内存↔寄存器，或对齐打包寄存器间复制 浮点非零常量需从 .rodata 加载，无任意浮点立即数"><div class="api-top"><span class="api-name">movss / movsd / movapd</span><code class="api-sig">movsd Src, Dst ; movapd %xmm0, %xmm1</code></div><div class="api-meta"><div><span>参数 / 选项：</span>标量单/双精度内存↔寄存器，或对齐打包寄存器间复制</div><div><span>返回值 / 效果：</span>移动 4B / 8B / 16B 数据</div><div><span>考点 / 注意：</span>浮点非零常量需从 .rodata 加载，无任意浮点立即数</div></div></div><div class="api-card" data-api-text="addss / addsd / addps / addpd add{ss,sd,ps,pd} src, dst s=标量, p=打包向量; s=float(32b), d=double(64b) addps 同时算 4 路 float；addpd 同时算 2 路 double"><div class="api-top"><span class="api-name">addss / addsd / addps / addpd</span><code class="api-sig">add{ss,sd,ps,pd} Src, Dst</code></div><div class="api-meta"><div><span>参数 / 选项：</span>s=标量, p=打包向量; s=float(32b), d=double(64b)</div><div><span>返回值 / 效果：</span>Dst ← Dst + Src</div><div><span>考点 / 注意：</span>addps 同时算 4 路 float；addpd 同时算 2 路 double</div></div></div><div class="api-card" data-api-text="xorpd / xorps xorpd %xmm0, %xmm0 自身按位异或 快速生成浮点零的惯用单指令"><div class="api-top"><span class="api-name">xorpd / xorps</span><code class="api-sig">xorpd %xmm0, %xmm0</code></div><div class="api-meta"><div><span>参数 / 选项：</span>自身按位异或</div><div><span>返回值 / 效果：</span>置 +0.0（全零位模式）</div><div><span>考点 / 注意：</span>快速生成浮点零的惯用单指令</div></div></div><div class="api-card" data-api-text="ucomiss / ucomisd ucomisd s2, s1 (比较 s1 : s2) 两个浮点操作数 nan 无序时置 zf=pf=cf=1；判 == 须查 zf=1 &amp;&amp; pf=0"><div class="api-top"><span class="api-name">ucomiss / ucomisd</span><code class="api-sig">ucomisd S2, S1 (比较 S1 : S2)</code></div><div class="api-meta"><div><span>参数 / 选项：</span>两个浮点操作数</div><div><span>返回值 / 效果：</span>更新 ZF, PF, CF（清 OF, SF）</div><div><span>考点 / 注意：</span>NaN 无序时置 ZF=PF=CF=1；判 == 须查 ZF=1 && PF=0</div></div></div><div class="api-card" data-api-text="movslq movslq src32, dst64 32 位有符号源 → 64 位目的寄存器 结构体/数组用 32 位 int 做下标寻址时常见"><div class="api-top"><span class="api-name">movslq</span><code class="api-sig">movslq Src32, Dst64</code></div><div class="api-meta"><div><span>参数 / 选项：</span>32 位有符号源 → 64 位目的寄存器</div><div><span>返回值 / 效果：</span>符号扩展 32 位到 64 位</div><div><span>考点 / 注意：</span>结构体/数组用 32 位 int 做下标寻址时常见</div></div></div></div></div></section>
+    <section class="sec-card" id="sec-viz" style="--hue:#9333ea"><h2>交互可视化实验室：x86-64 结构体对齐 &amp; Padding 内存布局画板</h2><div class="viz-box"><div class="ctrl-row">
+          <button class="vbtn" data-add="char:1">+ char (1B)</button>
+          <button class="vbtn" data-add="short:2">+ short (2B)</button>
+          <button class="vbtn" data-add="int:4">+ int (4B)</button>
+          <button class="vbtn" data-add="long:8">+ long/ptr (8B)</button>
+          <button class="vbtn primary" id="btnOptStruct">✨ 降序重排优化</button>
+          <button class="vbtn" id="btnPresetStruct">载入真题示例</button>
+          <button class="vbtn danger" id="btnClearStruct">清空</button>
+        </div>
+        <div id="structFields" class="ctrl-row"></div>
+        <div id="structStats" class="s-stats"></div>
+        <div id="structGrid" class="s-grid"></div></div></section>
+    <section class="sec-card" id="sec-traps" style="--hue:#9333ea"><h2>高频易错陷阱与干扰项排雷</h2><ul class="trap-list"><li><b>陷阱 1（数组名与指针变量画等号，忘掉 <code>sizeof A</code> 与 <code>&amp;A</code>）</b>：对 <code>int a[5]</code>，<code>sizeof a == 20</code>（不是 8），<code>&amp;a + 1</code> 前进 20 字节（不是 4）。传给函数形参 <code>int a[]</code> 后才退化为 8 字节指针。</li><li><b>陷阱 2（二维数组下标误乘行数 R）</b>：<code>T A[R][C]</code> 的行优先公式是 <code>x + (i·C + j)·K</code>，跨过一行跳过的是<b>列数 C</b> 个元素，绝不是行数 R！</li><li><b>陷阱 3（把二维数组传给 <code>int **</code>）</b>：连续二维数组没有任何指针表，强转给 <code>int **</code> 会把前 8 字节的整数数据当内存地址解引用导致立刻段错误！</li><li><b>陷阱 4（漏算结构体尾部填充或把数组总大小当成对齐要求）</b>：<code>int a[4]</code> 的对齐要求是 <code>4</code>（不是 16！）；结构体末尾必须向上取整到最大成员对齐值，否则结构体数组后续元素不对齐。</li><li><b>陷阱 5（浮点比较只看 <code>je</code> 忽略 NaN 无序标志 <code>PF</code>）</b>：<code>ucomisd</code> 遇到 NaN 时同时置 <code>ZF=1, PF=1, CF=1</code>！仅用 <code>je</code> 会错误地判定 <code>NaN == NaN</code> 为真。</li><li><b>陷阱 6（以为混合整数和浮点参数共享编号）</b>：<code>double dincr(double *p, double v)</code> 中，<code>p</code> 是第 1 个整数/指针参数走 <code>%rdi</code>，<code>v</code> 是第 1 个浮点参数走 <code>%xmm0</code>（不是 <code>%xmm1</code>！）。</li><li><b>陷阱 7（以为 <code>sizeof(*p)</code> 在 <code>p == NULL</code> 时会崩溃）</b>：对固定大小类型，<code>sizeof</code> 在编译期仅根据静态类型求值，<b>不执行任何内存解引用</b>，<code>p == NULL</code> 时完全合法安全。</li></ul></section>
+    <section class="sec-card" id="sec-worked" style="--hue:#9333ea"><h2>讲义经典例题精讲</h2><div class="ex-item"><div class="ex-head"><b>例 1 · 例题 1：结构体对齐、尾部填充与结构体数组元素地址计算</b><span class="ex-badge">讲义经典例题</span></div><div class="ex-q">在 x86-64 Linux（LP64）下，设有如下定义：<pre>struct U { short s; double d; char c; };
+struct U u[4];</pre>(1) 逐一写出 <code>struct U</code> 各成员的字节偏移、内部/尾部填充字节数、整体对齐值与 <code>sizeof(struct U)</code>；<br>(2) 若将 <code>struct U</code> 重排字段以最小化体积，最小 <code>sizeof</code> 是多少？<br>(3) 求原定义下 <code>&amp;u[3].c</code> 相对数组首地址 <code>u</code> 的字节偏移。</div><details><summary>展开分步解析</summary><div class="ex-ans"><b>(1) 逐成员手算 <code>struct U</code></b>：<br>• <code>short s</code>（大小 2，对齐 2）：偏移 <b>0</b>（占 0..1），当前 <code>q = 2</code>。<br>• <code>double d</code>（大小 8，对齐 8）：<code>align_up(2, 8) = 8</code>，在偏移 2..7 插入 <b>6 字节内部填充</b>；<code>d</code> 位于偏移 <b>8</b>（占 8..15），<code>q = 16</code>。<br>• <code>char c</code>（大小 1，对齐 1）：偏移 <b>16</b>（占 16），<code>q = 17</code>。<br>• 整体对齐值 <code>max(2, 8, 1) = 8</code>，末尾向上对齐 <code>align_up(17, 8) = 24</code>，插入 <b>7 字节尾部填充</b>（17..23）。<br>结论：偏移为 <code>0, 8, 16</code>，对齐值 <b>8</b>，<code>sizeof(struct U) = 24</code>。<br><br><b>(2) 重排字段最小体积</b>：<br>将最宽的 <code>double</code> 置首，小字段紧邻其后：<code>struct U_opt { double d; short s; char c; };</code>。<br><code>d(0..7)</code>、<code>s(8..9)</code>、<code>c(10)</code>，<code>q = 11</code>，按最大对齐 8 向上取整得 <b>16 字节</b>（比原来省 8 字节！）。<br><br><b>(3) 结构体数组偏移 <code>&amp;u[3].c</code></b>：<br>数组步长等于完整 <code>sizeof(struct U) = 24</code>，故 <code>u[3]</code> 起始偏移 <code>3 × 24 = 72</code>，再加成员 <code>c</code> 的偏移 <code>16</code>，总偏移为 <b><code>72 + 16 = 88 字节</code></b>。</div></details></div><div class="ex-item"><div class="ex-head"><b>例 2 · 例题 2：复杂 C 声明逐层解析与运行时安全性判定</b><span class="ex-badge">讲义经典例题</span></div><div class="ex-q">在文件作用域（默认零初始化）定义如下变量（x86-64 LP64：int=4, ptr=8）：<pre>int (*A5[3])[5];</pre>(1) 用“从内向外法”准确描述 <code>A5</code> 的类型；<br>(2) 分别求出 <code>sizeof A5</code>、<code>sizeof *A5</code>、<code>sizeof **A5</code>、<code>sizeof ***A5</code>；<br>(3) 运行时真正求值表达式 <code>*A5</code> 和 <code>**A5</code>，哪些会触发未定义行为（解引用空指针）？</div><details><summary>展开分步解析</summary><div class="ex-ans"><b>(1) 类型解析</b>：<br>从标识符 <code>A5</code> 出发：先向右遇到 <code>[3]</code> → <code>A5</code> 是含 3 个元素的数组；再向左遇到括号内的 <code>*</code> → 每个元素是一个指针；跳出括号向右遇到 <code>[5]</code> → 每个指针指向“含 5 个 <code>int</code> 的数组”。即：<b>3 个 <code>int (*)[5]</code> 指针组成的数组</b>。<br><br><b>(2) 逐层 <code>sizeof</code></b>：<br>• <code>sizeof A5</code>：3 个 8 字节指针的数组 = <code>3 × 8 = 24</code>；<br>• <code>sizeof *A5</code>：等价 <code>A5[0]</code>，类型为 <code>int (*)[5]</code>（单个指针）= <code>8</code>；<br>• <code>sizeof **A5</code>：解引用该指针得到一整行 <code>int[5]</code> = <code>5 × 4 = 20</code>；<br>• <code>sizeof ***A5</code>：该行首元素，类型为 <code>int</code> = <code>4</code>。<br><br><b>(3) 运行时求值安全性</b>：<br>文件作用域的 <code>A5</code> 3 个槽位均被零初始化为空指针 <code>NULL</code>。<br>• 求值 <code>*A5</code>（即 <code>A5[0]</code>）：仅读取数组第 0 个指针槽位中的值（读出 <code>NULL</code> 本身），<b>不穿过空指针访存，合法</b>。<br>• 求值 <code>**A5</code>（即 <code>*(A5[0])</code>）：尝试解引用空指针进入其指向的行数组，<b>非法（段错误/UB）</b>！但前面 <code>sizeof **A5</code> 在编译期求值不解引用，因此是安全的。</div></details></div><div class="ex-item"><div class="ex-head"><b>例 3 · 例题 3：反推二维数组与多级指针数组的汇编差异</b><span class="ex-badge">讲义经典例题</span></div><div class="ex-q">设 <code>int m[4][5]</code> 首地址为 <code>x</code>，<code>int *q[4]</code> 首地址为 <code>u</code>，其中 <code>q[2]</code> 指向首地址为 <code>y</code> 的 6 元素 int 数组。<br>(1) 分别写出 <code>m[2][3]</code> 与 <code>q[2][5]</code> 的访存地址表达式及数据内存读取次数；<br>(2) 若某函数仅返回 <code>&amp;m[2][3]</code> 与 <code>&amp;q[2][5]</code>，各自需要几次内存读取？</div><details><summary>展开分步解析</summary><div class="ex-ans"><b>(1) 元素读取对比</b>：<br>• <code>m[2][3]</code>：连续二维数组，每行 5 个 int（20 字节），一维编号 <code>2×5 + 3 = 13</code>，地址为 <code>x + 13×4 = x + 52</code>。只需 <b>1 次内存读取</b>：<code>Mem4(x + 52)</code>。<br>• <code>q[2][5]</code>：多级指针数组，需 <b>2 次依赖性内存读取</b>：先读指针表第 2 项 <code>y = Mem8(u + 2×8) = Mem8(u + 16)</code>，再读目标元素 <code>Mem4(y + 5×4) = Mem4(y + 20)</code>。<br><br><b>(2) 仅取地址对比</b>：<br>• <code>&amp;m[2][3]</code> = <code>x + 52</code>，编译器用 <code>leaq</code> 纯算术算出，<b>0 次内存读取</b>。<br>• <code>&amp;q[2][5]</code> = <code>Mem8(u + 16) + 20</code>，必须先读出表项指针 <code>q[2]</code> 才能知道行首址 <code>y</code>，因此仍需 <b>1 次内存读取</b>（但不读取目标整数）。</div></details></div></section>
+    <section class="sec-card" id="sec-exams" style="--hue:#9333ea"><h2>北大历年真题精选（展示 6 / 共收录 60 题）</h2><p class="sec-sum">以下题目直接取自本站真题库（优先展示 2025 / 2024 期末与阶段测验）。想刷全套 60 题请前往 <a href="../stage1/"><b>对应刷题台 →</b></a></p><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 期末 · A4 (3 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>在 x86-64 常见对齐规则下，给定：</p>
+<div class="code-block lang-c"><div class="code-lang">C</div><pre><code>struct S {
+   char   c;
+   int    i;
+   short s;
+   double d;
+};</code></pre></div>
+<p>下列说法哪些正确？</p>
+<ol><li><code>offsetof(struct S, i) == 4</code></li><li><code>offsetof(struct S, s) == 8</code></li><li><code>offsetof(struct S, d) == 10</code></li><li><code>sizeof(struct S) == 24</code></li><li>若改为字段顺序 <code>double d; int i; short s; char c;</code>，该结构体大小应该会变为 16</li></ol>
+<hr></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><strong>ABDE</strong>。<code>c</code> 在 0，<code>i</code> 要对齐 4 所以放在 4，<code>s</code> 放在 8，<code>d</code> 要对齐 8 所以填充到 16，总大小 8+16=24。把最大的 <code>double</code> 提到最前面，填充被吃掉，大小降到 16。</p></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 第一次阶段测验 · C5 (每空 2 分，共 20 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>C 语言中传参 <span class="mono">n× n</span> 二维数组时，如果 n 是变量，应该如何传递？补全下面的汇编代码。</p>
+<div class="code-block lang-c"><div class="code-lang">C</div><pre><code>// int var_ele(size_t n, int a[n][n], size_t i, size_t j)
+// { return a[i][j]; }
+// hint: %rdi,%rsi,%rdx,%rcx</code></pre></div>
+<div class="code-block lang-asm"><div class="code-lang">x86-64 ASM</div><pre><code>var_ele:
+    movq %rdx, %rax
+    imulq ____, %rax
+    ____ %rcx, %rax
+    movl (%rsi,%rax,4), %eax
+    ret</code></pre></div></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><code>imulq %rdi, %rax</code>；<code>addq %rcx, %rax</code></p></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 第一次阶段测验 · C6 (每空 2 分，共 20 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>考虑下面的 C 语言代码和对应的汇编语言代码：</p>
+<div class="code-block lang-c"><div class="code-lang">C</div><pre><code>double mix_compute(long *a, double *b, float c) {
+    double result = *a + *b + c;
+    return result;
+}</code></pre></div>
+<div class="code-block lang-asm"><div class="code-lang">x86-64 ASM</div><pre><code>mix_compute:
+    movsd (%rsi), %xmm1
+    movq (%rdi), %rax
+    cvtsi2sd %rax, %xmm2
+    addsd %xmm1, %xmm2
+    cvtss2sd %xmm0, %xmm0
+    addsd %xmm2, %xmm0
+    ret</code></pre></div>
+<p>代码中的下列变量，分别在哪个寄存器中：<code>b:____ c:____ result:____</code></p></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><code>b:%rsi</code>；<code>c:%xmm0</code>；<code>result:%xmm0</code></p></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 第一次阶段测验 · C7 (每空 2 分，共 8 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>考虑下面的 C 语言代码：</p>
+<div class="code-block lang-c"><div class="code-lang">C</div><pre><code>union {
+    unsigned char c[8];
+    unsigned int i[2];
+} dw;
+int j;
+for (j = 0; j &lt; 8; j++)
+    dw.c[j] = 0xC0 + j;
+printf(&quot;Ints 0-1 == [0x%x,0x%x]\n&quot;, dw.i[0], dw.i[1]);</code></pre></div>
+<p>如果在大端模式的计算机（如 Sun）上运行，输出结果是：____</p></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><code>Ints 0-1 == [0xC0C1C2C3,0xC4C5C6C7]</code></p></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2024 期末 · B14</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>假想一类「半字节数」（4-bit）的数据类型，包括有符号整数 int4 与浮点数 float4。int4 采用补码表示；float4 基于 IEEE 浮点格式，有 1 个符号位、2 个阶码位（k=2）与 1 个小数位（n=1）。有两个函数 f2b 与 f2i：</p>
+<div class="code-block lang-c"><div class="code-lang">C</div><pre><code>int4 f2b(float4 f) {              int4 f2i(float4 f) {
+    union {                           return (int4) f;
+        int4 d;                   }
+        float4 f;
+    } temp;
+    temp.f = f;
+    return temp.d;
+}</code></pre></div>
+<p>f2b 返回 f 的<strong>二进制位模式</strong>（例如 f 的位模式为 0100 时返回 int4 值 4）；f2i 返回 f 的值<strong>向零舍入</strong>的结果。执行下面的函数，从 0000 到 1111 枚举所有非 NaN、非 ±INF 的 float4 值并比较：</p>
+<div class="code-block lang-c"><div class="code-lang">C</div><pre><code>void fun() {
+    for (float4 f from 4'b0000 to 4'b1111) {
+        if (isnan(f) || isinf(f)) continue;
+        if (f2b(f) == f2i(f)) printf(&quot;Success!\n&quot;);
+    }
+}</code></pre></div>
+<p>请问 <code>f2b</code> 与 <code>f2i</code> 相等时，f 的二进制表示是：（ ）</p>
+<p>① 0000 ② 0001 ③ 1000 ④ 1101</p>
+<hr></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><strong>D</strong>。所有 16 种情况如下表。实际做题时无需如此繁琐，只需对四个选项计 算即可。 二进 制 f f2b(f) f2i(f) dif 表示 0000 0 0 0 0 0001 1/2 1 0 1 0010 1 2 1 1 0011 3/2 3 1 2 0100 2 4 2 2 0101 3 5 3 2 0110 nan - - - 0111 inf - - - 1000 -0 -8 0 -8 1001 -1/2 -7 0 -7 1010 -1 -6 -1 -5 1011 -3/2 -5 -1 -4 1100 -2 -4 -2 -2 1101 -3 -3 -3 0 1110 nan - - - 1111 -inf - - -</p></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2024 期中 · C10</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>在 x86-64 + Linux 下运行如下代码，四个输出之和为：</p>
+<div class="code-block lang-c"><div class="code-lang">C</div><pre><code>struct student { int id; char name[6]; short age; char gender; float score; };
+int main() {
+    struct student s;
+    struct student* (*p[8])[4];
+    printf(&quot;%lu\n&quot;, sizeof(s));
+    printf(&quot;%lu\n&quot;, sizeof(**p));
+    printf(&quot;%lu\n&quot;, (char*)&amp;p[2] - (char*)p);
+    printf(&quot;%lu\n&quot;, &amp;p[4] - p);
+    return 0;
+}</code></pre></div></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><strong>A</strong>（72）。</p>
+<p><code>student</code> 对齐后 <code>4 + 6 + 2 + 1(+3) + 4 = 20</code>；<code>**p</code> 是 4 个 <code>student*</code>，<code>sizeof(**p) = 32</code>；<code>(char*)&amp;p[2] - (char*)p = 16</code>；<code>&amp;p[4] - p = 4</code>；合计 72。</p></div></details></div></section>
+
+    <nav class="pager">
+      <a class="pbtn" href="lec06.html"><small>← 上一讲 · Note 06</small><b>机器级编程：过程调用</b></a>
+      <a class="pbtn center" href="./index.html">📚 全部 23 讲</a>
+      <a class="pbtn next" href="lec08.html"><small>下一讲 · Note 08 →</small><b>机器级编程：高级主题</b></a>
+    </nav>
+  </main>
+</div>
+
+<footer>
+  <div>Note 07 · 机器级编程：数据 · 更新于 <time data-updated>2026-12-17 00:19</time>（UTC+8） · Powered by Sept, 2026.</div>
+  <div><a href="../">← ICS 首页</a> · <a href="./index.html">23 讲导航</a> · <a href="../final/">期末刷题台</a> · <a href="../lab/">LAB 中枢</a></div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(s, r){ return (r || document).querySelector(s); };
+  var $$ = function(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  // Theme
+  function syncTheme(){ $('#themeBtn').textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? '🌙' : '☀️'; }
+  $('#themeBtn').addEventListener('click', function(){
+    var n = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', n);
+    try{ localStorage.setItem('icsnotes.theme', n); }catch(e){}
+    syncTheme();
+  });
+  syncTheme();
+
+  // Lecture dropdown jump
+  var jmp = $('#lecJump');
+  if (jmp) jmp.addEventListener('change', function(){ location.href = jmp.value; });
+
+  // Mastered toggle
+  var KEY = 'icsnotes.lecDone', NOTE_ID = '07';
+  var doneMap = {};
+  try{ doneMap = JSON.parse(localStorage.getItem(KEY) || '{}'); }catch(e){}
+  var box = $('#doneBox'), tog = $('#doneToggle');
+  function syncDone(){
+    var on = !!doneMap[NOTE_ID];
+    box.checked = on;
+    tog.classList.toggle('on', on);
+  }
+  box.addEventListener('change', function(){
+    doneMap[NOTE_ID] = box.checked;
+    try{ localStorage.setItem(KEY, JSON.stringify(doneMap)); }catch(e){}
+    syncDone();
+  });
+  syncDone();
+
+  // Copy code buttons
+  $$('.copy-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var code = btn.closest('.code-wrap').querySelector('code').textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(code);
+      btn.textContent = '已复制 ✓';
+      setTimeout(function(){ btn.textContent = '复制代码'; }, 1200);
+    });
+  });
+
+  // API filter
+  var af = $('#apiFilter');
+  if (af) af.addEventListener('input', function(){
+    var q = af.value.trim().toLowerCase();
+    $$('.api-card').forEach(function(c){
+      c.hidden = !!(q && (c.dataset.apiText || '').indexOf(q) < 0);
+    });
+  });
+
+  // Scroll progress & TOC spy
+  var tocLinks = $$('#tocNav a');
+  var targets = tocLinks.map(function(a){ return $(a.getAttribute('href')); });
+  function onScroll(){
+    var st = window.scrollY, h = document.documentElement.scrollHeight - window.innerHeight;
+    $('#progress').style.width = (h > 0 ? st / h * 100 : 0) + '%';
+    var cur = 0;
+    targets.forEach(function(t, i){ if (t && t.getBoundingClientRect().top <= 135) cur = i; });
+    tocLinks.forEach(function(a, i){ a.classList.toggle('active', i === cur); });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  
+        var COLORS = ['#2563eb','#7c3aed','#0d9488','#d97706','#e11d48','#0284c7','#059669'];
+        var sFields = [{name:'a',type:'char',size:1},{name:'b',type:'long',size:8},{name:'c',type:'short',size:2},{name:'d',type:'int',size:4},{name:'e',type:'char',size:1}];
+        function renderStruct(){
+          var fw = $('#structFields');
+          fw.innerHTML = sFields.map(function(f,i){ return '<button class="vbtn" data-rm="'+i+'">'+f.type+' '+f.name+' ('+f.size+'B) ✕</button>'; }).join('') || '<span style="color:var(--faint)">点上方添加字段</span>';
+          $$('[data-rm]', fw).forEach(function(b){ b.addEventListener('click', function(){ sFields.splice(+b.dataset.rm,1); renderStruct(); }); });
+          var offset=0, maxA=1, dataB=0, cells=[];
+          sFields.forEach(function(f,idx){
+            maxA = Math.max(maxA, f.size);
+            var rem = offset % f.size, pad = rem ? f.size - rem : 0;
+            for (var p=0;p<pad;p++) cells.push({pad:true,addr:offset++});
+            for (var k=0;k<f.size;k++) cells.push({pad:false,name:f.name,addr:offset++,col:COLORS[idx%COLORS.length]});
+            dataB += f.size;
+          });
+          var tr = offset % maxA, tp = tr ? maxA - tr : 0;
+          for (var p2=0;p2<tp;p2++) cells.push({pad:true,addr:offset++});
+          var waste = offset - dataB;
+          $('#structStats').innerHTML =
+            '<div class="s-stat">sizeof = <b>'+offset+' B</b></div>' +
+            '<div class="s-stat">最大对齐 K = <b>'+maxA+' B</b></div>' +
+            '<div class="s-stat">有效数据 <b>'+dataB+' B</b></div>' +
+            '<div class="s-stat">浪费 Padding <b style="color:'+(waste?'var(--danger)':'var(--ok)')+'">'+waste+' B</b></div>';
+          $('#structGrid').innerHTML = cells.map(function(c){
+            return c.pad ? '<div class="s-cell pad">PAD<small>+'+c.addr+'</small></div>'
+                         : '<div class="s-cell data" style="background:'+c.col+'">'+c.name+'<small>+'+c.addr+'</small></div>';
+          }).join('');
+        }
+        $$('[data-add]').forEach(function(b){ b.addEventListener('click', function(){
+          var p = b.dataset.add.split(':'); sFields.push({name:String.fromCharCode(97+(sFields.length%26)),type:p[0],size:+p[1]}); renderStruct();
+        }); });
+        $('#btnOptStruct').addEventListener('click', function(){ sFields.sort(function(a,b){ return b.size-a.size; }); renderStruct(); });
+        $('#btnPresetStruct').addEventListener('click', function(){ sFields=[{name:'a',type:'char*',size:8},{name:'b',type:'short',size:2},{name:'c',type:'double',size:8},{name:'d',type:'char',size:1},{name:'e',type:'int',size:4},{name:'f',type:'char',size:1}]; renderStruct(); });
+        $('#btnClearStruct').addEventListener('click', function(){ sFields=[]; renderStruct(); });
+        renderStruct();
+        
+})();
+</script>
+</body>
+</html>

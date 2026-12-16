@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Note 21 · 动态内存分配与垃圾回收 | ICS 知识点复习站</title>
+<meta name="theme-color" content="#f5f7fb">
+<script>
+(function(){
+  try{
+    var t = localStorage.getItem('icsnotes.theme') || localStorage.getItem('theme');
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  }catch(e){}
+})();
+</script>
+<style>
+:root{
+  --bg:#f5f7fb; --bg2:#edf1f8; --panel:#ffffff; --panel2:#f8fafd;
+  --line:#e2e8f0; --line2:#cbd5e1;
+  --ink:#0f172a; --ink2:#334155; --muted:#475569; --faint:#64748b;
+  --primary:#2563eb; --primary2:#1d4ed8; --primary-soft:#eff6ff; --primary-border:#bfdbfe;
+  --teal:#0d9488; --teal-soft:#f0fdfa; --teal-border:#99f6e4;
+  --violet:#6d28d9; --violet-soft:#f5f3ff; --violet-border:#ddd6fe;
+  --ok:#059669; --ok-soft:#ecfdf5; --ok-border:#a7f3d0;
+  --warn:#d97706; --warn-soft:#fffbeb; --warn-border:#fde68a;
+  --danger:#e11d48; --danger-soft:#fff1f2; --danger-border:#fecdd3;
+  --code-bg:#f8fafc; --code-ink:#1e293b;
+  --mono:ui-monospace,"Cascadia Code","JetBrains Mono","SFMono-Regular",Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --nav:60px; --r:16px;
+  --shadow:0 1px 2px rgba(15,23,42,.04), 0 8px 24px -16px rgba(15,23,42,.16);
+  --shadow-lg:0 4px 14px rgba(15,23,42,.06), 0 20px 38px -22px rgba(37,99,235,.2);
+}
+html[data-theme="dark"]{
+  --bg:#0b0f17; --bg2:#101624; --panel:#131a28; --panel2:#172033;
+  --line:#233046; --line2:#334563;
+  --ink:#f1f5f9; --ink2:#cbd5e1; --muted:#94a3b8; --faint:#64748b;
+  --primary:#60a5fa; --primary2:#93c5fd; --primary-soft:rgba(37,99,235,.18); --primary-border:rgba(96,165,250,.32);
+  --teal:#2dd4bf; --teal-soft:rgba(13,148,136,.16); --teal-border:rgba(45,212,191,.32);
+  --violet:#a78bfa; --violet-soft:rgba(109,40,217,.18); --violet-border:rgba(167,139,250,.32);
+  --ok:#34d399; --ok-soft:rgba(5,150,105,.16); --ok-border:rgba(52,211,153,.32);
+  --warn:#fbbf24; --warn-soft:rgba(217,119,6,.16); --warn-border:rgba(251,191,36,.32);
+  --danger:#fb7185; --danger-soft:rgba(225,29,72,.16); --danger-border:rgba(251,113,133,.32);
+  --code-bg:#0d1320; --code-ink:#dbe4f0;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 12px 28px -18px rgba(0,0,0,.85);
+  --shadow-lg:0 8px 24px rgba(0,0,0,.55), 0 22px 44px -22px rgba(0,0,0,.95);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--bg); color:var(--ink); font-family:var(--sans);
+  font-size:15px; line-height:1.75; -webkit-font-smoothing:antialiased; overflow-x:hidden;
+}
+::selection{background:var(--primary-soft); color:var(--primary2)}
+a{color:var(--primary); text-decoration:none}
+a:hover{text-decoration:underline}
+code,pre,.mono{font-family:var(--mono)}
+code{background:var(--code-bg); border:1px solid var(--line); padding:1px 5px; border-radius:5px; font-size:12.6px; color:var(--primary2)}
+pre{margin:10px 0; background:var(--code-bg); border:1px solid var(--line); border-radius:11px; padding:12px 14px; overflow-x:auto}
+pre code{background:none; border:0; padding:0; color:var(--code-ink); font-size:12.7px; line-height:1.65; white-space:pre}
+button{font-family:inherit; cursor:pointer}
+h1,h2,h3,h4{margin:0; line-height:1.3; font-weight:800; letter-spacing:-.015em}
+*{scrollbar-width:thin; scrollbar-color:var(--line2) transparent}
+
+.bg-wash{
+  position:fixed; inset:0; z-index:-2; pointer-events:none;
+  background:
+    radial-gradient(1100px 520px at 10% -8%, rgba(37,99,235,.08), transparent 60%),
+    radial-gradient(900px 460px at 92% -4%, rgba(13,148,136,.07), transparent 56%),
+    linear-gradient(180deg, var(--bg), var(--bg2));
+}
+.progress{position:fixed; top:0; left:0; height:3px; width:0; z-index:70; background:linear-gradient(90deg,var(--primary),var(--teal),var(--violet))}
+
+/* Topbar */
+.topbar{
+  position:sticky; top:0; z-index:50; height:var(--nav);
+  background:color-mix(in srgb, var(--panel) 88%, transparent);
+  backdrop-filter:saturate(180%) blur(14px); -webkit-backdrop-filter:saturate(180%) blur(14px);
+  border-bottom:1px solid var(--line);
+  display:flex; align-items:center; gap:10px; padding:0 clamp(14px,2.5vw,26px);
+}
+.brand{display:flex; align-items:center; gap:9px; font-weight:800; color:var(--ink); white-space:nowrap; text-decoration:none}
+.brand:hover{text-decoration:none}
+.brand .logo{
+  width:28px; height:28px; border-radius:8px; display:grid; place-items:center;
+  background:linear-gradient(135deg, var(--primary), var(--teal)); color:#fff;
+  font-family:var(--mono); font-size:13.5px; font-weight:800;
+}
+.brand small{color:var(--faint); font-weight:600; font-size:11.5px; margin-left:4px}
+.top-right{display:flex; align-items:center; gap:7px; margin-left:auto; flex-wrap:nowrap}
+.chip-link{
+  display:inline-flex; align-items:center; gap:5px; padding:5px 12px; border-radius:999px;
+  font-size:12.5px; font-weight:600; background:var(--panel2); color:var(--ink2);
+  border:1px solid var(--line); transition:.15s; white-space:nowrap;
+}
+.chip-link:hover{border-color:var(--primary); color:var(--primary2); text-decoration:none}
+.chip-link.primary{background:var(--primary); color:#fff; border-color:var(--primary)}
+.chip-link.primary:hover{filter:brightness(1.06); color:#fff}
+.lec-select{
+  background:var(--panel); border:1px solid var(--line2); color:var(--ink);
+  border-radius:999px; padding:5px 12px; font-size:12.5px; font-weight:600; max-width:240px;
+}
+.icon-btn{
+  width:34px; height:34px; border-radius:10px; border:1px solid var(--line);
+  background:var(--panel); color:var(--muted); display:grid; place-items:center; font-size:15px; flex:none;
+}
+.icon-btn:hover{border-color:var(--primary); color:var(--primary)}
+
+/* Index Hub Page */
+.hub-wrap{max-width:1280px; margin:0 auto; padding:28px clamp(14px,3vw,28px) 64px}
+.hub-hero{
+  background:var(--panel); border:1px solid var(--line); border-radius:22px;
+  padding:28px clamp(20px,3vw,36px); margin-bottom:26px; box-shadow:var(--shadow-lg);
+  position:relative; overflow:hidden;
+}
+.hub-hero::before{content:""; position:absolute; top:0; left:0; right:0; height:4px; background:linear-gradient(90deg,var(--primary),var(--teal),var(--violet))}
+.hub-hero h1{font-size:clamp(26px,4vw,38px); margin:10px 0}
+.hub-hero h1 span{background:linear-gradient(120deg,var(--primary),var(--teal) 55%,var(--violet)); -webkit-background-clip:text; background-clip:text; color:transparent}
+.hub-hero p{color:var(--muted); max-width:860px; margin:0 0 18px; font-size:15px}
+.hub-bar{display:flex; gap:12px; flex-wrap:wrap; align-items:center}
+.hub-search{
+  flex:1; min-width:240px; background:var(--panel2); border:1.5px solid var(--line2); color:var(--ink);
+  border-radius:12px; padding:9px 14px; font-size:14px;
+}
+.hub-search:focus{outline:none; border-color:var(--primary); background:var(--panel); box-shadow:0 0 0 3px var(--primary-soft)}
+.hub-prog{display:flex; align-items:center; gap:10px; background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:8px 14px; font-size:13px; color:var(--ink2)}
+.hub-prog .bar{width:110px; height:8px; background:var(--bg2); border-radius:99px; overflow:hidden}
+.hub-prog .bar i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--primary),var(--ok)); transition:width .3s}
+
+.phase-sec{margin-bottom:28px}
+.phase-head{display:flex; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap}
+.phase-head h2{font-size:18px; color:var(--ink)}
+.phase-head .cnt{font-family:var(--mono); font-size:12px; color:var(--faint); background:var(--panel); border:1px solid var(--line); padding:2px 9px; border-radius:999px}
+.lec-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(310px,1fr)); gap:15px}
+.lec-btn{
+  --hue:var(--primary);
+  display:flex; flex-direction:column; gap:9px;
+  background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--hue);
+  border-radius:16px; padding:17px 18px 15px; color:var(--ink);
+  box-shadow:var(--shadow); transition:.18s ease; text-decoration:none; position:relative;
+}
+.lec-btn:hover{transform:translateY(-3px); border-color:var(--hue); box-shadow:var(--shadow-lg); text-decoration:none}
+.lec-btn.mastered{background:linear-gradient(180deg, var(--ok-soft), var(--panel) 55%)}
+.lec-btn-top{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+.lec-num{font-family:var(--mono); font-size:12px; font-weight:800; color:#fff; background:var(--hue); padding:2px 9px; border-radius:7px}
+.lec-lid{font-family:var(--mono); font-size:11.5px; font-weight:700; color:var(--muted); background:var(--panel2); border:1px solid var(--line); padding:1px 7px; border-radius:6px}
+.pill-hot{font-size:11px; font-weight:700; color:var(--danger); background:var(--danger-soft); border:1px solid var(--danger-border); padding:1px 8px; border-radius:999px}
+.pill-viz{font-size:11px; font-weight:700; color:var(--teal); background:var(--teal-soft); border:1px solid var(--teal-border); padding:1px 8px; border-radius:999px}
+.pill-done{margin-left:auto; font-size:11px; font-weight:700; color:var(--ok); background:var(--ok-soft); border:1px solid var(--ok-border); padding:1px 8px; border-radius:999px}
+.lec-btn h3{font-size:16.5px; color:var(--ink); margin-top:2px}
+.lec-btn .sub{font-size:12.8px; color:var(--muted); line-height:1.55; margin:0}
+.lec-tags{display:flex; gap:5px; flex-wrap:wrap}
+.lec-tags span{font-size:11.2px; font-family:var(--mono); color:var(--ink2); background:var(--panel2); border:1px solid var(--line); padding:1px 7px; border-radius:6px}
+.lec-foot{display:flex; align-items:center; justify-content:space-between; margin-top:auto; padding-top:9px; border-top:1px solid var(--line); font-size:12px; color:var(--faint); font-family:var(--mono)}
+.lec-foot .go{font-family:var(--sans); font-weight:700; color:var(--hue)}
+
+/* Single Lecture Page Layout */
+.shell{max-width:1380px; margin:0 auto; display:grid; grid-template-columns:256px minmax(0,1fr); gap:24px; padding:22px clamp(14px,2.5vw,26px) 64px}
+.sidebar{
+  position:sticky; top:calc(var(--nav) + 18px); align-self:start;
+  max-height:calc(100vh - var(--nav) - 34px); overflow-y:auto;
+  background:var(--panel); border:1px solid var(--line); border-radius:18px;
+  padding:15px 13px; box-shadow:var(--shadow);
+}
+.side-title{font-size:11.5px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--faint); margin:2px 8px 10px}
+.toc{display:flex; flex-direction:column; gap:3px}
+.toc a{display:block; padding:6px 10px; border-radius:9px; font-size:12.8px; font-weight:600; color:var(--ink2); border:1px solid transparent; transition:.14s}
+.toc a:hover{background:var(--panel2); border-color:var(--line); text-decoration:none}
+.toc a.active{background:var(--primary-soft); border-color:var(--primary-border); color:var(--primary2)}
+.toc .sep{height:1px; background:var(--line); margin:7px 4px}
+
+.lec-hero{
+  --hue:var(--primary);
+  background:var(--panel); border:1px solid var(--line); border-top:4px solid var(--hue);
+  border-radius:20px; padding:24px clamp(18px,3vw,30px); margin-bottom:20px; box-shadow:var(--shadow-lg);
+}
+.lec-hero-top{display:flex; align-items:center; gap:9px; flex-wrap:wrap; margin-bottom:10px}
+.lec-hero h1{font-size:clamp(22px,3.2vw,32px); margin-bottom:8px}
+.lec-hero .sub{font-size:14.2px; font-weight:600; color:var(--muted); margin:0 0 12px}
+.lec-hero .ov{font-size:14.8px; color:var(--ink2); margin:0 0 16px}
+.done-toggle{
+  margin-left:auto; display:inline-flex; align-items:center; gap:6px; cursor:pointer;
+  font-size:13px; font-weight:700; padding:5px 13px; border-radius:999px;
+  background:var(--panel2); border:1px solid var(--line2); color:var(--ink2);
+}
+.done-toggle.on{background:var(--ok-soft); border-color:var(--ok-border); color:var(--ok)}
+
+.sec-card{
+  --hue:var(--primary);
+  background:var(--panel); border:1px solid var(--line); border-radius:18px;
+  padding:22px clamp(16px,2.8vw,28px); margin-bottom:18px; box-shadow:var(--shadow);
+  scroll-margin-top:calc(var(--nav) + 16px);
+}
+.sec-card h2{font-size:19px; color:var(--ink); margin-bottom:10px; display:flex; align-items:center; gap:9px}
+.sec-card h2::before{content:""; width:4px; height:20px; border-radius:3px; background:var(--hue); flex:none}
+.sec-sum{color:var(--muted); font-size:14.4px; margin:0 0 12px}
+.sec-bullets{margin:0; padding-left:20px}
+.sec-bullets li{margin:7px 0; color:var(--ink2); font-size:14.5px}
+.sec-bullets li b{color:var(--ink)}
+
+.table-wrap{overflow-x:auto; margin:14px 0}
+.ntable{width:100%; border-collapse:collapse; font-size:13.4px}
+.ntable th{background:var(--panel2); color:var(--ink); font-weight:700; text-align:left; padding:8px 11px; border:1px solid var(--line); white-space:nowrap}
+.ntable td{padding:8px 11px; border:1px solid var(--line); color:var(--ink2); vertical-align:top}
+.ntable tbody tr:nth-child(even) td{background:color-mix(in srgb, var(--panel2) 55%, var(--panel))}
+
+.code-wrap{margin:14px 0; border:1px solid var(--line); border-radius:12px; overflow:hidden; background:var(--code-bg)}
+.code-bar{display:flex; align-items:center; justify-content:space-between; padding:6px 12px; background:var(--panel2); border-bottom:1px solid var(--line); font-family:var(--mono); font-size:12px; color:var(--muted)}
+.copy-btn{border:1px solid var(--line2); background:var(--panel); color:var(--ink2); border-radius:7px; padding:2px 9px; font-size:11.5px; font-weight:600}
+.copy-btn:hover{border-color:var(--primary); color:var(--primary2)}
+.code-wrap pre{margin:0; border:0; border-radius:0}
+
+.callout{margin:14px 0; padding:12px 15px; border-radius:12px; font-size:13.8px; border:1px solid var(--line); border-left-width:4px}
+.callout b{display:block; margin-bottom:4px}
+.callout.warn{background:var(--warn-soft); border-color:var(--warn-border); border-left-color:var(--warn); color:var(--ink2)}
+.callout.warn b{color:var(--warn)}
+.callout.tip{background:var(--ok-soft); border-color:var(--ok-border); border-left-color:var(--ok); color:var(--ink2)}
+.callout.tip b{color:var(--ok)}
+.callout.info{background:var(--primary-soft); border-color:var(--primary-border); border-left-color:var(--primary); color:var(--ink2)}
+.callout.info b{color:var(--primary2)}
+
+/* API Reference Section */
+.api-search{width:100%; max-width:360px; background:var(--panel2); border:1px solid var(--line2); color:var(--ink); border-radius:10px; padding:7px 12px; font-size:13.2px; margin-bottom:14px}
+.api-group{margin-bottom:18px}
+.api-group:last-child{margin-bottom:0}
+.api-group h3{font-size:14.5px; color:var(--hue); margin-bottom:10px; padding-bottom:5px; border-bottom:1.5px solid var(--line)}
+.api-list{display:flex; flex-direction:column; gap:10px}
+.api-card{background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:12px 15px}
+.api-top{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:6px}
+.api-name{font-family:var(--mono); font-size:14px; font-weight:800; color:var(--hue)}
+.api-sig{font-family:var(--mono); font-size:12.6px; background:var(--code-bg); border:1px solid var(--line); padding:3px 9px; border-radius:7px; color:var(--code-ink); overflow-x:auto; max-width:100%}
+.api-meta{display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:8px; font-size:13px; color:var(--ink2)}
+.api-meta div span{font-weight:700; color:var(--ink)}
+
+/* Traps & Worked Examples & Past Exam Questions */
+.trap-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:9px}
+.trap-list li{background:var(--warn-soft); border:1px solid var(--warn-border); border-left:4px solid var(--warn); border-radius:11px; padding:10px 14px; font-size:14px; color:var(--ink2)}
+.trap-list li b{color:var(--ink)}
+
+.ex-item{background:var(--panel2); border:1px solid var(--line); border-radius:13px; padding:14px 16px; margin-bottom:12px}
+.ex-item:last-child{margin-bottom:0}
+.ex-head{display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:7px}
+.ex-badge{font-family:var(--mono); font-size:11.5px; font-weight:700; color:var(--primary2); background:var(--primary-soft); border:1px solid var(--primary-border); padding:2px 9px; border-radius:999px}
+.ex-q{font-size:14px; color:var(--ink); line-height:1.7}
+.ex-item details{margin-top:9px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:9px 13px}
+.ex-item summary{cursor:pointer; font-size:13px; font-weight:700; color:var(--ok); user-select:none}
+.ex-ans{margin-top:8px; font-size:13.6px; color:var(--ink2); line-height:1.72}
+.ex-q table,.ex-ans table{border-collapse:collapse; width:100%; font-size:12.8px; margin:8px 0}
+.ex-q th,.ex-q td,.ex-ans th,.ex-ans td{border:1px solid var(--line); padding:5px 8px; text-align:left}
+.ex-q img,.ex-ans img{max-width:100%; height:auto; border-radius:8px; background:#fff; padding:4px; border:1px solid var(--line)}
+
+/* Prev / Next Footer Nav */
+.pager{display:grid; grid-template-columns:1fr auto 1fr; gap:12px; margin-top:24px; align-items:stretch}
+.pbtn{
+  display:flex; flex-direction:column; justify-content:center; gap:2px;
+  background:var(--panel); border:1px solid var(--line); border-radius:14px;
+  padding:13px 16px; color:var(--ink); box-shadow:var(--shadow); transition:.16s;
+}
+.pbtn:hover{border-color:var(--primary); transform:translateY(-2px); text-decoration:none}
+.pbtn small{font-size:11.5px; color:var(--faint); font-family:var(--mono)}
+.pbtn b{font-size:14px; color:var(--ink)}
+.pbtn.next{text-align:right}
+.pbtn.center{align-items:center; justify-content:center; font-weight:700; color:var(--primary2)}
+
+/* Embedded Visualizers */
+.viz-box{background:var(--panel2); border:1.5px solid color-mix(in srgb,var(--hue) 32%,var(--line)); border-radius:15px; padding:16px 18px}
+.ctrl-row{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px}
+.vbtn{border:1px solid var(--line2); background:var(--panel); color:var(--ink2); padding:6px 12px; border-radius:9px; font-size:12.6px; font-weight:600; transition:.14s}
+.vbtn:hover{border-color:var(--hue); color:var(--ink)}
+.vbtn.on,.vbtn.primary{background:var(--hue); border-color:var(--hue); color:#fff}
+.vbtn.danger{background:var(--danger-soft); border-color:var(--danger-border); color:var(--danger)}
+.vbtn.ok{background:var(--ok-soft); border-color:var(--ok-border); color:var(--ok)}
+.s-stats{display:flex; gap:9px; flex-wrap:wrap; font-family:var(--mono); font-size:12.5px; margin-bottom:10px}
+.s-stat{background:var(--panel); border:1px solid var(--line); border-radius:9px; padding:6px 11px}
+.s-stat b{color:var(--primary2); font-size:14.5px}
+.mem-bytes{display:flex; gap:6px; flex-wrap:wrap; margin:8px 0}
+.mbyte{background:var(--panel); border:1.5px solid var(--line2); border-radius:9px; padding:6px 10px; text-align:center; font-family:var(--mono); min-width:68px}
+.mbyte b{display:block; font-size:14px; color:var(--primary2)}
+.mbyte span{font-size:10.5px; color:var(--faint)}
+.fplot{width:100%; height:72px; background:var(--panel); border:1px solid var(--line); border-radius:11px; margin:8px 0}
+.ftable-wrap{max-height:220px; overflow-y:auto; border:1px solid var(--line); border-radius:10px}
+.s-grid{display:flex; flex-wrap:wrap; gap:3px; margin:10px 0; padding:12px; background:var(--panel); border:1px solid var(--line); border-radius:12px}
+.s-cell{width:38px; height:40px; border-radius:7px; display:flex; flex-direction:column; align-items:center; justify-content:center; font-family:var(--mono); font-size:10.5px; font-weight:700}
+.s-cell.data{color:#fff}
+.s-cell.pad{background:repeating-linear-gradient(45deg,var(--bg2),var(--bg2) 4px,var(--line) 4px,var(--line) 8px); color:var(--faint); border:1px solid var(--line2)}
+.s-cell small{font-size:9px; opacity:.85}
+.pipe-table{width:100%; border-collapse:separate; border-spacing:4px; font-family:var(--mono); font-size:12px}
+.pipe-table th{color:var(--faint); font-size:11px; text-align:center; padding:4px}
+.pipe-table td.inst{text-align:left; font-weight:700; color:var(--ink); white-space:nowrap; padding:6px 10px; background:var(--panel); border:1px solid var(--line); border-radius:8px}
+.pipe-cell{text-align:center; padding:6px 4px; border-radius:8px; font-weight:800; min-width:44px; border:1px solid transparent}
+.pipe-cell.F{background:#dbeafe; color:#1e40af} .pipe-cell.D{background:#ede9fe; color:#5b21b6}
+.pipe-cell.E{background:#fef3c7; color:#92400e} .pipe-cell.M{background:#d1fae5; color:#065f46}
+.pipe-cell.W{background:#fce7f3; color:#9d174d} .pipe-cell.STALL{background:#fee2e2; color:#b91c1c; border-style:dashed; border-color:#f87171}
+.pipe-cell.BUBBLE{background:#f1f5f9; color:#64748b; border-style:dashed; border-color:#94a3b8}
+.pipe-cell.cur{box-shadow:0 0 0 2.5px var(--primary)} .pipe-cell.dim{opacity:.22}
+.amat-bar{display:flex; height:28px; border-radius:10px; overflow:hidden; margin:10px 0; border:1px solid var(--line)}
+.amat-seg{display:flex; align-items:center; justify-content:center; font-family:var(--mono); font-size:11px; font-weight:700; color:#fff; white-space:nowrap; overflow:hidden}
+.io-tables{display:grid; grid-template-columns:1fr 1.1fr 1fr; gap:12px; margin:10px 0}
+.io-col{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px}
+.io-col h4{font-size:12px; color:var(--primary2); margin-bottom:8px; font-family:var(--mono)}
+.io-row{background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:7px 10px; margin-bottom:6px; font-family:var(--mono); font-size:12px; display:flex; justify-content:space-between; gap:6px}
+.io-row.hl{border-color:var(--ok); background:var(--ok-soft)}
+.io-file-strip{display:flex; gap:4px; margin-top:8px; font-family:var(--mono)}
+.io-ch{width:28px; height:28px; border-radius:7px; display:grid; place-items:center; border:1px solid var(--line2); background:var(--panel2); font-weight:700}
+.io-ch.cur{background:var(--primary); color:#fff} .io-ch.read{background:var(--ok-soft); color:var(--ok)}
+.vm-steps{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:12px 0}
+.vm-box{background:var(--panel); border:1.5px solid var(--line); border-radius:12px; padding:11px 12px; font-size:12.5px}
+.vm-box.ok{border-color:var(--ok); background:var(--ok-soft)} .vm-box.warn{border-color:var(--warn); background:var(--warn-soft)} .vm-box.bad{border-color:var(--danger); background:var(--danger-soft)}
+.vm-box b{display:block; font-family:var(--mono); font-size:12px; margin-bottom:4px; color:var(--ink)}
+.buf-slots{display:flex; gap:8px; margin:10px 0; flex-wrap:wrap}
+.bslot{width:54px; height:44px; border-radius:10px; border:1.5px dashed var(--line2); background:var(--panel); display:grid; place-items:center; font-family:var(--mono); font-weight:800; color:var(--faint)}
+.bslot.full{border-style:solid; border-color:var(--primary); background:var(--primary-soft); color:var(--primary2)}
+.sem-row{display:flex; gap:10px; flex-wrap:wrap; margin:10px 0}
+.sem-pill{font-family:var(--mono); font-size:13px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:6px 12px}
+.sem-pill b{font-size:15px; color:var(--primary2)} .sem-pill.dead{border-color:var(--danger); background:var(--danger-soft); color:var(--danger)}
+.var-chips{display:flex; gap:8px; flex-wrap:wrap; margin:10px 0}
+.vchip{padding:6px 12px; border-radius:10px; border:1.5px solid var(--line2); background:var(--panel); font-family:var(--mono); font-size:12.5px; font-weight:600; color:var(--ink2)}
+.vchip.picked{border-color:var(--primary); background:var(--primary-soft); color:var(--primary2)}
+.vchip.right{border-color:var(--ok); background:var(--ok-soft); color:var(--ok)} .vchip.wrong{border-color:var(--danger); background:var(--danger-soft); color:var(--danger)}
+input[type=text],input[type=number]{background:var(--panel); border:1px solid var(--line2); color:var(--ink); border-radius:9px; padding:6px 10px; font-family:var(--mono); font-size:13px}
+
+footer{max-width:1380px; margin:0 auto; padding:22px clamp(14px,2.5vw,26px) 42px; border-top:1px solid var(--line); display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; font-family:var(--mono); font-size:12.5px; color:var(--faint)}
+footer a{color:var(--muted); font-weight:600}
+
+@media (max-width:960px){
+  .shell{grid-template-columns:1fr}
+  .sidebar{position:static; max-height:none}
+  .io-tables,.vm-steps,.pager{grid-template-columns:1fr}
+  .lec-select{display:none}
+}
+</style>
+</head>
+<body>
+<div class="bg-wash" aria-hidden="true"></div>
+<div class="progress" id="progress"></div>
+
+<header class="topbar">
+  <a class="brand" href="./index.html" title="返回全部 23 讲总览">
+    <span class="logo">∑</span>
+    <span>ICS 23 讲复习站<small>Note 21</small></span>
+  </a>
+  <select class="lec-select" id="lecJump" aria-label="快速切换讲次"><option value="lec02.html">Note 02 · 位、字节与整数</option><option value="lec03.html">Note 03 · 浮点数</option><option value="lec04.html">Note 04 · 机器级编程基础</option><option value="lec05.html">Note 05 · 机器级编程：控制</option><option value="lec06.html">Note 06 · 机器级编程：过程调用</option><option value="lec07.html">Note 07 · 机器级编程：数据</option><option value="lec08.html">Note 08 · 机器级编程：高级主题</option><option value="lec09.html">Note 09 · 指令集架构与逻辑设计</option><option value="lec10.html">Note 10 · 顺序处理器设计</option><option value="lec11.html">Note 11 · 流水线处理器设计</option><option value="lec12.html">Note 12 · 存储层次结构</option><option value="lec13.html">Note 13 · 高速缓存存储器</option><option value="lec14.html">Note 14 · 程序性能优化</option><option value="lec15.html">Note 15 · 链接（Linking）</option><option value="lec16.html">Note 16 · 异常控制流与进程控制</option><option value="lec17.html">Note 17 · 信号与非局部跳转</option><option value="lec18.html">Note 18 · 系统级输入输出（System-Level I/O） 🔥</option><option value="lec19.html">Note 19 · 虚拟内存：基础概念篇 🔥</option><option value="lec20.html">Note 20 · 虚拟内存：系统实现篇 🔥</option><option value="lec21.html" selected>Note 21 · 动态内存分配与垃圾回收 🔥</option><option value="lec22.html">Note 22 · 计算机网络基础 🔥</option><option value="lec23.html">Note 23 · 网络编程：Socket、RIO、HTTP 与 Tiny Web Server 🔥</option><option value="lec24.html">Note 24 · 并发编程与线程同步 🔥</option></select>
+  <div class="top-right">
+    <a class="chip-link" href="./index.html">← 全部 23 讲</a>
+    <a class="chip-link" href="../lab/">LAB 中枢</a>
+    <a class="chip-link primary" href="../final/">期末刷题 →</a>
+    <button class="icon-btn" id="themeBtn" title="切换浅色 / 深色主题" aria-label="切换主题">☀️</button>
+  </div>
+</header>
+
+<div class="shell">
+  <aside class="sidebar">
+    <div class="side-title">本讲目录 · Note 21</div>
+    <nav class="toc" id="tocNav"><a href="#s1">一、动态内存分配基础、C 堆 API 与性能指标</a><a href="#s2">二、分配器约束与内/外部碎片</a><a href="#s3">三、隐式空闲链表：块头打包、放置策略与切割</a><a href="#s4">四、边界标记、常数时间合并与去尾优化</a><a href="#s5">五、显式空闲链表（Explicit Free Lists）</a><a href="#s6">六、分离空闲链表、伙伴系统、平衡树与堆检查器</a><a href="#s7">七、垃圾回收（GC）与 C 保守式标记—清扫</a><a href="#s8">八、C 语言高频内存错误、复杂声明与调试工具</a><div class="sep"></div><a href="#sec-apis">📚 全量函数 / API / 指令速查</a><a href="#sec-traps">⚠ 高频易错陷阱</a><a href="#sec-worked">💡 讲义经典例题</a><a href="#sec-exams">📌 北大真题精选 (2 / 2)</a></nav>
+  </aside>
+
+  <main>
+    <section class="lec-hero" style="--hue:#0f766e">
+      <div class="lec-hero-top">
+        <span class="lec-num">Note 21</span>
+        <span class="lec-lid">对应 L22</span>
+        <span class="lec-lid">六、期末新范围：I/O、虚拟内存、堆、网络与并发（Note 18–24）</span>
+        <span class="pill-hot">🔥 期末新范围</span>
+        <label class="done-toggle" id="doneToggle"><input type="checkbox" id="doneBox"> 标记本讲已掌握</label>
+      </div>
+      <h1>动态内存分配与垃圾回收</h1>
+      <p class="sub">堆管理、隐式/显式/分离空闲链表、边界标记合并、GC 与 C 内存错误</p>
+      <p class="ov">本讲深入剖析动态内存分配器（Malloc Lab 核心原理）的设计与实现：从吞吐量、峰值空间利用率及内/外部碎片等评价指标出发，沿“隐式空闲链表 → Knuth 边界标记与去尾优化 → 显式双向空闲链表 → 分离空闲链表（大小类）/伙伴系统/平衡树”的技术演进主线，彻底掌握块格式打包、放置策略、切割与常数时间合并。同时系统梳理 C 语言 7 大高频内存错误、复杂指针声明阅读法、调试工具（GDB/Valgrind/ASan）以及自动垃圾回收（Mark & Sweep 与 C 保守式 GC）。</p>
+      <div class="lec-tags"><span>动态内存分配</span><span>峰值利用率与碎片</span><span>隐式空闲链表</span><span>边界标记与去尾优化</span><span>显式与分离链表</span><span>堆检查器</span><span>垃圾回收GC</span><span>C内存错误</span></div>
+    </section>
+
+    <section class="sec-card" id="s1" style="--hue:#0f766e">
+<h2>一、动态内存分配基础、C 堆 API 与性能指标</h2>
+<p class="sec-sum">掌握堆的虚拟内存定位、显式与隐式分配器的区别、C 动态内存 API 安全用法，以及衡量分配器优劣的两大核心指标：吞吐量与峰值空间利用率。</p>
+<ul class="sec-bullets"><li><b>堆（Heap）与底层扩堆接口</b>：堆是位于未初始化数据段 <code>.bss</code> 之后、向高地址增长的按需清零虚拟内存区，内核用指针 <code>brk</code> 标记堆顶。传统分配器通过 <code>sbrk(incr)</code>/<code>brk()</code> 移动堆顶扩堆，现代分配器对大块请求常直接调用匿名 <code>mmap()</code>。</li><li><b>显式分配器 vs 隐式分配器</b>：<b>显式分配器（Explicit Allocator）</b>要求应用主动释放内存（如 C 的 <code>malloc</code>/<code>free</code>）；<b>隐式分配器（Implicit Allocator / 垃圾回收器）</b>自动检测并回收不可达块（如 Java/Python）。注意：“显式分配器”指释放方式，绝不等同于“显式空闲链表”。</li><li><b>C 动态内存四大 API 语义</b>：①<code>malloc(n)</code> 返回至少 <code>n</code> 字节对齐（64 位 Linux 通常 16B 对齐）的<b>未初始化</b>块，失败返回 <code>NULL</code>；②<code>calloc(nmemb, size)</code> 分配并将所有位清零；③<code>realloc(p, n)</code> 调整大小并保留前 $\min(\text{old}, n)$ 字节，<b>切忌写 <code>p = realloc(p, n)</code></b>（失败返回 <code>NULL</code> 时会丢失原指针造成泄漏，须用临时指针接收）；④<code>free(p)</code> 释放已分配块（<code>free(NULL)</code> 安全无操作），通常供分配器复用而非立即归还 OS。</li><li><b>乘法溢出防御</b>：申请数组应写 <code>if (n > SIZE_MAX / sizeof *p) return;</code> 再调 <code>malloc(n * sizeof *p)</code>，防止无符号乘法回绕导致分配过小缓冲区引发堆溢出。</li><li><b>吞吐量（Throughput）与峰值利用率（Peak Memory Utilization）</b>：吞吐量 $T = \frac{\text{总操作数}}{\text{总耗时}}$。设第 $k$ 步存活有效载荷总和 $P_k = \sum \text{requested\_bytes}_i$（不含头尾填充），历史峰值载荷 $M_k = \max_{0\le i\le k} P_i$，当前堆大小 $H_k$，则<b>峰值利用率</b> $U_k = \frac{M_k}{H_k}$，<b>相对开销</b> $O_k = \frac{H_k}{M_k} - 1 = \frac{1}{U_k} - 1$，瞬时利用率为 $P_k / H_k$。</li></ul>
+<div class="code-wrap"><div class="code-bar"><span>安全使用 malloc 与 realloc 的规范写法</span><button type="button" class="copy-btn">复制代码</button></div><pre><code>#include &lt;stdint.h&gt;
+#include &lt;stdlib.h&gt;
+
+long *alloc_array(size_t n) {
+    if (n == 0 || n &gt; SIZE_MAX / sizeof(long)) return NULL;
+    long *p = malloc(n * sizeof *p); /* sizeof *p 不求值，类型安全 */
+    if (p == NULL) return NULL;
+    return p;
+}
+
+/* realloc 失败时原块依然有效，绝不可直接覆盖唯一原指针 */
+long *grow_array(long *p, size_t new_n) {
+    if (new_n == 0 || new_n &gt; SIZE_MAX / sizeof(long)) return NULL;
+    long *tmp = realloc(p, new_n * sizeof *p);
+    if (tmp == NULL) return p; /* 保留原 p 避免泄漏 */
+    return tmp;
+}</code></pre></div>
+</section><section class="sec-card" id="s2" style="--hue:#0f766e">
+<h2>二、分配器约束与内/外部碎片</h2>
+<p class="sec-sum">理解为何通用 C 分配器无法进行内存紧缩，准确区分内部碎片与外部碎片的来源及量化方式。</p>
+<ul class="sec-bullets"><li><b>显式分配器的刚性约束</b>：必须按任意顺序即时响应请求（不能重排或缓冲）；只能使用堆内存保存元数据；返回指针必须满足最严格基本类型对齐（本讲 64 位模型：1 word = 8B，载荷按 16B 对齐）；<b>绝不能移动已分配块进行紧缩（Compaction）</b>——因为 C 程序可能在任意变量中持有别名指针，分配器无法追踪更新所有指针。</li><li><b>内部碎片（Internal Fragmentation）</b>：存在于<b>已分配块内部</b>，即实际分配块大小 $S$ 超出用户请求量 $r$ 的部分（$S - r$）。来源有三：①元数据开销（Header/Footer）；②对齐填充（Padding）；③为避免过小碎片放弃切割而多给的字节。内部碎片完全由历史请求与当前布局决定，易于直接量化。</li><li><b>外部碎片（External Fragmentation）</b>：堆中所有空闲块总容量足够满足新请求，但<b>没有任何单个连续空闲块足够大</b>。例如两个 6 格与 2 格空闲块被已分配块隔开，总空闲 8 格却无法满足 7 格请求。外部碎片不仅取决于过去，还取决于未来不可预知的请求序列，极难精确预测。</li><li><b>五大核心实现问题</b>：如何仅凭用户指针 <code>p</code> 知道块大小？如何记录空闲块？多块满足时选哪块（放置策略）？大块如何切割？释放后如何合并相邻空闲块？</li></ul>
+</section><section class="sec-card" id="s3" style="--hue:#0f766e">
+<h2>三、隐式空闲链表：块头打包、放置策略与切割</h2>
+<p class="sec-sum">掌握隐式空闲链表的字节布局、低位位打包技巧、三种经典放置策略对比，以及切割空闲块时的最小块大小约束。</p>
+<ul class="sec-bullets"><li><b>头部打包技巧（Header Packing）</b>：因为 16B 对齐使所有块大小 $S$ 都是 16 的倍数，其二进制低 4 位恒为 0，故可将分配标志 $a \in \{0, 1\}$ 打包进低位：<code>header = S | a</code>，读取时 <code>a = header & 1</code>，<code>S = header & ~(word_t)0xF</code>。例如 48B（<code>0x30</code>）已分配块头为 <code>0x31</code>。</li><li><b>隐式链表结构与对齐偏移</b>：不存储 <code>next</code> 指针，所有块（包括已分配和空闲块）在堆中首尾紧邻，通过 <code>find_next(b) = (block_t *)((unsigned char *)b + get_size(b))</code> 隐式跳转。若堆基址按 16B 对齐（如 <code>0x1000</code>），首字放 8B 填充后，所有块头位于 <code>8 mod 16</code>，载荷首址恰位于 <code>0 mod 16</code>（满足 16B 对齐）。</li><li><b>三种放置策略（Placement Policies）</b>：①<b>首次适配（First-fit）</b>：从堆头扫描取第一个足够大的空闲块；优点是保留高地址大块，缺点是堆前部易积累小碎片拉长搜索。②<b>下次适配（Next-fit）</b>：从上次搜索停止的游标 <code>rover</code> 继续扫描；速度常快于 First-fit，但碎片率通常更差（且合并若吞掉 <code>rover</code> 必须修正指针！）。③<b>最佳适配（Best-fit）</b>：遍历全部空闲块选满足条件的最小块；空间利用率通常最高，但无序隐式链表需全扫 $O(B)$ 吞吐量差。</li><li><b>切割空闲块（Splitting）</b>：找到大小 $S \ge A$ 的空闲块时，仅当剩余空间 $S - A \ge S_{\min}$（最小块大小，须能容纳空闲块所需全部元数据）时才切割成 $A$（已分配）与 $S-A$（空闲）；否则整体分配出去（剩余部分成为内部碎片）。</li><li><b>对齐向上取整公式</b>：含 8B 头 + 8B 尾、16B 对齐时，请求 $r$ 字节所需实际块大小 $A = \max(S_{\min}, 16\lceil(r + 16)/16\rceil) = \text{roundup}(r+16, 16)$；去已分配块尾优化后为 $16\lceil(r + 8)/16\rceil$。</li></ul>
+<div class="table-wrap"><table class="ntable"><thead><tr><th>放置策略</th><th>搜索起点与规则</th><th>吞吐量/搜索时间</th><th>空间利用率与碎片特征</th></tr></thead><tbody><tr><td>首次适配（First-fit）</td><td>从堆起点取首个 size ≥ A 的空闲块</td><td>较快（但前部碎块增多后变慢），最坏 O(B)</td><td>保留尾部大块，实测相对开销中等（约 11.9%）</td></tr><tr><td>下次适配（Next-fit）</td><td>从上次结束处 rover 循环搜索</td><td>通常最快（跳过前部碎块）</td><td>碎片表现常最差（约 21.6%），需小心维护 rover</td></tr><tr><td>最佳适配（Best-fit）</td><td>扫描选 size ≥ A 中最小的空闲块</td><td>隐式链表需全扫，吞吐量最低</td><td>利用率通常最好（约 8.3% 相对开销）</td></tr></tbody></table></div>
+</section><section class="sec-card" id="s4" style="--hue:#0f766e">
+<h2>四、边界标记、常数时间合并与去尾优化</h2>
+<p class="sec-sum">彻底掌握 Knuth 边界标记如何将向低地址合并降为 O(1)、合并的四种标准情形、序言/结尾哨兵块，以及去掉已分配块 Footer 的经典优化。</p>
+<ul class="sec-bullets"><li><b>假碎片（False Fragmentation）与合并困难</b>：仅清除分配位会留下物理相邻却各自独立的空闲块。向高地址合并只需 <code>b + get_size(b)</code> 查下块头；但若只有块头，无法在 $O(1)$ 内定位物理前一块起点（只能从堆头扫描 $O(B)$）。</li><li><b>Knuth 边界标记（Boundary Tags）</b>：在每个块末尾复制一份 8B 的 <b>Footer（脚部）</b>保存与 Header 相同的 <code>S | a</code>。当前块头地址 <code>h</code> 的前一个字 <code>h - 8</code> 恰好是物理前一块的 Footer，立即可知前块状态与大小 $S_p$，从而定位前块头 <code>h - S_p</code>，使双向合并降至严格 <b>$O(1)$</b>！</li><li><b>合并的四种情形（必考）</b>：设待释放块 <code>N</code>（大小 $n$），左邻 <code>L</code>（$m_1$），右邻 <code>R</code>（$m_2$）：<br>• <b>情形 1（前 1 后 1）</b>：两侧均已分配，仅改 <code>N</code> 头尾为 <code>n/0</code>；<br>• <b>情形 2（前 1 后 0）</b>：与右邻合并，起点仍为 <code>N</code>，头尾改为 <code>(n+m2)/0</code>；<br>• <b>情形 3（前 0 后 1）</b>：与左邻合并，起点移至 <code>L</code>，头尾改为 <code>(m1+n)/0</code>；<br>• <b>情形 4（前 0 后 0）</b>：三块合一，起点移至 <code>L</code>，头尾改为 <code>(m1+n+m2)/0</code>。</li><li><b>序言块（Prologue / 假尾）与结尾块（Epilogue / 假头）哨兵</b>：在堆首尾放置永不释放、标记为已分配（<code>a=1</code>）的哨兵块（如假尾 <code>8/1</code> 或 16B 序言块 + 堆尾 <code>0/1</code> 结尾块），彻底消除合并时的首尾越界特判！</li><li><b>立即合并 vs 延迟合并</b>：立即合并（Immediate）每次 <code>free</code> 即合并，简单但可能反复合并再切割抖动；延迟合并（Deferred）推迟到分配失败时再统一合并，可降低频繁释放/申请开销。</li><li><b>经典优化：已分配块去掉 Footer（减少内部碎片）</b>：观察发现<b>只有物理前一块是空闲块时，才需要读它的 Footer 来回退</b>！因此在每个块头中多借用 bit 1 作为<b>前块分配位 <code>b</code></b>（<code>H = S | (b << 1) | a</code>）。若 <code>b == 1</code> 则前块已分配无需合并（严禁读 <code>h-8</code>，那里是前块用户数据！），从而<b>所有已分配块完全省去 8B Footer</b>，仅空闲块保留 Footer。例如请求 24B 在 16B 对齐下，有 Footer 需 48B，去 Footer 仅需 32B，立省 16B！</li></ul>
+<div class="code-wrap"><div class="code-bar"><span>含完整边界标记的常数时间合并（coalesce）核心代码</span><button type="button" class="copy-btn">复制代码</button></div><pre><code>static block_t *coalesce(block_t *b) {
+    size_t s = get_size(b);
+    bool prev_a = (*find_prev_footer(b) &amp; 1) != 0;
+    block_t *next = find_next(b);
+    bool next_a = get_alloc(next);
+
+    if (!next_a) s += get_size(next);       /* 情形 2 / 4 */
+    if (!prev_a) {                          /* 情形 3 / 4 */
+        block_t *prev = find_prev(b);
+        s += get_size(prev);
+        b = prev;                           /* 新块起点移至左邻 */
+    }
+    set_block(b, s, false); /* 一次性更新最外侧新 Header 与新 Footer */
+    return b;
+}</code></pre></div>
+</section><section class="sec-card" id="s5" style="--hue:#0f766e">
+<h2>五、显式空闲链表（Explicit Free Lists）</h2>
+<p class="sec-sum">理解显式空闲链表如何将分配搜索时间从 O(总块数 B) 降至 O(空闲块数 F)，严格区分物理顺序与链表顺序，并掌握 LIFO/地址有序维护规则。</p>
+<ul class="sec-bullets"><li><b>块结构与最小块代价</b>：利用空闲块原本存放有效载荷的空间，内嵌两个 8B 指针 <code>pred/prev</code> 与 <code>succ/next</code> 将所有空闲块串成双向链表。已分配块不变，但因为每个块将来都可能被释放，64 位含头尾显式链表的<b>最小块大小上升至 <code>8(头)+8(next)+8(prev)+8(尾) = 32 B</code></b>。</li><li><b>物理顺序 vs 链表顺序（绝不混淆）</b>：<b>物理顺序（Memory Order）</b>按堆地址从低到高排列，通过块大小与边界标记定位物理相邻块用于<b>合并</b>；<b>链表顺序（List Order）</b>由 <code>prev/next</code> 指针决定，与地址顺序可完全无关，仅用于<b>搜索、插入、摘除空闲块</b>。</li><li><b>释放与合并的黄金操作顺序</b>：显式链表释放块 <code>N</code> 时，若物理左邻 <code>L</code> 或右邻 <code>R</code> 空闲，它们此刻已经在空闲链表中！必须<b>①先将参与合并的空闲邻块（L 和/或 R）从双向链表中摘除（splice out）</b>；②再修改合并后的最外侧头尾；③最后按插入策略将合并后的唯一大块插入链表。若忘记先摘除旧邻块，链表将残留指向大块内部的幽灵节点导致堆崩溃！</li><li><b>两种链表维护策略</b>：①<b>LIFO（后进先出）</b>：新释放/合并的块直接头插，释放+合并严格 <b>$O(1)$</b>，实现最简且利用时间局部性，但碎片率略高于地址有序；②<b>地址有序（Address-ordered）</b>：维持 <code>addr(prev) < addr(curr) < addr(next)</code>，插入需线性搜索 $O(F)$，但首次适配表现接近最佳适配、碎片更少。</li><li><b>循环双向链表 + 独立哨兵技巧</b>：引入独立链表哨兵节点 <code>S</code>（初始 <code>S.next = S.prev = &S</code>），可将摘除与头插（LIFO: <code>insert_after(&S, x)</code>）/尾插（FIFO: <code>insert_after(S.prev, x)</code>）统一为 4 行无 <code>NULL</code> 分支的极简代码。</li></ul>
+</section><section class="sec-card" id="s6" style="--hue:#0f766e">
+<h2>六、分离空闲链表、伙伴系统、平衡树与堆检查器</h2>
+<p class="sec-sum">掌握工业级高性能分配器的核心基石——分离空闲链表（大小类）的两种变体、伙伴系统、平衡树组织，以及 Malloc Lab 必备的堆一致性检查器。</p>
+<ul class="sec-bullets"><li><b>分离空闲链表（Segregated Free Lists）</b>：将所有可能的块大小划分为若干<b>大小类（Size Classes）</b>，常见按 2 的幂划分（如小块按 16B 细粒度 <code>32, 48, 64</code>，大块按区间 <code>[2^i+1, 2^{i+1}]</code>），每个大小类维护一条独立的显式空闲链表。</li><li><b>简单分离存储（Simple Segregated Storage）</b>：每个大小类只包含严格等大块，不切割也不合并；分配/释放只需从对应链表头弹出/压入（严格 $O(1)$ 且几乎无元数据），但易产生严重内外部碎片（大块无法由小块合并得到）。</li><li><b>分离适配（Segregated Fits，如 GNU malloc）</b>：每类存某区间内不同大小块。分配步骤：①算对齐大小 $A$ 定位所属大小类；②在该类做首次适配，若找不到则向更大大小类依次查找；③找到后摘除，若剩余 $\ge S_{\min}$ 则切割并将剩余块<b>插入新大小对应的类别链表</b>；④全空则向 OS 扩堆。释放时先从各自类别摘除相邻空闲块合并，再把合并大块插入新类别。优点：<b>搜索极快，且在分离链表上做 First-fit 近似于全堆 Best-fit！</b></li><li><b>伙伴系统（Buddy System）</b>：分离适配的特例，所有大小类严格为 2 的幂 $2^k$；找不到块时将更大块递归对半分裂为一对“伙伴”；释放时仅当某块的唯一数学伙伴（地址异或 $2^k$ 得到）同样空闲才递归合并。搜索与合并极快，但因强制 2 的幂圆整，内部碎片较大。</li><li><b>平衡二叉搜索树（如红黑树）</b>：按空闲块大小作键建树，可严格在 $O(\log F)$ 时间实现精确 Best-fit、插入与删除，代价是树指针元数据与代码复杂度较高。</li><li><b>堆一致性检查器（Heap Checker）必备不变量</b>：物理遍历检查对齐、头尾一致、无越界、立即合并下无相邻空闲块、去尾模式下 <code>b</code> 位与前块真实状态一致；链表遍历检查所有节点均在堆内且为空闲、双向指针互逆无意外环、物理空闲块数严格等于链表节点总数、每块大小落在其所属大小类区间内。</li></ul>
+<div class="table-wrap"><table class="ntable"><thead><tr><th>空闲块组织方式</th><th>分配最坏搜索复杂度</th><th>释放+合并复杂度</th><th>特点与典型应用</th></tr></thead><tbody><tr><td>隐式空闲链表</td><td>O(B)（总块数）</td><td>O(1)（有边界标记）</td><td>极简，但扫描已分配块，仅作教学基础</td></tr><tr><td>显式空闲链表（LIFO）</td><td>O(F)（空闲块数）</td><td>O(1)</td><td>跳过已分配块；最小块需容下 prev/next</td></tr><tr><td>分离适配（Segregated Fits）</td><td>取决于类内长度（常近似 O(1)）</td><td>O(1)（按类摘插）</td><td>速度与利用率双优，近似 Best-fit（glibc malloc）</td></tr><tr><td>平衡搜索树（红黑树）</td><td>O(log F)</td><td>O(log F)</td><td>严格 Best-fit，维护复杂、最小块更大</td></tr></tbody></table></div>
+</section><section class="sec-card" id="s7" style="--hue:#0f766e">
+<h2>七、垃圾回收（GC）与 C 保守式标记—清扫</h2>
+<p class="sec-sum">理解基于可达性图的自动垃圾回收原理、四大经典 GC 算法对比、Mark & Sweep 两阶段伪代码，以及 C 语言保守式 GC 面临的特有难题与应对。</p>
+<ul class="sec-bullets"><li><b>可达性（Reachability）近似活性</b>：追踪式 GC 把内存建模为有向图——每个堆块是节点，指针引用是边；堆外保存引用的位置（寄存器、栈帧局部变量、全局变量）称为<b>根节点（Root）</b>。从根不可达的节点必为垃圾（即使彼此循环引用！）；但可达对象未必将来会被用到。</li><li><b>四大经典 GC 算法对比</b>：①<b>标记—清扫（Mark & Sweep）</b>：不移动对象，能回收循环垃圾，缺点是停顿与外部碎片；②<b>引用计数（Reference Counting）</b>：计数归零即刻回收，但更新开销大且<b>无法回收不可达的循环引用环</b>；③<b>复制式收集（Copying GC）</b>：将存活对象搬到新空间并更新引用，彻底消除外部碎片但需双倍空间与精确指针；④<b>分代收集（Generational GC）</b>：利用“朝生夕死”规律划分年轻代/老年代，频繁收集年轻代（需写屏障记录老→新引用）。</li><li><b>Mark & Sweep 两阶段过程</b>：块头增加 1 位 <code>mark bit</code>（区别于 <code>alloc bit</code>）。①<b>Mark 阶段</b>：从所有根节点出发 DFS/BFS 递归标记可达块，<b>必须在递归子引用前先置位 <code>set_mark(b)</code></b> 以防止对象图中的环导致无限递归；②<b>Sweep 阶段</b>：按物理顺序扫堆，已分配且已标记的块保留并清零 <code>mark bit</code>，已分配但未标记的块直接回收并合并。</li><li><b>C 语言的保守式 GC（Conservative GC）</b>：C 允许任意类型强转且缺乏运行时类型标签，GC 无法区分某机器字是整数还是指针，只能保守地把“值恰好落入某存活堆块区间内的任意字”都当成指针——保证<b>绝不误删活对象（无 False Negative）</b>，但可能因整数碰巧像地址而漏收部分垃圾（<b>允许 False Positive</b>），且不能移动对象。</li><li><b>内部指针（Interior Pointer）定位</b>：C 指针常指向数组中间（如 <code>p + 3</code>）而非块头。保守式 GC 用一棵按<b>已分配块起始地址排序的平衡二叉搜索树</b>（左右子指针存于已分配块扩展头部），对候选值 $q$ 在 $O(\log A)$ 内找出满足 $s \le q$ 的最大起点 $s$，再检查 $q$ 是否落在该块有效区间内。</li></ul>
+<div class="code-wrap"><div class="code-bar"><span>标记—清扫（Mark &amp; Sweep）核心算法伪代码</span><button type="button" class="copy-btn">复制代码</button></div><pre><code>void mark(ptr p) {
+    if ((b = isPtr(p)) == NULL) return; /* 非指向已分配块的指针 */
+    if (blockMarked(b)) return;         /* 防环死循环 */
+    markBlock(b);                       /* 务必先标记再递归！ */
+    int len = length(b);
+    for (int i = 0; i &lt; len; i++)
+        mark(b[i]);
+}
+
+void sweep(ptr b, ptr end) {
+    while (b &lt; end) {
+        if (blockMarked(b))
+            unmarkBlock(b);             /* 存活：清标记供下轮使用 */
+        else if (blockAllocated(b))
+            free(b);                    /* 不可达垃圾：回收（注意推进指针防合并错位） */
+        b = nextBlock(b);
+    }
+}</code></pre></div>
+</section><section class="sec-card" id="s8" style="--hue:#0f766e">
+<h2>八、C 语言高频内存错误、复杂声明与调试工具</h2>
+<p class="sec-sum">系统排查 C 语言最易踩坑的 7 大类内存未定义行为（UB）、读懂复杂 C 指针声明的右左法则，以及 GDB/Valgrind/ASan 排错利器。</p>
+<ul class="sec-bullets"><li><b>错误 1：解引用坏指针</b>：如 <code>scanf("%d", val)</code> 漏写取地址符 <code>&</code>，将未初始化栈整数当地址写入，直接破坏内存或段错误。</li><li><b>错误 2：读取未初始化内存</b>：误以为 <code>malloc</code> 返回清零内存（其实残留旧堆垃圾），如矩阵乘法累加 <code>y[i] += ...</code> 前未清零；应改用 <code>calloc</code> 或显式初始化。</li><li><b>错误 3：越界写入五小类</b>：①<b>对象大小算错</b>：指针数组误写 <code>int **p = malloc(N * sizeof(int))</code>（64 位下 4B≠8B 少了一半！应写 <code>sizeof *p</code>）；②<b>差一错误 Off-by-one</b>：循环写 <code>i <= N</code> 或字符串拷贝漏 <code>'\0'</code>（应 <code>malloc(strlen(s)+1)</code>）；③<b>不限长输入缓冲溢出</b>：禁用 <code>gets</code>，改用 <code>fgets(s, sizeof s, stdin)</code>；④<b>误解指针算术</b>：对 <code>int *p</code> 执行 <code>p += sizeof(int)</code> 实际跳过 4 个 <code>int</code>（16B）而非 4B！⑤<b>运算符优先级错误</b>：<code>*size--</code> 因后缀 <code>--</code> 高于一元 <code>*</code> 解析为 <code>*(size--)</code>，减的是指针而非所指整数，必须写 <code>(*size)--</code>！</li><li><b>错误 4–6：生命周期三宗罪</b>：①<b>引用已销毁变量（悬空指针）</b>：函数返回局部变量地址 <code>return &val;</code>；②<b>重复释放（Double Free）</b>：同一指针释放两次破坏分配器空闲链表；③<b>释放后使用（Use-After-Free）</b>：<code>free(x)</code> 后继续读写 <code>x[i]</code>，可能破坏复用该块的新对象或链表指针。</li><li><b>错误 7：内存泄漏（Memory Leak）</b>：忘记 <code>free</code> 或只释放链表/树根节点（C 的 <code>free</code> 不递归）；正确销毁链表必须在 <code>free(head)</code> 前先保存 <code>next = head->next</code>。</li><li><b>读懂复杂 C 声明（右左法则）</b>：从标识符出发，优先读紧邻右侧的 <code>[]</code>（数组）与 <code>()</code>（函数），遇括号先解内部再向外，再读左侧 <code>*</code>（指针），最后读基本类型。例如 <code>int *p[13]</code> 是“含 13 个 int* 的数组”，<code>int (*p)[13]</code> 是“指向含 13 个 int 数组的指针”，<code>int (*(*f())[13])()</code> 是“返回指针的函数，该指针指向含 13 个函数指针（返回 int）的数组”。</li><li><b>调试三板斧</b>：<b>GDB</b>（<code>bt</code> 查栈回溯、<code>watch</code> 盯元数据篡改）；<b>Valgrind Memcheck</b>（<code>valgrind --leak-check=full --track-origins=yes ./prog</code> 查泄漏/越界/未初始化）；<b>ASan + UBSan</b>（<code>gcc -g -O1 -fsanitize=address,undefined</code> 编译期插桩高速捕获越界与 UAF）。</li></ul>
+</section>
+    <section class="sec-card" id="sec-apis" style="--hue:#0f766e"><h2>全量函数 / 指令 / 结构体 / 标志位速查（共 10 项）</h2><input type="search" class="api-search" id="apiFilter" placeholder="过滤本讲函数、指令、结构体或宏…"><div class="api-group"><h3>C 标准动态内存与底层扩堆 API</h3><div class="api-list"><div class="api-card" data-api-text="malloc void *malloc(size_t size); size: 请求有效载荷字节数 不保证清零；乘法计算字节数前需防 size_t 溢出。"><div class="api-top"><span class="api-name">malloc</span><code class="api-sig">void *malloc(size_t size);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>size: 请求有效载荷字节数</div><div><span>返回值 / 效果：</span>成功返回满足基本对齐(64位常16B)的指针，内容未初始化；失败返回 NULL</div><div><span>考点 / 注意：</span>不保证清零；乘法计算字节数前需防 size_t 溢出。</div></div></div><div class="api-card" data-api-text="calloc void *calloc(size_t nmemb, size_t size); nmemb: 元素个数; size: 单元素字节数 常用于避免读取未初始化堆内存错误。"><div class="api-top"><span class="api-name">calloc</span><code class="api-sig">void *calloc(size_t nmemb, size_t size);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>nmemb: 元素个数; size: 单元素字节数</div><div><span>返回值 / 效果：</span>成功返回所有位初始化为 0 的内存块；溢出或失败返回 NULL</div><div><span>考点 / 注意：</span>常用于避免读取未初始化堆内存错误。</div></div></div><div class="api-card" data-api-text="realloc void *realloc(void *ptr, size_t size); ptr: 原块指针(null时等价malloc); size: 新大小 必须用临时变量接收返回值，避免失败时丢失原指针导致内存泄漏。"><div class="api-top"><span class="api-name">realloc</span><code class="api-sig">void *realloc(void *ptr, size_t size);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>ptr: 原块指针(NULL时等价malloc); size: 新大小</div><div><span>返回值 / 效果：</span>成功返回新块指针(可能原地扩缩或新分配并复制 min(old,new) 字节)；失败返回 NULL 且原块不变</div><div><span>考点 / 注意：</span>必须用临时变量接收返回值，避免失败时丢失原指针导致内存泄漏。</div></div></div><div class="api-card" data-api-text="free void free(void *ptr); ptr: 此前由 malloc/calloc/realloc 返回的块首址，或 null free(null) 无操作；禁止传块内部地址、栈地址或已释放指针（ub）。"><div class="api-top"><span class="api-name">free</span><code class="api-sig">void free(void *ptr);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>ptr: 此前由 malloc/calloc/realloc 返回的块首址，或 NULL</div><div><span>返回值 / 效果：</span>无返回值</div><div><span>考点 / 注意：</span>free(NULL) 无操作；禁止传块内部地址、栈地址或已释放指针（UB）。</div></div></div><div class="api-card" data-api-text="sbrk / brk void *sbrk(intptr_t incr); int brk(void *addr); incr: 堆顶 brk 增量字节数(可为0查询当前brk) 底层扩展进程运行时堆的 unix 接口；现代分配器对大块也常用 mmap。"><div class="api-top"><span class="api-name">sbrk / brk</span><code class="api-sig">void *sbrk(intptr_t incr); int brk(void *addr);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>incr: 堆顶 brk 增量字节数(可为0查询当前brk)</div><div><span>返回值 / 效果：</span>sbrk 成功返回旧 brk 值，失败返回 (void *)-1 并设 errno=ENOMEM</div><div><span>考点 / 注意：</span>底层扩展进程运行时堆的 Unix 接口；现代分配器对大块也常用 mmap。</div></div></div></div></div><div class="api-group"><h3>隐式/显式分配器核心块操作（64位 8B word / 16B 对齐模型）</h3><div class="api-list"><div class="api-card" data-api-text="header 位打包 h = s | (b &lt;&lt; 1) | a; s = h &amp; ~(word_t)0xf; a = h &amp; 1; b = (h &gt;&gt; 1) &amp; 1; s: 16b 倍数块总长; a: 当前块分配位; b: 物理前块分配位(去尾优化用) 可复用低 4 位是因为块大小是 16 的倍数，而非块头地址 16b 对齐。"><div class="api-top"><span class="api-name">Header 位打包</span><code class="api-sig">H = S | (b &lt;&lt; 1) | a; S = H &amp; ~(word_t)0xF; a = H &amp; 1; b = (H &gt;&gt; 1) &amp; 1;</code></div><div class="api-meta"><div><span>参数 / 选项：</span>S: 16B 倍数块总长; a: 当前块分配位; b: 物理前块分配位(去尾优化用)</div><div><span>返回值 / 效果：</span>单字同时编码块长与分配状态</div><div><span>考点 / 注意：</span>可复用低 4 位是因为块大小是 16 的倍数，而非块头地址 16B 对齐。</div></div></div><div class="api-card" data-api-text="payload_to_header / header_to_footer b = (block_t *)((unsigned char *)p - offsetof(block_t, payload)); footer = (word_t *)((unsigned char *)b + get_size(b) - 8); p: 用户载荷指针; b: 块头指针 指针字节偏移必须先强转为 unsigned char *，绝不可直接对 block_t * 加字节数！"><div class="api-top"><span class="api-name">payload_to_header / header_to_footer</span><code class="api-sig">b = (block_t *)((unsigned char *)p - offsetof(block_t, payload)); footer = (word_t *)((unsigned char *)b + get_size(b) - 8);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>p: 用户载荷指针; b: 块头指针</div><div><span>返回值 / 效果：</span>精确的块头或块尾地址</div><div><span>考点 / 注意：</span>指针字节偏移必须先强转为 unsigned char *，绝不可直接对 block_t * 加字节数！</div></div></div><div class="api-card" data-api-text="unlink_node / insert_after x-&gt;prev-&gt;next = x-&gt;next; x-&gt;next-&gt;prev = x-&gt;prev; x: 显式循环双向链表中待摘除或插入的空闲块节点 合并相邻空闲块前，必须先把原已在链表中的物理邻块 unlink！"><div class="api-top"><span class="api-name">unlink_node / insert_after</span><code class="api-sig">x-&gt;prev-&gt;next = x-&gt;next; x-&gt;next-&gt;prev = x-&gt;prev;</code></div><div class="api-meta"><div><span>参数 / 选项：</span>x: 显式循环双向链表中待摘除或插入的空闲块节点</div><div><span>返回值 / 效果：</span>O(1) 完成链表维护</div><div><span>考点 / 注意：</span>合并相邻空闲块前，必须先把原已在链表中的物理邻块 unlink！</div></div></div></div></div><div class="api-group"><h3>内存错误调试工具命令</h3><div class="api-list"><div class="api-card" data-api-text="valgrind memcheck valgrind --leak-check=full --track-origins=yes ./prog 编译时加 -g -o0 保留符号 运行开销大但能精准定位未初始化值的来源。"><div class="api-top"><span class="api-name">Valgrind Memcheck</span><code class="api-sig">valgrind --leak-check=full --track-origins=yes ./prog</code></div><div class="api-meta"><div><span>参数 / 选项：</span>编译时加 -g -O0 保留符号</div><div><span>返回值 / 效果：</span>动态二进制插桩报告越界、UAF、双释放、未初始化读与内存泄漏</div><div><span>考点 / 注意：</span>运行开销大但能精准定位未初始化值的来源。</div></div></div><div class="api-card" data-api-text="asan / ubsan gcc -g -o1 -fsanitize=address,undefined -fno-omit-frame-pointer demo.c -o demo 编译器插桩选项 比 valgrind 快得多，适合开发期常开测试。"><div class="api-top"><span class="api-name">ASan / UBSan</span><code class="api-sig">gcc -g -O1 -fsanitize=address,undefined -fno-omit-frame-pointer demo.c -o demo</code></div><div class="api-meta"><div><span>参数 / 选项：</span>编译器插桩选项</div><div><span>返回值 / 效果：</span>高速捕获堆/栈/全局缓冲区溢出、Use-After-Free、Double Free 与未定义行为</div><div><span>考点 / 注意：</span>比 Valgrind 快得多，适合开发期常开测试。</div></div></div></div></div></section>
+    
+    <section class="sec-card" id="sec-traps" style="--hue:#0f766e"><h2>高频易错陷阱与干扰项排雷</h2><ul class="trap-list"><li><b>陷阱 1：计算峰值利用率 $U_k$ 时把元数据/填充计入 $P_k$，或把分母搞错</b>：$P_k$ 仅累计用户请求的<b>有效载荷字节</b>，绝不含 Header/Footer/Padding；$M_k$ 是历史峰值不会随 <code>free</code> 下降；相对开销 $O_k = H_k/M_k - 1$ 的分母是 $M_k$ 而非 $H_k$。</li><li><b>陷阱 2：认为“16B 对齐”是指块头（Header）地址按 16 字节对齐</b>：对齐约束针对的是返回给用户的<b>有效载荷（Payload）首地址</b>！在 8B Header 模型下，块头地址恒位于 <code>8 mod 16</code>，载荷首地址才位于 <code>0 mod 16</code>。</li><li><b>陷阱 3：去已分配块 Footer 优化时，误读已分配前块的“Footer”</b>：去掉已分配块的 Footer 后，若 <code>b == 1</code>（前块已分配），当前块头前 8 字节是前块的<b>用户有效载荷数据</b>，绝不可读取或修改！</li><li><b>陷阱 4：显式空闲链表合并时忘记先摘除旧邻块</b>：若物理邻块 <code>L</code> 或 <code>R</code> 本就空闲，它们已在显式链表中；若不先 <code>unlink</code> 就直接改头尾并插入合并大块，链表会残留指向块内部的非法节点。</li><li><b>陷阱 5：对非字节指针做字节位移</b>：对 <code>int *p</code> 执行 <code>p += sizeof(int)</code> 实际移动 $4 \times 4 = 16$ 字节；写分配器指针跳转时务必先转为 <code>(unsigned char *)</code> 或 <code>(char *)</code> 再加字节数。</li><li><b>陷阱 6：混淆 <code>*size--</code> 与 <code>(*size)--</code></b>：后缀 <code>--</code> 优先级高于一元解引用 <code>*</code>，<code>*size--</code> 递减的是指针 <code>size</code> 本身，解引用后未修改原整数！</li><li><b>陷阱 7：直接写 <code>p = realloc(p, new_size)</code></b>：一旦 <code>realloc</code> 分配失败返回 <code>NULL</code>，原有的 <code>p</code> 被覆盖丢失，导致原内存块永久泄漏无法释放。</li><li><b>陷阱 8：误以为引用计数 GC 能回收所有垃圾，或以为保守式 GC 绝不泄漏</b>：单纯引用计数无法回收相互引用的不可达环；C 保守式 GC 宁可错留也不错杀，可能因整数位模式酷似地址而产生 False Positive 无法回收部分垃圾。</li></ul></section>
+    <section class="sec-card" id="sec-worked" style="--hue:#0f766e"><h2>讲义经典例题精讲</h2><div class="ex-item"><div class="ex-head"><b>例 1 · 例题 1：手工模拟隐式堆分配、切割、合并与峰值利用率计算</b><span class="ex-badge">讲义经典例题</span></div><div class="ex-q">某 64 位隐式链表分配器：块头 8B、块尾 8B、载荷 16B 对齐、最小块大小 32B，采用首次适配（First-fit）、前端切割、立即合并。初始仅有单个 160B 空闲块（忽略哨兵空间）。依次执行：<code>p=malloc(9)</code>、<code>q=malloc(17)</code>、<code>r=malloc(24)</code>、<code>free(q)</code>、<code>free(p)</code>、<code>s=malloc(33)</code>。请写出每步堆块布局（<code>大小/分配位</code>），并计算最终峰值利用率 $U_k$ 与最终内部开销。</div><details><summary>展开分步解析</summary><div class="ex-ans"><b>第一步：计算每次请求的实际块大小</b> $A(r) = \max(32, 16\lceil(r+16)/16\rceil)$：<br>• <code>malloc(9)</code>：$9+16=25 \to 32\text{ B}$；<br>• <code>malloc(17)</code>：$17+16=33 \to 48\text{ B}$；<br>• <code>malloc(24)</code>：$24+16=40 \to 48\text{ B}$；<br>• <code>malloc(33)</code>：$33+16=49 \to 64\text{ B}$。<br><b>第二步：逐步模拟堆状态</b>：<br>1. 初始：<code>[160/0]</code><br>2. <code>p=malloc(9)</code>（需 32B，剩 128B ≥ 32B 切割）：<code>[32/1(p)] [128/0]</code>（$P=9$）<br>3. <code>q=malloc(17)</code>（需 48B，剩 80B ≥ 32B 切割）：<code>[32/1(p)] [48/1(q)] [80/0]</code>（$P=26$）<br>4. <code>r=malloc(24)</code>（需 48B，剩 32B ≥ 32B 切割）：<code>[32/1(p)] [48/1(q)] [48/1(r)] [32/0]</code>（$P=50$）<br>5. <code>free(q)</code>（两侧 <code>p, r</code> 均已分配，情形 1 不合并）：<code>[32/1(p)] [48/0] [48/1(r)] [32/0]</code>（$P=33$）<br>6. <code>free(p)</code>（右邻 48/0 空闲，情形 2 合并为 80B）：<code>[80/0] [48/1(r)] [32/0]</code>（$P=24$）<br>7. <code>s=malloc(33)</code>（需 64B，首块 80/0 满足，但剩余 $80-64=16\text{ B} < S_{\min}=32\text{ B}$ <b>不可切割</b>，整块分配！）：<code>[80/1(s)] [48/1(r)] [32/0]</code>（$P=24+33=57$）。<br><b>第三步：指标计算</b>：<br>• 历史峰值载荷 $M = \max(9, 26, 50, 33, 24, 57) = 57\text{ B}$，堆容量 $H = 160\text{ B}$，峰值利用率 $U = 57 / 160 = \mathbf{35.625\%}$。<br>• 最终已分配块总大小 $80 + 48 = 128\text{ B}$，总内部开销（碎片） $= 128 - 57 = \mathbf{71\text{ B}}$。</div></details></div><div class="ex-item"><div class="ex-head"><b>例 2 · 例题 2：去已分配块 Footer 的块头解码与空间节省</b><span class="ex-badge">讲义经典例题</span></div><div class="ex-q">(1) 某采用去已分配块 Footer 优化的 64 位分配器（16B 对齐），读取到某块头十六进制值为 <code>0x52</code>（bit 0 为 <code>a</code>，bit 1 为 <code>b</code>），请解出块大小、当前块状态及物理前块状态；(2) 当用户分别请求 24B 和 16B 时，比较“所有块均有 8B 头尾”与“仅空闲块有尾（8B 头）”两种布局所需的实际块大小（设最小块 32B）。</div><details><summary>展开分步解析</summary><div class="ex-ans"><b>(1) 解码 <code>0x52 = 0101_0010₂</code></b>：<br>• 块大小 $S = \text{0x52} \& \sim\text{0xF} = \text{0x50} = \mathbf{80\text{ B}}$；<br>• 当前块分配位 $a = \text{0x52} \& 1 = \mathbf{0}$（当前块为空闲块，故末尾有 Footer）；<br>• 物理前块分配位 $b = (\text{0x52} \gg 1) \& 1 = \mathbf{1}$（物理前块已分配，故前块没有 Footer，绝不可读当前块头之前 8 字节）。<br><b>(2) 实际块大小对比</b>：<br>• 请求 <b>24B</b>：有头尾需 $16\lceil(24+16)/16\rceil = \mathbf{48\text{ B}}$；去已分配块尾需 $\max(32, 16\lceil(24+8)/16\rceil) = \mathbf{32\text{ B}}$，因跨过 16B 对齐档位，实际净省 <b>16B</b>！<br>• 请求 <b>16B</b>：有头尾需 $16\lceil(16+16)/16\rceil = \mathbf{32\text{ B}}$；去已分配块尾需 $\max(32, 16\lceil(16+8)/16\rceil) = \mathbf{32\text{ B}}$（仍受最小块与 16B 对齐约束，二者相等）。</div></details></div><div class="ex-item"><div class="ex-head"><b>例 3 · 例题 3：C 内存错误综合诊断与复杂声明解析</b><span class="ex-badge">讲义经典例题</span></div><div class="ex-q">(1) 指出下列代码片段中的所有内存错误并修复：<br><code>int **mat = malloc(N * sizeof(int));</code><br><code>for (int i = 0; i <= N; i++) mat[i] = malloc(M * sizeof(int));</code><br><code>char *copy = malloc(strlen(src)); strcpy(copy, src);</code><br>(2) 用右左法则解释声明 <code>int (*(*x[3])(void))[5];</code>。</div><details><summary>展开分步解析</summary><div class="ex-ans"><b>(1) 内存错误诊断与修复</b>：<br>• <b>错误 A（对象大小错）</b>：<code>mat</code> 存的是 <code>int *</code> 行指针而非 <code>int</code>，64 位下 <code>sizeof(int)=4</code> 仅为 <code>sizeof(int *)=8</code> 的一半，导致严重堆越界！修复为 <code>malloc(N * sizeof *mat)</code>。<br>• <b>错误 B（Off-by-one 越界）</b>：循环条件 <code>i <= N</code> 多写入了 <code>mat[N]</code>（越界 1 项），修复为 <code>i < N</code>。<br>• <b>错误 C（字符串漏 NUL 越界）</b>：<code>strlen(src)</code> 不计末尾 <code>'\0'</code>，<code>strcpy</code> 会越界写 1 字节，修复为 <code>malloc(strlen(src) + 1)</code>（且均须检查 <code>NULL</code> 返回值）。<br><b>(2) 复杂声明解析 <code>int (*(*x[3])(void))[5];</code></b>：<br>• 从 <code>x</code> 出发：右侧 <code>[3]</code> → <code>x</code> 是含 3 个元素的数组；<br>• 左侧 <code>*</code> → 数组元素是指针；<br>• 向外右侧 <code>(void)</code> → 指向无参函数；<br>• 左侧 <code>*</code> → 函数返回指针；<br>• 向外右侧 <code>[5]</code> → 返回的指针指向含 5 个元素的数组；<br>• 最左 <code>int</code> → 数组元素类型为 <code>int</code>。<br>结论：<b><code>x</code> 是一个含 3 个函数指针的数组，每个无参函数返回一个指向“含 5 个 <code>int</code> 的数组”的指针</b>。</div></details></div></section>
+    <section class="sec-card" id="sec-exams" style="--hue:#0f766e"><h2>北大历年真题精选（展示 2 / 共收录 2 题）</h2><p class="sec-sum">以下题目直接取自本站真题库（优先展示 2025 / 2024 期末与阶段测验）。想刷全套 2 题请前往 <a href="../final/"><b>对应刷题台 →</b></a></p><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 期末 · A21 (3 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>执行下面的 C 程序代码：</p><div class="code-block lang-c"><div class="code-lang">C</div><pre><code>int *p = malloc(sizeof(int));
+*p = 10;
+pid_t pid = fork();
+if (pid == 0) { *p = 20; _exit(0); }
+wait(NULL);
+printf("%d\n", *p);</code></pre></div><p>下列说法哪些正确？</p><div class="table-wrap"><table><thead><tr><th>选项</th><th>内容</th></tr></thead><tbody><tr><td>A</td><td>输出一定为 20</td></tr><tr><td>B</td><td>输出一定为 10</td></tr><tr><td>C</td><td>输出有可能是 10，也有可能是 20，取决于进程调度顺序</td></tr><tr><td>D</td><td>fork 之后，父进程由于 Copy-on-Write 可能会发生缺页异常</td></tr><tr><td>E</td><td>fork 之后，子进程由于 Copy-on-Write 可能会发生缺页异常</td></tr></tbody></table></div></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><strong>BE</strong>。<code>fork</code> 之后父子地址空间在逻辑上互相独立，但内核通常用 <strong>Copy-on-Write</strong> 让它们先共享同一批物理页；子进程写 <code>*p = 20</code> 时才触发一次「为了复制而产生」的缺页异常，复制出的私有页被改写，父进程那一页仍是 10，所以 <code>wait</code> 之后打印一定是 10。</p><p>C 错在结果并不取决于调度顺序；D 错在写操作发生在子进程，父进程只读不写、不会因 COW 缺页。若改成共享匿名映射（<code>MAP_SHARED|MAP_ANONYMOUS</code>），写入才会对父进程可见。</p></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 期末 · A23 (3 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>关于动态内存分配，下列说法哪些正确？</p><div class="table-wrap"><table><thead><tr><th>选项</th><th>内容</th></tr></thead><tbody><tr><td>A</td><td>隐式空闲链表（implicit list）通常需要线性扫描找空闲块，吞吐可能受影响</td></tr><tr><td>B</td><td>显式空闲链表（explicit free list）把空闲块串起来，往往能更快找到候选块，但空闲块需要额外指针字段</td></tr><tr><td>C</td><td>内部碎片的通常体现：空闲总量足够但分散，无法满足较大连续请求</td></tr><tr><td>D</td><td>外部碎片的通常体现：分配块比请求需求大造成的浪费</td></tr><tr><td>E</td><td>分割（splitting）是把大空闲块切成「已分配块 + 剩余空闲块」，可能提高利用率但增加管理开销</td></tr></tbody></table></div></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><strong>ABE</strong>。C、D 把两种碎片的定义<strong>说反了</strong>：<strong>内部碎片</strong>是「分配块比请求需求大」造成的浪费（源于对齐要求与最小块限制、以及不分割策略）；<strong>外部碎片</strong>才是「空闲总量足够但分散，无法满足较大连续请求」。</p><p>A 对：隐式链表要靠头部信息逐块推进，最坏情况线性扫描全部块。B 对：显式链表在空闲块里存 prev/next 指针，分配时可以只遍历空闲块，代价是空闲块需要更大的最小尺寸。E 对：分割提高了利用率，但会产生更多更小的空闲块，从而加剧外部碎片与管理开销。</p></div></details></div></section>
+
+    <nav class="pager">
+      <a class="pbtn" href="lec20.html"><small>← 上一讲 · Note 20</small><b>虚拟内存：系统实现篇</b></a>
+      <a class="pbtn center" href="./index.html">📚 全部 23 讲</a>
+      <a class="pbtn next" href="lec22.html"><small>下一讲 · Note 22 →</small><b>计算机网络基础</b></a>
+    </nav>
+  </main>
+</div>
+
+<footer>
+  <div>Note 21 · 动态内存分配与垃圾回收 · 更新于 <time data-updated>2026-12-17 00:19</time>（UTC+8） · Powered by Sept, 2026.</div>
+  <div><a href="../">← ICS 首页</a> · <a href="./index.html">23 讲导航</a> · <a href="../final/">期末刷题台</a> · <a href="../lab/">LAB 中枢</a></div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(s, r){ return (r || document).querySelector(s); };
+  var $$ = function(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  // Theme
+  function syncTheme(){ $('#themeBtn').textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? '🌙' : '☀️'; }
+  $('#themeBtn').addEventListener('click', function(){
+    var n = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', n);
+    try{ localStorage.setItem('icsnotes.theme', n); }catch(e){}
+    syncTheme();
+  });
+  syncTheme();
+
+  // Lecture dropdown jump
+  var jmp = $('#lecJump');
+  if (jmp) jmp.addEventListener('change', function(){ location.href = jmp.value; });
+
+  // Mastered toggle
+  var KEY = 'icsnotes.lecDone', NOTE_ID = '21';
+  var doneMap = {};
+  try{ doneMap = JSON.parse(localStorage.getItem(KEY) || '{}'); }catch(e){}
+  var box = $('#doneBox'), tog = $('#doneToggle');
+  function syncDone(){
+    var on = !!doneMap[NOTE_ID];
+    box.checked = on;
+    tog.classList.toggle('on', on);
+  }
+  box.addEventListener('change', function(){
+    doneMap[NOTE_ID] = box.checked;
+    try{ localStorage.setItem(KEY, JSON.stringify(doneMap)); }catch(e){}
+    syncDone();
+  });
+  syncDone();
+
+  // Copy code buttons
+  $$('.copy-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var code = btn.closest('.code-wrap').querySelector('code').textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(code);
+      btn.textContent = '已复制 ✓';
+      setTimeout(function(){ btn.textContent = '复制代码'; }, 1200);
+    });
+  });
+
+  // API filter
+  var af = $('#apiFilter');
+  if (af) af.addEventListener('input', function(){
+    var q = af.value.trim().toLowerCase();
+    $$('.api-card').forEach(function(c){
+      c.hidden = !!(q && (c.dataset.apiText || '').indexOf(q) < 0);
+    });
+  });
+
+  // Scroll progress & TOC spy
+  var tocLinks = $$('#tocNav a');
+  var targets = tocLinks.map(function(a){ return $(a.getAttribute('href')); });
+  function onScroll(){
+    var st = window.scrollY, h = document.documentElement.scrollHeight - window.innerHeight;
+    $('#progress').style.width = (h > 0 ? st / h * 100 : 0) + '%';
+    var cur = 0;
+    targets.forEach(function(t, i){ if (t && t.getBoundingClientRect().top <= 135) cur = i; });
+    tocLinks.forEach(function(a, i){ a.classList.toggle('active', i === cur); });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  
+})();
+</script>
+</body>
+</html>

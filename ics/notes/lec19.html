@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Note 19 · 虚拟内存：基础概念篇 | ICS 知识点复习站</title>
+<meta name="theme-color" content="#f5f7fb">
+<script>
+(function(){
+  try{
+    var t = localStorage.getItem('icsnotes.theme') || localStorage.getItem('theme');
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  }catch(e){}
+})();
+</script>
+<style>
+:root{
+  --bg:#f5f7fb; --bg2:#edf1f8; --panel:#ffffff; --panel2:#f8fafd;
+  --line:#e2e8f0; --line2:#cbd5e1;
+  --ink:#0f172a; --ink2:#334155; --muted:#475569; --faint:#64748b;
+  --primary:#2563eb; --primary2:#1d4ed8; --primary-soft:#eff6ff; --primary-border:#bfdbfe;
+  --teal:#0d9488; --teal-soft:#f0fdfa; --teal-border:#99f6e4;
+  --violet:#6d28d9; --violet-soft:#f5f3ff; --violet-border:#ddd6fe;
+  --ok:#059669; --ok-soft:#ecfdf5; --ok-border:#a7f3d0;
+  --warn:#d97706; --warn-soft:#fffbeb; --warn-border:#fde68a;
+  --danger:#e11d48; --danger-soft:#fff1f2; --danger-border:#fecdd3;
+  --code-bg:#f8fafc; --code-ink:#1e293b;
+  --mono:ui-monospace,"Cascadia Code","JetBrains Mono","SFMono-Regular",Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --nav:60px; --r:16px;
+  --shadow:0 1px 2px rgba(15,23,42,.04), 0 8px 24px -16px rgba(15,23,42,.16);
+  --shadow-lg:0 4px 14px rgba(15,23,42,.06), 0 20px 38px -22px rgba(37,99,235,.2);
+}
+html[data-theme="dark"]{
+  --bg:#0b0f17; --bg2:#101624; --panel:#131a28; --panel2:#172033;
+  --line:#233046; --line2:#334563;
+  --ink:#f1f5f9; --ink2:#cbd5e1; --muted:#94a3b8; --faint:#64748b;
+  --primary:#60a5fa; --primary2:#93c5fd; --primary-soft:rgba(37,99,235,.18); --primary-border:rgba(96,165,250,.32);
+  --teal:#2dd4bf; --teal-soft:rgba(13,148,136,.16); --teal-border:rgba(45,212,191,.32);
+  --violet:#a78bfa; --violet-soft:rgba(109,40,217,.18); --violet-border:rgba(167,139,250,.32);
+  --ok:#34d399; --ok-soft:rgba(5,150,105,.16); --ok-border:rgba(52,211,153,.32);
+  --warn:#fbbf24; --warn-soft:rgba(217,119,6,.16); --warn-border:rgba(251,191,36,.32);
+  --danger:#fb7185; --danger-soft:rgba(225,29,72,.16); --danger-border:rgba(251,113,133,.32);
+  --code-bg:#0d1320; --code-ink:#dbe4f0;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 12px 28px -18px rgba(0,0,0,.85);
+  --shadow-lg:0 8px 24px rgba(0,0,0,.55), 0 22px 44px -22px rgba(0,0,0,.95);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--bg); color:var(--ink); font-family:var(--sans);
+  font-size:15px; line-height:1.75; -webkit-font-smoothing:antialiased; overflow-x:hidden;
+}
+::selection{background:var(--primary-soft); color:var(--primary2)}
+a{color:var(--primary); text-decoration:none}
+a:hover{text-decoration:underline}
+code,pre,.mono{font-family:var(--mono)}
+code{background:var(--code-bg); border:1px solid var(--line); padding:1px 5px; border-radius:5px; font-size:12.6px; color:var(--primary2)}
+pre{margin:10px 0; background:var(--code-bg); border:1px solid var(--line); border-radius:11px; padding:12px 14px; overflow-x:auto}
+pre code{background:none; border:0; padding:0; color:var(--code-ink); font-size:12.7px; line-height:1.65; white-space:pre}
+button{font-family:inherit; cursor:pointer}
+h1,h2,h3,h4{margin:0; line-height:1.3; font-weight:800; letter-spacing:-.015em}
+*{scrollbar-width:thin; scrollbar-color:var(--line2) transparent}
+
+.bg-wash{
+  position:fixed; inset:0; z-index:-2; pointer-events:none;
+  background:
+    radial-gradient(1100px 520px at 10% -8%, rgba(37,99,235,.08), transparent 60%),
+    radial-gradient(900px 460px at 92% -4%, rgba(13,148,136,.07), transparent 56%),
+    linear-gradient(180deg, var(--bg), var(--bg2));
+}
+.progress{position:fixed; top:0; left:0; height:3px; width:0; z-index:70; background:linear-gradient(90deg,var(--primary),var(--teal),var(--violet))}
+
+/* Topbar */
+.topbar{
+  position:sticky; top:0; z-index:50; height:var(--nav);
+  background:color-mix(in srgb, var(--panel) 88%, transparent);
+  backdrop-filter:saturate(180%) blur(14px); -webkit-backdrop-filter:saturate(180%) blur(14px);
+  border-bottom:1px solid var(--line);
+  display:flex; align-items:center; gap:10px; padding:0 clamp(14px,2.5vw,26px);
+}
+.brand{display:flex; align-items:center; gap:9px; font-weight:800; color:var(--ink); white-space:nowrap; text-decoration:none}
+.brand:hover{text-decoration:none}
+.brand .logo{
+  width:28px; height:28px; border-radius:8px; display:grid; place-items:center;
+  background:linear-gradient(135deg, var(--primary), var(--teal)); color:#fff;
+  font-family:var(--mono); font-size:13.5px; font-weight:800;
+}
+.brand small{color:var(--faint); font-weight:600; font-size:11.5px; margin-left:4px}
+.top-right{display:flex; align-items:center; gap:7px; margin-left:auto; flex-wrap:nowrap}
+.chip-link{
+  display:inline-flex; align-items:center; gap:5px; padding:5px 12px; border-radius:999px;
+  font-size:12.5px; font-weight:600; background:var(--panel2); color:var(--ink2);
+  border:1px solid var(--line); transition:.15s; white-space:nowrap;
+}
+.chip-link:hover{border-color:var(--primary); color:var(--primary2); text-decoration:none}
+.chip-link.primary{background:var(--primary); color:#fff; border-color:var(--primary)}
+.chip-link.primary:hover{filter:brightness(1.06); color:#fff}
+.lec-select{
+  background:var(--panel); border:1px solid var(--line2); color:var(--ink);
+  border-radius:999px; padding:5px 12px; font-size:12.5px; font-weight:600; max-width:240px;
+}
+.icon-btn{
+  width:34px; height:34px; border-radius:10px; border:1px solid var(--line);
+  background:var(--panel); color:var(--muted); display:grid; place-items:center; font-size:15px; flex:none;
+}
+.icon-btn:hover{border-color:var(--primary); color:var(--primary)}
+
+/* Index Hub Page */
+.hub-wrap{max-width:1280px; margin:0 auto; padding:28px clamp(14px,3vw,28px) 64px}
+.hub-hero{
+  background:var(--panel); border:1px solid var(--line); border-radius:22px;
+  padding:28px clamp(20px,3vw,36px); margin-bottom:26px; box-shadow:var(--shadow-lg);
+  position:relative; overflow:hidden;
+}
+.hub-hero::before{content:""; position:absolute; top:0; left:0; right:0; height:4px; background:linear-gradient(90deg,var(--primary),var(--teal),var(--violet))}
+.hub-hero h1{font-size:clamp(26px,4vw,38px); margin:10px 0}
+.hub-hero h1 span{background:linear-gradient(120deg,var(--primary),var(--teal) 55%,var(--violet)); -webkit-background-clip:text; background-clip:text; color:transparent}
+.hub-hero p{color:var(--muted); max-width:860px; margin:0 0 18px; font-size:15px}
+.hub-bar{display:flex; gap:12px; flex-wrap:wrap; align-items:center}
+.hub-search{
+  flex:1; min-width:240px; background:var(--panel2); border:1.5px solid var(--line2); color:var(--ink);
+  border-radius:12px; padding:9px 14px; font-size:14px;
+}
+.hub-search:focus{outline:none; border-color:var(--primary); background:var(--panel); box-shadow:0 0 0 3px var(--primary-soft)}
+.hub-prog{display:flex; align-items:center; gap:10px; background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:8px 14px; font-size:13px; color:var(--ink2)}
+.hub-prog .bar{width:110px; height:8px; background:var(--bg2); border-radius:99px; overflow:hidden}
+.hub-prog .bar i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--primary),var(--ok)); transition:width .3s}
+
+.phase-sec{margin-bottom:28px}
+.phase-head{display:flex; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap}
+.phase-head h2{font-size:18px; color:var(--ink)}
+.phase-head .cnt{font-family:var(--mono); font-size:12px; color:var(--faint); background:var(--panel); border:1px solid var(--line); padding:2px 9px; border-radius:999px}
+.lec-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(310px,1fr)); gap:15px}
+.lec-btn{
+  --hue:var(--primary);
+  display:flex; flex-direction:column; gap:9px;
+  background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--hue);
+  border-radius:16px; padding:17px 18px 15px; color:var(--ink);
+  box-shadow:var(--shadow); transition:.18s ease; text-decoration:none; position:relative;
+}
+.lec-btn:hover{transform:translateY(-3px); border-color:var(--hue); box-shadow:var(--shadow-lg); text-decoration:none}
+.lec-btn.mastered{background:linear-gradient(180deg, var(--ok-soft), var(--panel) 55%)}
+.lec-btn-top{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+.lec-num{font-family:var(--mono); font-size:12px; font-weight:800; color:#fff; background:var(--hue); padding:2px 9px; border-radius:7px}
+.lec-lid{font-family:var(--mono); font-size:11.5px; font-weight:700; color:var(--muted); background:var(--panel2); border:1px solid var(--line); padding:1px 7px; border-radius:6px}
+.pill-hot{font-size:11px; font-weight:700; color:var(--danger); background:var(--danger-soft); border:1px solid var(--danger-border); padding:1px 8px; border-radius:999px}
+.pill-viz{font-size:11px; font-weight:700; color:var(--teal); background:var(--teal-soft); border:1px solid var(--teal-border); padding:1px 8px; border-radius:999px}
+.pill-done{margin-left:auto; font-size:11px; font-weight:700; color:var(--ok); background:var(--ok-soft); border:1px solid var(--ok-border); padding:1px 8px; border-radius:999px}
+.lec-btn h3{font-size:16.5px; color:var(--ink); margin-top:2px}
+.lec-btn .sub{font-size:12.8px; color:var(--muted); line-height:1.55; margin:0}
+.lec-tags{display:flex; gap:5px; flex-wrap:wrap}
+.lec-tags span{font-size:11.2px; font-family:var(--mono); color:var(--ink2); background:var(--panel2); border:1px solid var(--line); padding:1px 7px; border-radius:6px}
+.lec-foot{display:flex; align-items:center; justify-content:space-between; margin-top:auto; padding-top:9px; border-top:1px solid var(--line); font-size:12px; color:var(--faint); font-family:var(--mono)}
+.lec-foot .go{font-family:var(--sans); font-weight:700; color:var(--hue)}
+
+/* Single Lecture Page Layout */
+.shell{max-width:1380px; margin:0 auto; display:grid; grid-template-columns:256px minmax(0,1fr); gap:24px; padding:22px clamp(14px,2.5vw,26px) 64px}
+.sidebar{
+  position:sticky; top:calc(var(--nav) + 18px); align-self:start;
+  max-height:calc(100vh - var(--nav) - 34px); overflow-y:auto;
+  background:var(--panel); border:1px solid var(--line); border-radius:18px;
+  padding:15px 13px; box-shadow:var(--shadow);
+}
+.side-title{font-size:11.5px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--faint); margin:2px 8px 10px}
+.toc{display:flex; flex-direction:column; gap:3px}
+.toc a{display:block; padding:6px 10px; border-radius:9px; font-size:12.8px; font-weight:600; color:var(--ink2); border:1px solid transparent; transition:.14s}
+.toc a:hover{background:var(--panel2); border-color:var(--line); text-decoration:none}
+.toc a.active{background:var(--primary-soft); border-color:var(--primary-border); color:var(--primary2)}
+.toc .sep{height:1px; background:var(--line); margin:7px 4px}
+
+.lec-hero{
+  --hue:var(--primary);
+  background:var(--panel); border:1px solid var(--line); border-top:4px solid var(--hue);
+  border-radius:20px; padding:24px clamp(18px,3vw,30px); margin-bottom:20px; box-shadow:var(--shadow-lg);
+}
+.lec-hero-top{display:flex; align-items:center; gap:9px; flex-wrap:wrap; margin-bottom:10px}
+.lec-hero h1{font-size:clamp(22px,3.2vw,32px); margin-bottom:8px}
+.lec-hero .sub{font-size:14.2px; font-weight:600; color:var(--muted); margin:0 0 12px}
+.lec-hero .ov{font-size:14.8px; color:var(--ink2); margin:0 0 16px}
+.done-toggle{
+  margin-left:auto; display:inline-flex; align-items:center; gap:6px; cursor:pointer;
+  font-size:13px; font-weight:700; padding:5px 13px; border-radius:999px;
+  background:var(--panel2); border:1px solid var(--line2); color:var(--ink2);
+}
+.done-toggle.on{background:var(--ok-soft); border-color:var(--ok-border); color:var(--ok)}
+
+.sec-card{
+  --hue:var(--primary);
+  background:var(--panel); border:1px solid var(--line); border-radius:18px;
+  padding:22px clamp(16px,2.8vw,28px); margin-bottom:18px; box-shadow:var(--shadow);
+  scroll-margin-top:calc(var(--nav) + 16px);
+}
+.sec-card h2{font-size:19px; color:var(--ink); margin-bottom:10px; display:flex; align-items:center; gap:9px}
+.sec-card h2::before{content:""; width:4px; height:20px; border-radius:3px; background:var(--hue); flex:none}
+.sec-sum{color:var(--muted); font-size:14.4px; margin:0 0 12px}
+.sec-bullets{margin:0; padding-left:20px}
+.sec-bullets li{margin:7px 0; color:var(--ink2); font-size:14.5px}
+.sec-bullets li b{color:var(--ink)}
+
+.table-wrap{overflow-x:auto; margin:14px 0}
+.ntable{width:100%; border-collapse:collapse; font-size:13.4px}
+.ntable th{background:var(--panel2); color:var(--ink); font-weight:700; text-align:left; padding:8px 11px; border:1px solid var(--line); white-space:nowrap}
+.ntable td{padding:8px 11px; border:1px solid var(--line); color:var(--ink2); vertical-align:top}
+.ntable tbody tr:nth-child(even) td{background:color-mix(in srgb, var(--panel2) 55%, var(--panel))}
+
+.code-wrap{margin:14px 0; border:1px solid var(--line); border-radius:12px; overflow:hidden; background:var(--code-bg)}
+.code-bar{display:flex; align-items:center; justify-content:space-between; padding:6px 12px; background:var(--panel2); border-bottom:1px solid var(--line); font-family:var(--mono); font-size:12px; color:var(--muted)}
+.copy-btn{border:1px solid var(--line2); background:var(--panel); color:var(--ink2); border-radius:7px; padding:2px 9px; font-size:11.5px; font-weight:600}
+.copy-btn:hover{border-color:var(--primary); color:var(--primary2)}
+.code-wrap pre{margin:0; border:0; border-radius:0}
+
+.callout{margin:14px 0; padding:12px 15px; border-radius:12px; font-size:13.8px; border:1px solid var(--line); border-left-width:4px}
+.callout b{display:block; margin-bottom:4px}
+.callout.warn{background:var(--warn-soft); border-color:var(--warn-border); border-left-color:var(--warn); color:var(--ink2)}
+.callout.warn b{color:var(--warn)}
+.callout.tip{background:var(--ok-soft); border-color:var(--ok-border); border-left-color:var(--ok); color:var(--ink2)}
+.callout.tip b{color:var(--ok)}
+.callout.info{background:var(--primary-soft); border-color:var(--primary-border); border-left-color:var(--primary); color:var(--ink2)}
+.callout.info b{color:var(--primary2)}
+
+/* API Reference Section */
+.api-search{width:100%; max-width:360px; background:var(--panel2); border:1px solid var(--line2); color:var(--ink); border-radius:10px; padding:7px 12px; font-size:13.2px; margin-bottom:14px}
+.api-group{margin-bottom:18px}
+.api-group:last-child{margin-bottom:0}
+.api-group h3{font-size:14.5px; color:var(--hue); margin-bottom:10px; padding-bottom:5px; border-bottom:1.5px solid var(--line)}
+.api-list{display:flex; flex-direction:column; gap:10px}
+.api-card{background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:12px 15px}
+.api-top{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:6px}
+.api-name{font-family:var(--mono); font-size:14px; font-weight:800; color:var(--hue)}
+.api-sig{font-family:var(--mono); font-size:12.6px; background:var(--code-bg); border:1px solid var(--line); padding:3px 9px; border-radius:7px; color:var(--code-ink); overflow-x:auto; max-width:100%}
+.api-meta{display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:8px; font-size:13px; color:var(--ink2)}
+.api-meta div span{font-weight:700; color:var(--ink)}
+
+/* Traps & Worked Examples & Past Exam Questions */
+.trap-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:9px}
+.trap-list li{background:var(--warn-soft); border:1px solid var(--warn-border); border-left:4px solid var(--warn); border-radius:11px; padding:10px 14px; font-size:14px; color:var(--ink2)}
+.trap-list li b{color:var(--ink)}
+
+.ex-item{background:var(--panel2); border:1px solid var(--line); border-radius:13px; padding:14px 16px; margin-bottom:12px}
+.ex-item:last-child{margin-bottom:0}
+.ex-head{display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:7px}
+.ex-badge{font-family:var(--mono); font-size:11.5px; font-weight:700; color:var(--primary2); background:var(--primary-soft); border:1px solid var(--primary-border); padding:2px 9px; border-radius:999px}
+.ex-q{font-size:14px; color:var(--ink); line-height:1.7}
+.ex-item details{margin-top:9px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:9px 13px}
+.ex-item summary{cursor:pointer; font-size:13px; font-weight:700; color:var(--ok); user-select:none}
+.ex-ans{margin-top:8px; font-size:13.6px; color:var(--ink2); line-height:1.72}
+.ex-q table,.ex-ans table{border-collapse:collapse; width:100%; font-size:12.8px; margin:8px 0}
+.ex-q th,.ex-q td,.ex-ans th,.ex-ans td{border:1px solid var(--line); padding:5px 8px; text-align:left}
+.ex-q img,.ex-ans img{max-width:100%; height:auto; border-radius:8px; background:#fff; padding:4px; border:1px solid var(--line)}
+
+/* Prev / Next Footer Nav */
+.pager{display:grid; grid-template-columns:1fr auto 1fr; gap:12px; margin-top:24px; align-items:stretch}
+.pbtn{
+  display:flex; flex-direction:column; justify-content:center; gap:2px;
+  background:var(--panel); border:1px solid var(--line); border-radius:14px;
+  padding:13px 16px; color:var(--ink); box-shadow:var(--shadow); transition:.16s;
+}
+.pbtn:hover{border-color:var(--primary); transform:translateY(-2px); text-decoration:none}
+.pbtn small{font-size:11.5px; color:var(--faint); font-family:var(--mono)}
+.pbtn b{font-size:14px; color:var(--ink)}
+.pbtn.next{text-align:right}
+.pbtn.center{align-items:center; justify-content:center; font-weight:700; color:var(--primary2)}
+
+/* Embedded Visualizers */
+.viz-box{background:var(--panel2); border:1.5px solid color-mix(in srgb,var(--hue) 32%,var(--line)); border-radius:15px; padding:16px 18px}
+.ctrl-row{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px}
+.vbtn{border:1px solid var(--line2); background:var(--panel); color:var(--ink2); padding:6px 12px; border-radius:9px; font-size:12.6px; font-weight:600; transition:.14s}
+.vbtn:hover{border-color:var(--hue); color:var(--ink)}
+.vbtn.on,.vbtn.primary{background:var(--hue); border-color:var(--hue); color:#fff}
+.vbtn.danger{background:var(--danger-soft); border-color:var(--danger-border); color:var(--danger)}
+.vbtn.ok{background:var(--ok-soft); border-color:var(--ok-border); color:var(--ok)}
+.s-stats{display:flex; gap:9px; flex-wrap:wrap; font-family:var(--mono); font-size:12.5px; margin-bottom:10px}
+.s-stat{background:var(--panel); border:1px solid var(--line); border-radius:9px; padding:6px 11px}
+.s-stat b{color:var(--primary2); font-size:14.5px}
+.mem-bytes{display:flex; gap:6px; flex-wrap:wrap; margin:8px 0}
+.mbyte{background:var(--panel); border:1.5px solid var(--line2); border-radius:9px; padding:6px 10px; text-align:center; font-family:var(--mono); min-width:68px}
+.mbyte b{display:block; font-size:14px; color:var(--primary2)}
+.mbyte span{font-size:10.5px; color:var(--faint)}
+.fplot{width:100%; height:72px; background:var(--panel); border:1px solid var(--line); border-radius:11px; margin:8px 0}
+.ftable-wrap{max-height:220px; overflow-y:auto; border:1px solid var(--line); border-radius:10px}
+.s-grid{display:flex; flex-wrap:wrap; gap:3px; margin:10px 0; padding:12px; background:var(--panel); border:1px solid var(--line); border-radius:12px}
+.s-cell{width:38px; height:40px; border-radius:7px; display:flex; flex-direction:column; align-items:center; justify-content:center; font-family:var(--mono); font-size:10.5px; font-weight:700}
+.s-cell.data{color:#fff}
+.s-cell.pad{background:repeating-linear-gradient(45deg,var(--bg2),var(--bg2) 4px,var(--line) 4px,var(--line) 8px); color:var(--faint); border:1px solid var(--line2)}
+.s-cell small{font-size:9px; opacity:.85}
+.pipe-table{width:100%; border-collapse:separate; border-spacing:4px; font-family:var(--mono); font-size:12px}
+.pipe-table th{color:var(--faint); font-size:11px; text-align:center; padding:4px}
+.pipe-table td.inst{text-align:left; font-weight:700; color:var(--ink); white-space:nowrap; padding:6px 10px; background:var(--panel); border:1px solid var(--line); border-radius:8px}
+.pipe-cell{text-align:center; padding:6px 4px; border-radius:8px; font-weight:800; min-width:44px; border:1px solid transparent}
+.pipe-cell.F{background:#dbeafe; color:#1e40af} .pipe-cell.D{background:#ede9fe; color:#5b21b6}
+.pipe-cell.E{background:#fef3c7; color:#92400e} .pipe-cell.M{background:#d1fae5; color:#065f46}
+.pipe-cell.W{background:#fce7f3; color:#9d174d} .pipe-cell.STALL{background:#fee2e2; color:#b91c1c; border-style:dashed; border-color:#f87171}
+.pipe-cell.BUBBLE{background:#f1f5f9; color:#64748b; border-style:dashed; border-color:#94a3b8}
+.pipe-cell.cur{box-shadow:0 0 0 2.5px var(--primary)} .pipe-cell.dim{opacity:.22}
+.amat-bar{display:flex; height:28px; border-radius:10px; overflow:hidden; margin:10px 0; border:1px solid var(--line)}
+.amat-seg{display:flex; align-items:center; justify-content:center; font-family:var(--mono); font-size:11px; font-weight:700; color:#fff; white-space:nowrap; overflow:hidden}
+.io-tables{display:grid; grid-template-columns:1fr 1.1fr 1fr; gap:12px; margin:10px 0}
+.io-col{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px}
+.io-col h4{font-size:12px; color:var(--primary2); margin-bottom:8px; font-family:var(--mono)}
+.io-row{background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:7px 10px; margin-bottom:6px; font-family:var(--mono); font-size:12px; display:flex; justify-content:space-between; gap:6px}
+.io-row.hl{border-color:var(--ok); background:var(--ok-soft)}
+.io-file-strip{display:flex; gap:4px; margin-top:8px; font-family:var(--mono)}
+.io-ch{width:28px; height:28px; border-radius:7px; display:grid; place-items:center; border:1px solid var(--line2); background:var(--panel2); font-weight:700}
+.io-ch.cur{background:var(--primary); color:#fff} .io-ch.read{background:var(--ok-soft); color:var(--ok)}
+.vm-steps{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:12px 0}
+.vm-box{background:var(--panel); border:1.5px solid var(--line); border-radius:12px; padding:11px 12px; font-size:12.5px}
+.vm-box.ok{border-color:var(--ok); background:var(--ok-soft)} .vm-box.warn{border-color:var(--warn); background:var(--warn-soft)} .vm-box.bad{border-color:var(--danger); background:var(--danger-soft)}
+.vm-box b{display:block; font-family:var(--mono); font-size:12px; margin-bottom:4px; color:var(--ink)}
+.buf-slots{display:flex; gap:8px; margin:10px 0; flex-wrap:wrap}
+.bslot{width:54px; height:44px; border-radius:10px; border:1.5px dashed var(--line2); background:var(--panel); display:grid; place-items:center; font-family:var(--mono); font-weight:800; color:var(--faint)}
+.bslot.full{border-style:solid; border-color:var(--primary); background:var(--primary-soft); color:var(--primary2)}
+.sem-row{display:flex; gap:10px; flex-wrap:wrap; margin:10px 0}
+.sem-pill{font-family:var(--mono); font-size:13px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:6px 12px}
+.sem-pill b{font-size:15px; color:var(--primary2)} .sem-pill.dead{border-color:var(--danger); background:var(--danger-soft); color:var(--danger)}
+.var-chips{display:flex; gap:8px; flex-wrap:wrap; margin:10px 0}
+.vchip{padding:6px 12px; border-radius:10px; border:1.5px solid var(--line2); background:var(--panel); font-family:var(--mono); font-size:12.5px; font-weight:600; color:var(--ink2)}
+.vchip.picked{border-color:var(--primary); background:var(--primary-soft); color:var(--primary2)}
+.vchip.right{border-color:var(--ok); background:var(--ok-soft); color:var(--ok)} .vchip.wrong{border-color:var(--danger); background:var(--danger-soft); color:var(--danger)}
+input[type=text],input[type=number]{background:var(--panel); border:1px solid var(--line2); color:var(--ink); border-radius:9px; padding:6px 10px; font-family:var(--mono); font-size:13px}
+
+footer{max-width:1380px; margin:0 auto; padding:22px clamp(14px,2.5vw,26px) 42px; border-top:1px solid var(--line); display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; font-family:var(--mono); font-size:12.5px; color:var(--faint)}
+footer a{color:var(--muted); font-weight:600}
+
+@media (max-width:960px){
+  .shell{grid-template-columns:1fr}
+  .sidebar{position:static; max-height:none}
+  .io-tables,.vm-steps,.pager{grid-template-columns:1fr}
+  .lec-select{display:none}
+}
+</style>
+</head>
+<body>
+<div class="bg-wash" aria-hidden="true"></div>
+<div class="progress" id="progress"></div>
+
+<header class="topbar">
+  <a class="brand" href="./index.html" title="返回全部 23 讲总览">
+    <span class="logo">∑</span>
+    <span>ICS 23 讲复习站<small>Note 19</small></span>
+  </a>
+  <select class="lec-select" id="lecJump" aria-label="快速切换讲次"><option value="lec02.html">Note 02 · 位、字节与整数</option><option value="lec03.html">Note 03 · 浮点数</option><option value="lec04.html">Note 04 · 机器级编程基础</option><option value="lec05.html">Note 05 · 机器级编程：控制</option><option value="lec06.html">Note 06 · 机器级编程：过程调用</option><option value="lec07.html">Note 07 · 机器级编程：数据</option><option value="lec08.html">Note 08 · 机器级编程：高级主题</option><option value="lec09.html">Note 09 · 指令集架构与逻辑设计</option><option value="lec10.html">Note 10 · 顺序处理器设计</option><option value="lec11.html">Note 11 · 流水线处理器设计</option><option value="lec12.html">Note 12 · 存储层次结构</option><option value="lec13.html">Note 13 · 高速缓存存储器</option><option value="lec14.html">Note 14 · 程序性能优化</option><option value="lec15.html">Note 15 · 链接（Linking）</option><option value="lec16.html">Note 16 · 异常控制流与进程控制</option><option value="lec17.html">Note 17 · 信号与非局部跳转</option><option value="lec18.html">Note 18 · 系统级输入输出（System-Level I/O） 🔥</option><option value="lec19.html" selected>Note 19 · 虚拟内存：基础概念篇 🔥</option><option value="lec20.html">Note 20 · 虚拟内存：系统实现篇 🔥</option><option value="lec21.html">Note 21 · 动态内存分配与垃圾回收 🔥</option><option value="lec22.html">Note 22 · 计算机网络基础 🔥</option><option value="lec23.html">Note 23 · 网络编程：Socket、RIO、HTTP 与 Tiny Web Server 🔥</option><option value="lec24.html">Note 24 · 并发编程与线程同步 🔥</option></select>
+  <div class="top-right">
+    <a class="chip-link" href="./index.html">← 全部 23 讲</a>
+    <a class="chip-link" href="../lab/">LAB 中枢</a>
+    <a class="chip-link primary" href="../final/">期末刷题 →</a>
+    <button class="icon-btn" id="themeBtn" title="切换浅色 / 深色主题" aria-label="切换主题">☀️</button>
+  </div>
+</header>
+
+<div class="shell">
+  <aside class="sidebar">
+    <div class="side-title">本讲目录 · Note 19</div>
+    <nav class="toc" id="tocNav"><a href="#s1">一、从字节地址到虚拟地址空间与 MMU</a><a href="#s2">二、虚拟内存作为缓存工具：分页与 DRAM 组织</a><a href="#s3">三、页表、页表项（PTE）与缺页异常（Page Fault）</a><a href="#s4">四、局部性、工作集（Working Set）与抖动（Thrashing）</a><a href="#s5">五、虚拟内存作为内存管理工具</a><a href="#s6">六、虚拟内存作为内存保护机制</a><a href="#s7">七、地址翻译位运算、TLB 快表与 CPU Cache 协同</a><a href="#s8">八、多级页表与四种完整访存情形贯通</a><div class="sep"></div><a href="#sec-apis">📚 全量函数 / API / 指令速查</a><a href="#sec-traps">⚠ 高频易错陷阱</a><a href="#sec-worked">💡 讲义经典例题</a><a href="#sec-exams">📌 北大真题精选 (1 / 1)</a></nav>
+  </aside>
+
+  <main>
+    <section class="lec-hero" style="--hue:#6d28d9">
+      <div class="lec-hero-top">
+        <span class="lec-num">Note 19</span>
+        <span class="lec-lid">对应 L20</span>
+        <span class="lec-lid">六、期末新范围：I/O、虚拟内存、堆、网络与并发（Note 18–24）</span>
+        <span class="pill-hot">🔥 期末新范围</span>
+        <label class="done-toggle" id="doneToggle"><input type="checkbox" id="doneBox"> 标记本讲已掌握</label>
+      </div>
+      <h1>虚拟内存：基础概念篇</h1>
+      <p class="sub">地址空间、分页缓存、缺页异常、内存管理与保护、TLB 与多级页表基础</p>
+      <p class="ov">本讲系统建立虚拟内存（Virtual Memory, VM）的核心抽象与三大功能：作为磁盘/后备存储的高速缓存（按需分页、缺页异常与局部性工作集）、作为简化链接/加载/共享/分配的内存管理工具，以及基于页表项（PTE）权限位的硬件级内存保护机制。在此基础上，详细推导虚拟地址 VA 到物理地址 PA 的位运算切分、单级与多级页表的空间-时间权衡，以及快表 TLB、CPU Data Cache 与 DRAM 页缓存三层协同的完整访存路径。本讲是期末新范围的重中之重，直接衔接第 20 讲 Core i7/Linux 实作与第 21 讲动态内存分配。</p>
+      <div class="lec-tags"><span>虚拟内存</span><span>MMU</span><span>页表与PTE</span><span>缺页异常</span><span>按需分页</span><span>写时复制COW</span><span>工作集与抖动</span><span>TLB与多级页表</span></div>
+    </section>
+
+    <section class="sec-card" id="s1" style="--hue:#6d28d9">
+<h2>一、从字节地址到虚拟地址空间与 MMU</h2>
+<p class="sec-sum">理解物理寻址与虚拟寻址的本质差异、三个地址空间的严格定义，以及引入 MMU 间接映射层如何同时解决容量、管理与隔离三大难题。</p>
+<ul class="sec-bullets"><li><b>内存的最小抽象</b>：主存被抽象为连续编号的字节数组 <code>Mem[0..M-1]</code>，指针存放的是对象的首字节地址；若地址宽 <code>n</code> 位，则可编码 $2^n$ 个不同地址值，但<b>地址位宽、可用虚拟地址范围、已映射页数与物理 RAM 容量</b>是四个完全不同的概念。</li><li><b>为何不能直接共享物理地址数组</b>：若所有进程共用同一物理地址空间，面临三大难题——①<b>容量受限</b>（程序需求大于有限 DRAM）；②<b>管理困难</b>（链接器无法预知多进程同时运行时的不冲突物理地址，<code>fork()</code> 与动态分配难以组织）；③<b>缺乏保护</b>（任意错误指针即可覆盖其他进程或内核数据）。</li><li><b>物理寻址 vs 虚拟寻址</b>：<b>物理寻址（Physical Addressing）</b>由 CPU 直接产出物理地址 <code>PA</code> 访问主存（用于早期机器或简单微控制器）；<b>虚拟寻址（Virtual Addressing）</b>由 CPU 产生虚拟地址 <code>VA</code>，经硬件<b>内存管理单元（MMU）</b>查阅当前进程页表完成 <code>VA → PA</code> 翻译与权限检查后再访问 Cache/主存。</li><li><b>三个地址空间的准确定义</b>：设虚拟地址 <code>n</code> 位、物理地址 <code>m</code> 位，线性地址空间是非负整数集合；<b>虚拟地址空间</b> $V = \{0, 1, \dots, N-1\}$（$N = 2^n$），<b>物理地址空间</b> $P = \{0, 1, \dots, M-1\}$（$M = 2^m$）。数值相同的 VA 与 PA 处于不同坐标系，语义完全不同。</li><li><b>映射函数依赖三要素</b>：地址翻译可形式化为 $T(\text{进程}, \text{VA}, \text{读/写/执行}) \to \text{PA 或 异常}$。因此：不同进程中相同的 VA（如 <code>0x1000</code>）可映射到不同 PA 实现隔离；多个不同 VA 也可映射到同一 PA 实现只读代码共享；未分配的 VA 根本不占用物理 RAM。</li><li><b>汇编指令中的地址视角</b>：在启用 VM 的现代系统中，如 <code>movl (%ecx), %eax</code> 或 <code>movl 8(%ebp), %edx</code> 计算出的有效地址都是<b>虚拟地址 VA</b>，翻译过程对普通用户态程序完全透明，仅对 OS 内核与异常处理可见。</li></ul>
+<div class="table-wrap"><table class="ntable"><thead><tr><th>对比维度</th><th>物理寻址（Physical Addressing）</th><th>虚拟寻址（Virtual Addressing）</th></tr></thead><tbody><tr><td>CPU 产出的地址</td><td>直接为物理地址 PA</td><td>虚拟地址 VA，需经 MMU 翻译为 PA</td></tr><tr><td>进程间地址冲突</td><td>易冲突，链接器难以固定安排多程序地址</td><td>每进程独立虚拟地址空间，相同数值指针互不干扰</td></tr><tr><td>权限与内存隔离</td><td>无页级硬件保护，易破坏内核或其他进程</td><td>MMU 在每次访存翻译时同步执行硬件权限检查</td></tr><tr><td>典型应用场景</td><td>单片机、简单嵌入式微控制器、DSP</td><td>现代桌面、服务器与移动操作系统（Linux/Windows/macOS）</td></tr></tbody></table></div>
+</section><section class="sec-card" id="s2" style="--hue:#6d28d9">
+<h2>二、虚拟内存作为缓存工具：分页与 DRAM 组织</h2>
+<p class="sec-sum">从缓存视角把物理 DRAM 看作虚拟页内容的巨大高速缓存，理解虚拟页的三种状态及 DRAM 缓存为何采用大页、全相联、OS 复杂替换与写回策略。</p>
+<ul class="sec-bullets"><li><b>以固定大小的页（Page）为单位</b>：若逐字节映射，页表体积与磁盘碎 I/O 均不可承受。系统将虚拟空间划分为大小 $P = 2^p$ 字节的<b>虚拟页（VP）</b>，共 $2^{n-p}$ 页；将物理内存划分为等大的<b>物理页框（PP / Frame）</b>，共 $2^{m-p}$ 页框。常见基页为 <code>4 KiB</code>（$p=12$），亦有 <code>2 MiB</code>、<code>1 GiB</code> 大页。</li><li><b>虚拟页的三种状态（极高频考点）</b>：①<b>未分配（Unallocated）</b>：尚未被 VM 系统创建/映射，既无 DRAM 页框也不占磁盘空间；②<b>已缓存（Cached / 已驻留）</b>：已分配且当前正驻留在物理内存某个 PP 中；③<b>未缓存（Uncached / 未驻留）</b>：已分配但当前不在物理内存中（后备内容位于可执行文件、内存映射文件、Swap 分区或按需清零匿名页）。</li><li><b>DRAM 缓存与 SRAM Cache 的根本差异</b>：DRAM 相对后备存储（磁盘/SSD）的<b>缺页不命中惩罚（Miss Penalty）极大</b>（比 DRAM 访问慢数个数量级，传统 HDD 可达约 $10^5$ 倍），因此 DRAM 缓存的设计完全以<b>极力降低缺页率</b>为核心目标。</li><li><b>DRAM 缓存的四大组织特征</b>：①<b>大页块</b>（典型 4 KiB ~ 2 MiB）摊薄外部存储启动延迟；②<b>全相联（Fully Associative）</b>，任意 VP 可映射到任意空闲 PP，彻底消除组冲突不命中；③<b>复杂替换算法由 OS 软件实现</b>（如近似 LRU/Clock），因为硬件做全相联替换器开销过高且缺页本身耗时极长，值得用软件精挑牺牲页；④<b>始终采用写回（Write-back）而非写直达（Write-through）</b>，脏页仅在被淘汰或显式同步时写回后备存储。</li><li><b>纠正教材常见简化</b>：并非所有已分配虚拟页都预先存在于磁盘，也并非所有缺页都要读磁盘——匿名页（如 <code>.bss</code> 或新堆页）首次读可映射共享零页，首次写直接分配并清零新页框即可。</li></ul>
+<div class="table-wrap"><table class="ntable"><thead><tr><th>虚拟页（VP）状态</th><th>是否合法分配</th><th>是否在 DRAM 中</th><th>有效位 v</th><th>典型后备来源 / 访存结果</th></tr></thead><tbody><tr><td>未分配（Unallocated）</td><td>否</td><td>否</td><td>0（且不在任何 VMA）</td><td>不占磁盘与内存；访问触发不可恢复段错误 SIGSEGV</td></tr><tr><td>未缓存（Uncached）</td><td>是</td><td>否</td><td>0（属于合法 VMA）</td><td>可执行文件/Swap/匿名零页；访问触发可恢复缺页异常</td></tr><tr><td>已缓存（Cached）</td><td>是</td><td>是</td><td>1（指向具体 PPN）</td><td>直接驻留 DRAM；权限满足即发生页命中（Page Hit）</td></tr></tbody></table></div>
+</section><section class="sec-card" id="s3" style="--hue:#6d28d9">
+<h2>三、页表、页表项（PTE）与缺页异常（Page Fault）</h2>
+<p class="sec-sum">掌握页表与 PTE 的结构语义、页命中与缺页异常（Fault 类异常）的本质区别、按需分页机制以及一次可恢复缺页的完整软硬件协同步骤。</p>
+<ul class="sec-bullets"><li><b>页表（Page Table）与页表项（PTE）</b>：操作系统为每个进程维护一张页表，单级模型中它是以 <code>VPN</code> 为下标的 <code>PTE</code> 数组。每条 PTE 包含：<b>有效位/驻留位（Valid/Present）</b>、<b>物理页框号 PPN</b>（当 <code>v=1</code>）或后备存储信息（当 <code>v=0</code>）、<b>权限位</b>（读/写/执行/特权）以及状态位（访问位 A、脏位 D）。</li><li><b>单凭 v=0 无法区分未分配与未驻留</b>：硬件发现 <code>v=0</code> 只负责触发缺页异常，由内核借助进程虚拟内存区域元数据（Linux <code>vm_area_struct</code>）或 PTE 高位编码来判断究竟是合法未驻留页还是非法地址。</li><li><b>页命中（Page Hit）</b>：MMU 读取 <code>PTE[VPN]</code>，发现 <code>v=1</code> 且权限满足，提取 PPN 与偏移拼接成 PA 完成访存。注意：<b>页命中仅表示 DRAM 驻留命中，不保证 TLB 或 L1/L2/L3 Data Cache 命中</b>。</li><li><b>缺页异常（Page Fault）是故障（Fault）类异常</b>：当 <code>v=0</code> 或权限校验失败时，硬件触发缺页异常并切换至内核态缺页处理程序。若是可恢复缺页，内核修复映射后执行异常返回指令（如 x86 <code>iret/iretq</code>），<b>重新执行引发异常的那条指令</b>（而非跳到下一条！），此时访存将触发页命中。</li><li><b>一次可恢复缺页的 7 步完整流程</b>：①CPU 发起访存并送 VA 给 MMU；②MMU 查 PTE 发现未驻留/无权限，触发缺页异常并保存上下文陷入内核；③内核验证 VA 合法性与操作权限；④内核申请空闲物理页框，若 DRAM 已满则按替换算法挑选<b>牺牲页（Victim Page）</b>；⑤若牺牲页为脏页（Dirty）则写回后备存储并清零其 PTE 有效位，随后从磁盘/文件读入目标页或清零/复制生成新页；⑥更新目标页的 PTE（<code>v=1</code>、填入新 PPN 与权限）并同步/失效必要 TLB 项；⑦异常返回用户态，<b>重启原指令</b>成功执行。</li><li><b>按需分页（Demand Paging）与延迟分配</b>：程序加载或 <code>malloc</code> 申请大块内存时，OS 仅建立虚拟页映射元数据而不立即分配物理页框或读入磁盘内容，直到指令首次真正访问该页触发缺页时才按需准备页框（swap in / demand zero）。</li></ul>
+<div class="callout warn"><b>关键辨析：缺页异常 ≠ 程序崩溃，也不一定读磁盘</b><div>硬件层面的缺页异常（Page Fault）既可能是非法访问导致的崩溃（<code>SIGSEGV</code>），也可能是完全正常的按需调页、匿名零页首次分配（软缺页/Minor Fault）或 <code>fork()</code> 写时复制（COW，数据本就在 RAM 中，无需磁盘 I/O）。</div></div>
+</section><section class="sec-card" id="s4" style="--hue:#6d28d9">
+<h2>四、局部性、工作集（Working Set）与抖动（Thrashing）</h2>
+<p class="sec-sum">解释虚拟内存为何能在巨大缺页代价下依然高效运行，以及当活跃工作集超过物理内存容量时如何演变为系统级抖动崩溃。</p>
+<ul class="sec-bullets"><li><b>局部性原理拯救虚拟内存</b>：程序在任意执行阶段往往集中在极小一组活跃页面内反复访问——<b>时间局部性</b>（刚访问的页很快再被访问）与<b>空间局部性</b>（同一 4 KiB 页内相邻字节共享同一 VPN），使得预热后绝大多数访存都是页命中。</li><li><b>工作集（Working Set）定义</b>：在时间窗口 $\Delta$ 内，进程最近活跃访问的虚拟页集合记为 $W(t, \Delta) = \{\text{在 } (t-\Delta, t] \text{ 内访问过的虚拟页}\}$。工作集随程序执行阶段（Phase）动态迁移。</li><li><b>正常驻留条件</b>：只要系统中同时运行的各进程活跃工作集所需页框总和小于可用物理 DRAM 容量，初始冷启动缺页完成后，页面基本稳定驻留内存，性能接近直接访问 RAM。</li><li><b>抖动（Thrashing）</b>：当所有并发进程的工作集总大小长期超过物理内存容量时，系统被迫不断淘汰刚要再次用到的页面，紧接着又触发缺页将其换回，导致 CPU 几乎全部时间耗费在页面换入/换出与磁盘 I/O 上，有效计算吞吐骤降。</li><li><b>定量视角：缺页率为何必须极低</b>：设正常访存 <code>100 ns</code>，磁盘硬缺页代价 <code>1 ms = 10^6 ns</code>，缺页率为 $f$，则期望访存时间 $E[t] \approx (1-f)\cdot 100 + f\cdot 10^6\text{ ns}$。若 $f = 10^{-5}$ 则 $E[t] \approx 110\text{ ns}$（仅增 10%）；一旦 $f = 10^{-3}$，则 $E[t] \approx 1100\text{ ns}$（慢 11 倍！）。</li><li><b>缓解抖动的工程手段</b>：增加物理 RAM、降低并发进程数（挂起部分进程）、优化程序数据布局与遍历顺序提升空间局部性（缩小工作集）、以及操作系统采用合理的工作集/页回收策略。</li></ul>
+</section><section class="sec-card" id="s5" style="--hue:#6d28d9">
+<h2>五、虚拟内存作为内存管理工具</h2>
+<p class="sec-sum">掌握每进程独立页表如何从根本上简化链接、加载、物理页共享、连续内存分配以及 fork() 写时复制（COW）。</p>
+<ul class="sec-bullets"><li><b>简化链接（Simplifying Linking）</b>：每个进程拥有结构一致的私有虚拟地址空间，链接器无需考虑程序运行时的物理内存位置，可直接为所有程序采用统一标准布局（如经典 x86-64 Linux 代码段从 <code>0x400000</code> 起始的简化模型；现代系统虽有 PIE/ASLR 随机化，但仍以统一虚拟模型为基础）。</li><li><b>简化加载（Simplifying Loading）</b>：<code>execve()</code> 加载可执行文件时，无需将整个 ELF 文件内容复制到 RAM，只需分配虚拟页区间并将 <code>.text</code>/<code>.data</code> 段的 PTE/VMA 标记为未驻留且指向磁盘目标文件对应偏移，后续由按需分页自动载入。</li><li><b>简化共享（Simplifying Sharing）</b>：内核代码与只读共享库（如 <code>libc.so</code>）无需在每个进程物理内存中重复拷贝，只需将不同进程的虚拟页（VPN 可以不同）映射到<b>同一个物理页框 PPN</b>，同时各自独立控制权限（通常为只读可执行 <code>R-X</code>）。</li><li><b>简化内存分配（Simplifying Memory Allocation）</b>：当用户调用 <code>malloc</code> 申请连续的大块虚拟内存（如 <code>k</code> 个连续虚拟页）时，OS 可从物理 RAM 中分配任意分散的 <code>k</code> 个空闲页框，无需寻找大片连续物理内存，彻底消除物理层面的外部碎片限制。</li><li><b>典型 64 位 Linux 用户进程虚拟布局</b>：从低地址向高地址依次为未映射保留区 → <code>.text</code>/<code>.rodata</code>（只读代码与常量）→ <code>.data</code>（已初始化全局/静态）→ <code>.bss</code>（未初始化零填充）→ <b>堆（Heap，向高地址增长，受 <code>brk</code> 控制）</b>→ 共享库与内存映射区（<code>mmap</code>）→ <b>用户栈（Stack，向低地址增长，受 <code>%rsp</code> 控制）</b>→ 内核虚拟地址空间（用户态不可访问）。</li><li><b><code>fork()</code> 与写时复制（Copy-on-Write, COW）</b>：<code>fork()</code> 创建子进程时不立即拷贝父进程所有物理页，而是让父子页表指向相同物理页框并将可写私有页临时标记为<b>只读（写保护）</b>；仅当任一方首次尝试写入时触发可恢复保护缺页，内核才为其分配新物理页、拷贝内容并恢复写权限，从而大幅降低 <code>fork()</code>（尤其是紧跟 <code>execve()</code> 时）的时间与空间开销。</li></ul>
+<div class="table-wrap"><table class="ntable"><thead><tr><th>虚拟地址区域</th><th>主要存放内容</th><th>典型权限</th><th>后备来源与增长方向</th></tr></thead><tbody><tr><td>.text / .rodata</td><td>机器指令、字符串字面量与只读常量</td><td>R-X / R--</td><td>可执行文件映射（按需调入）</td></tr><tr><td>.data / .bss</td><td>已初始化全局静态变量 / 未初始化（零值）变量</td><td>RW-</td><td>.data 来自文件；.bss 为匿名按需清零页</td></tr><tr><td>运行时堆（Heap）</td><td>malloc/calloc/realloc 动态分配对象</td><td>RW-</td><td>匿名零页；通常向高地址增长（brk）</td></tr><tr><td>内存映射区</td><td>共享库（libc.so）、文件 mmap 与大块匿名映射</td><td>视映射而定</td><td>共享库文件、普通文件或匿名零页</td></tr><tr><td>用户栈（Stack）</td><td>函数调用栈帧、局部变量、返回地址</td><td>RW-（NX不可执行）</td><td>匿名零页；通常向低地址增长（%rsp）</td></tr><tr><td>内核虚拟空间</td><td>内核代码、数据结构、物理内存直接映射</td><td>SUP=1（内核态专有）</td><td>用户态访问直接触发保护异常 SIGSEGV</td></tr></tbody></table></div>
+</section><section class="sec-card" id="s6" style="--hue:#6d28d9">
+<h2>六、虚拟内存作为内存保护机制</h2>
+<p class="sec-sum">理解页表项权限位如何在硬件地址翻译路径中实现零额外指令开销的页级访问控制，区分合法保护故障与非法段错误。</p>
+<ul class="sec-bullets"><li><b>PTE 中的核心访问权限位</b>：在教学简化模型与真实硬件中，每条 PTE 均携带细粒度权限标志——<b>SUP（User/Supervisor）</b>：置 1 表示仅内核态（Supervisor Mode）可访问，阻止用户进程读写内核数据；<b>READ（R）</b>：是否允许读；<b>WRITE（W）</b>：是否允许写（保护 <code>.text</code>/<code>.rodata</code> 不被篡改）；<b>EXEC / NX(XD)</b>：是否允许取指执行（现代 x86-64 通过 <code>NX/XD</code> 不可执行位阻止栈/堆注入代码执行）。</li><li><b>硬件实时检查位置</b>：权限检查并非 C 库软件的 <code>if</code> 语句，而是 <b>MMU 硬件在每一次加载（load）、存储（store）和取指（fetch）翻译地址时自动并行执行</b>的，几乎无额外软件开销。</li><li><b>跨进程共享不破坏隔离</b>：进程 A 的 <code>VP0</code> 与进程 B 的 <code>VP1</code> 同时指向共享库物理页 <code>PP6</code> 时，两者页表项独立设为 <code>R=1, W=0, X=1, SUP=0</code>，均无法改写代码页；且各自私有数据页映射到完全不同的物理页框。</li><li><b>权限违例的处理流程</b>：当指令试图写只读页、用户态访问 <code>SUP=1</code> 页、从 <code>NX=1</code> 页取指或访问未分配地址时，CPU 触发<b>一般保护故障（General Protection Fault / Page Fault）</b>陷入内核。内核核查后若非可恢复的 COW 写入，则向进程发送 <code>SIGSEGV</code>（Segmentation Fault，Linux 常见报告“段错误”）或 <code>SIGBUS</code> 信号，默认终止进程。</li><li><b>四个切勿混淆的判断</b>：“有映射”≠“能访问”（可能 <code>SUP=1</code>）；“能读”≠“能写”（<code>.rodata</code> 或 COW 页）；“能读数据”≠“能当指令执行”（数据页通常设 NX）；“触发缺页异常”≠“段错误”（可能是合法按需调页或 COW）。</li></ul>
+</section><section class="sec-card" id="s7" style="--hue:#6d28d9">
+<h2>七、地址翻译位运算、TLB 快表与 CPU Cache 协同</h2>
+<p class="sec-sum">熟练掌握 VA→PA 的位运算三公式、单级页表通过 PTBR 定位 PTE 的流程，以及 TLB 快表结构与三类“缓存”的独立命中关系。</p>
+<ul class="sec-bullets"><li><b>地址切分与三公式（必背）</b>：设 VA 宽 <code>n</code> 位、PA 宽 <code>m</code> 位、页大小 $P = 2^p$ 字节。则 <code>VA = VPN(n-p位) ‖ VPO(p位)</code>，<code>PA = PPN(m-p位) ‖ PPO(p位)</code>。由于整页搬运不改变页内字节顺序，必有 <b><code>PPO = VPO</code></b>，手算三公式：$\text{VPN} = \text{VA} \gg p$，$\text{VPO} = \text{VA} \& (2^p - 1)$，$\text{PA} = (\text{PPN} \ll p) \mid \text{VPO}$。</li><li><b>跨页读写注意</b>：低 <code>p</code> 位不变仅对单个字节地址成立；若 4 KiB 页下从 <code>0x0FFF</code> 读取 4 字节，将跨越 <code>VPN=0</code> 与 <code>VPN=1</code> 两个虚拟页，硬件必须分别翻译并验证两页权限（两页对应的物理页框未必相邻）。</li><li><b>无 TLB 时单级页表命中动作</b>：CPU 中<b>页表基址寄存器（PTBR，x86 中为 CR3）</b>存放当前页表物理基址。单级页表每项占 <code>s</code> 字节时，MMU 计算 $\text{PTEA} = \text{PTBR} + s \cdot \text{VPN}$ 读取 PTE（可能命中或未命中 CPU Cache），校验通过后拼出 PA 再访存数据——这意味着每次访存至少产生两次内存层级访问（读 PTE + 读数据）！</li><li><b>TLB（Translation Lookaside Buffer，快表）结构</b>：位于 MMU 内部的小容量高相联硬件缓存，专门缓存近期使用的 <code>VPN → PPN + 权限</code> 翻译条目。若 TLB 有 $T = 2^t$ 组、每组 $E$ 路，则把 VPN 拆分为 <code>TLBT(n-p-t位) ‖ TLBI(t位)</code>：$\text{TLBI} = \text{VPN} \bmod 2^t$，$\text{TLBT} = \text{VPN} \gg t$。<b>注意 VPO 绝不参与 TLB 索引！</b></li><li><b>TLB 覆盖范围（TLB Reach）与性能公式</b>：$\text{TLB Reach} = (\text{TLB 总条目数 } T\times E) \times \text{页大小}$。例如 64 项 TLB 对 4 KiB 页理论覆盖 <code>256 KiB</code>，采用 2 MiB 大页可显著扩大覆盖。理想平均访存时间 $E[t] \approx t_T + t_D + (1-h)t_W$，因同一页内连续访存 VPN 恒定，TLB 命中率通常极高。</li><li><b>分清三类“缓存”及其独立未命中</b>：①<b>TLB</b> 缓存 <code>VPN→PPN</code> 翻译，miss 触发页表遍历（Page Walk），不等于 Page Fault；②<b>L1/L2/L3 Data Cache</b> 缓存物理地址对应的数据/指令字节（也可缓存 PTE），miss 从下级 Cache/DRAM 取块；③<b>DRAM 页缓存</b>缓存虚拟页内容，miss 才触发 OS 缺页异常。例如完全可能发生 <b>TLB miss + Page hit + L1 Data Cache hit</b>。</li></ul>
+<div class="code-wrap"><div class="code-bar"><span>地址拆分与单级页表 / TLB 位运算公式（教学 C 表达）</span><button type="button" class="copy-btn">复制代码</button></div><pre><code>/* 已知页大小 P = 2^p，TLB 组数 T = 2^t，PTE 大小 s 字节 */
+uint64_t vpn  = va &gt;&gt; p;
+uint64_t vpo  = va &amp; ((1ULL &lt;&lt; p) - 1);
+
+/* TLB 索引与标签均仅从 VPN 拆分（VPO 不参与） */
+uint64_t tlbi = vpn &amp; ((1ULL &lt;&lt; t) - 1);
+uint64_t tlbt = vpn &gt;&gt; t;
+
+/* 单级线性页表下 PTE 的物理地址 */
+uint64_t ptea = ptbr + vpn * s;
+
+/* 翻译成功取得 PPN 且权限通过后，构造物理地址 PA */
+uint64_t pa   = (ppn &lt;&lt; p) | vpo;</code></pre></div>
+</section><section class="sec-card" id="s8" style="--hue:#6d28d9">
+<h2>八、多级页表与四种完整访存情形贯通</h2>
+<p class="sec-sum">理解单级页表在 32/64 位稀疏地址空间下的内存灾难，掌握多级页表按需建树的原理，并将 TLB、页表、权限检查与 Data Cache 统一到四种访存情形中。</p>
+<ul class="sec-bullets"><li><b>单级页表的空间灾难</b>：单级页表总容量 $S_{\text{flat}} = 2^{n-p} \times s$。对 32 位 VA、4 KiB 页、4B PTE，每进程需 $2^{20}\times 4 = 4\text{ MiB}$ 连续内存；对 48 位 VA、4 KiB 页、8B PTE，每进程高达 $2^{36}\times 8 = 512\text{ GiB}$！而普通进程地址空间极度稀疏，绝大多数区域为空洞。</li><li><b>两级页表经典模型（32 位 VA, 4 KiB 页, 4B PTE）</b>：一张 4 KiB 页表页恰存 $4096/4 = 1024 = 2^{10}$ 项，将 20 位 VPN 均分为 <code>VPN1(10位) ‖ VPN2(10位)</code>，每项一级 PTE 覆盖 $1024 \times 4\text{ KiB} = 4\text{ MiB}$ 虚拟区间。若仅使用前 2048 个虚拟页与高地址 1 个栈页（VP 9215），仅需 1 张一级表 + 3 张二级表 = <b><code>16 KiB</code></b>，相比 <code>4 MiB</code> 节省 99.6%！</li><li><b>一般 k 级页表与 48 位四级页表</b>：将 VPN 拆为 $\text{VPN}_1 \| \text{VPN}_2 \| \dots \| \text{VPN}_k$，从 PTBR 出发逐级索引，前 $k-1$ 级指向下级页表物理基址，仅第 $k$ 级叶子 PTE 给出数据页 PPN。48 位 VA + 4 KiB 页 + 8B PTE 时，每表恰含 $4096/8 = 512 = 2^9$ 项，36 位 VPN 恰好拆为 <b><code>9 + 9 + 9 + 9 + 12 = 48</code></b> 四级页表。</li><li><b>空间与时间的经典权衡</b>：多级页表按需分配下级表大幅压缩内存，代价是 TLB 未命中时需最多 <code>k</code> 次依赖访存遍历页表；但凭借高命中率 TLB（命中时跳过全部 k 级）及 CPU Cache/页表遍历缓存对中间级 PTE 的缓存，实际平均翻译开销依然很低。</li><li><b>四种完整访存情形全贯通</b>：①<b>TLB Hit + Cache Hit</b>：最快路径，无需访页表与 DRAM；②<b>TLB Miss + Page Hit</b>：硬件遍历页表得有效 PPN，填回 TLB 后查数据 Cache，不进入内核；③<b>TLB Miss + 合法 Page Fault</b>：陷入内核完成按需调页/零页/COW、更新 PTE/TLB 并重启指令；④<b>非法地址或越权</b>：触发保护异常，内核拒绝恢复并发送 <code>SIGSEGV</code>。</li></ul>
+<div class="table-wrap"><table class="ntable"><thead><tr><th>访存情形</th><th>TLB 结果</th><th>页表/权限状态</th><th>内核介入？</th><th>后续动作与性能代价</th></tr></thead><tbody><tr><td>情形一（最快路径）</td><td>Hit</td><td>已驻留且合法（由 TLB 缓存）</td><td>否</td><td>直接拼出 PA 查 Data Cache；若 Cache 也命中仅数周期</td></tr><tr><td>情形二（仅 TLB Miss）</td><td>Miss</td><td>驻留且合法（Page Hit）</td><td>否（硬件页表遍历）</td><td>遍历 k 级页表得 PPN 并填入 TLB，再查 Data Cache</td></tr><tr><td>情形三（可恢复缺页）</td><td>Miss</td><td>未驻留或 COW 写保护（合法）</td><td>是（缺页处理程序）</td><td>分配/置换页框、调页或清零/复制、改 PTE/TLB 后重启原指令</td></tr><tr><td>情形四（非法/越权）</td><td>Miss 或 Hit(越权)</td><td>未分配或违反 R/W/X/SUP</td><td>是（异常处理）</td><td>无法修复，通常发送 SIGSEGV/SIGBUS 终止进程</td></tr></tbody></table></div>
+</section>
+    <section class="sec-card" id="sec-apis" style="--hue:#6d28d9"><h2>全量函数 / 指令 / 结构体 / 标志位速查（共 8 项）</h2><input type="search" class="api-search" id="apiFilter" placeholder="过滤本讲函数、指令、结构体或宏…"><div class="api-group"><h3>硬件部件、控制寄存器与页表项字段</h3><div class="api-list"><div class="api-card" data-api-text="mmu hardware: memory management unit 输入：cpu 发出的虚拟地址 va 及访问类型（读/写/取指） 负责查询 tlb、遍历页表（page walk）并实时校验 pte 权限位。"><div class="api-top"><span class="api-name">MMU</span><code class="api-sig">Hardware: Memory Management Unit</code></div><div class="api-meta"><div><span>参数 / 选项：</span>输入：CPU 发出的虚拟地址 VA 及访问类型（读/写/取指）</div><div><span>返回值 / 效果：</span>输出：物理地址 PA，或向 CPU 触发缺页/保护异常</div><div><span>考点 / 注意：</span>负责查询 TLB、遍历页表（Page Walk）并实时校验 PTE 权限位。</div></div></div><div class="api-card" data-api-text="ptbr / cr3 control register: page-table base register (x86-64: %cr3) 保存当前进程顶级页表的物理基址 进程上下文切换时内核更新 cr3 即可瞬间切换整个虚拟地址空间。"><div class="api-top"><span class="api-name">PTBR / CR3</span><code class="api-sig">Control Register: Page-Table Base Register (x86-64: %cr3)</code></div><div class="api-meta"><div><span>参数 / 选项：</span>保存当前进程顶级页表的物理基址</div><div><span>返回值 / 效果：</span>供 MMU 作为页表遍历起点</div><div><span>考点 / 注意：</span>进程上下文切换时内核更新 CR3 即可瞬间切换整个虚拟地址空间。</div></div></div><div class="api-card" data-api-text="pte (page table entry) pte[vpn] = { valid/present, ppn / backing info, sup, r, w, x(nx), a, d } 由 vpn 索引；单级地址 ptea = ptbr + s * vpn v=0 时硬件无法区分未分配与未驻留，需由内核配合 vma 元数据判定。"><div class="api-top"><span class="api-name">PTE (Page Table Entry)</span><code class="api-sig">PTE[VPN] = { Valid/Present, PPN / Backing Info, SUP, R, W, X(NX), A, D }</code></div><div class="api-meta"><div><span>参数 / 选项：</span>由 VPN 索引；单级地址 PTEA = PTBR + s * VPN</div><div><span>返回值 / 效果：</span>给出物理页框号 PPN 与访问控制策略</div><div><span>考点 / 注意：</span>v=0 时硬件无法区分未分配与未驻留，需由内核配合 VMA 元数据判定。</div></div></div><div class="api-card" data-api-text="tlb (translation lookaside buffer) t = 2^t 组 × e 路；vpn = tlbt(n-p-t位) ‖ tlbi(t位) 索引：vpn 低 t 位（tlbi）；标签：vpn 高 n-p-t 位（tlbt） vpo 绝不参与 tlb 索引或比较；tlb reach = 条目总数 × 页大小。"><div class="api-top"><span class="api-name">TLB (Translation Lookaside Buffer)</span><code class="api-sig">T = 2^t 组 × E 路；VPN = TLBT(n-p-t位) ‖ TLBI(t位)</code></div><div class="api-meta"><div><span>参数 / 选项：</span>索引：VPN 低 t 位（TLBI）；标签：VPN 高 n-p-t 位（TLBT）</div><div><span>返回值 / 效果：</span>命中直接返回 PPN 与权限；未命中触发页表遍历</div><div><span>考点 / 注意：</span>VPO 绝不参与 TLB 索引或比较；TLB Reach = 条目总数 × 页大小。</div></div></div></div></div><div class="api-group"><h3>相关系统调用、异常返回与信号</h3><div class="api-list"><div class="api-card" data-api-text="iret / iretq x86 / x86-64 异常返回指令 从内核栈恢复 rip、cs、rflags、rsp、ss 等特权上下文 缺页异常属于 fault 类异常，返回地址指向触发缺页的指令本身而非下一条。"><div class="api-top"><span class="api-name">iret / iretq</span><code class="api-sig">x86 / x86-64 异常返回指令</code></div><div class="api-meta"><div><span>参数 / 选项：</span>从内核栈恢复 RIP、CS、RFLAGS、RSP、SS 等特权上下文</div><div><span>返回值 / 效果：</span>返回用户态并重新执行引发 Fault 的指令</div><div><span>考点 / 注意：</span>缺页异常属于 Fault 类异常，返回地址指向触发缺页的指令本身而非下一条。</div></div></div><div class="api-card" data-api-text="sigsegv / sigbus posix signal: segmentation fault (11) / bus error (7) 由内核缺页/保护异常处理程序发送给违规进程 访问未映射地址、写只读页、用户态访问 sup=1 内核页等均会触发 sigsegv。"><div class="api-top"><span class="api-name">SIGSEGV / SIGBUS</span><code class="api-sig">POSIX Signal: Segmentation Fault (11) / Bus Error (7)</code></div><div class="api-meta"><div><span>参数 / 选项：</span>由内核缺页/保护异常处理程序发送给违规进程</div><div><span>返回值 / 效果：</span>默认行为：终止进程并可能生成 core dump</div><div><span>考点 / 注意：</span>访问未映射地址、写只读页、用户态访问 SUP=1 内核页等均会触发 SIGSEGV。</div></div></div><div class="api-card" data-api-text="fork() (cow 机制) pid_t fork(void); 无 复制页表与 vma 并共享物理页框，将私有可写页标为只读；首次写入触发写保护缺页再拷贝物理页。"><div class="api-top"><span class="api-name">fork() (COW 机制)</span><code class="api-sig">pid_t fork(void);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>无</div><div><span>返回值 / 效果：</span>父进程返回子 PID，子进程返回 0，出错返回 -1</div><div><span>考点 / 注意：</span>复制页表与 VMA 并共享物理页框，将私有可写页标为只读；首次写入触发写保护缺页再拷贝物理页。</div></div></div><div class="api-card" data-api-text="execve() (按需加载) int execve(const char *filename, char *const argv[], char *const envp[]); 可执行文件路径、参数数组、环境变量数组 撤销旧映射并建立新 elf 文件/匿名零页的 vma 映射，无需预先把可执行文件读入 ram。"><div class="api-top"><span class="api-name">execve() (按需加载)</span><code class="api-sig">int execve(const char *filename, char *const argv[], char *const envp[]);</code></div><div class="api-meta"><div><span>参数 / 选项：</span>可执行文件路径、参数数组、环境变量数组</div><div><span>返回值 / 效果：</span>成功不返回；失败返回 -1</div><div><span>考点 / 注意：</span>撤销旧映射并建立新 ELF 文件/匿名零页的 VMA 映射，无需预先把可执行文件读入 RAM。</div></div></div></div></div></section>
+    
+    <section class="sec-card" id="sec-traps" style="--hue:#6d28d9"><h2>高频易错陷阱与干扰项排雷</h2><ul class="trap-list"><li><b>陷阱 1：把“缺页异常（Page Fault）”等同于“段错误崩溃”</b>：缺页异常是硬件发现映射无法直接完成时陷入内核的机制，完全可能是合法的按需调页、匿名零页首次访问或 COW 写时复制，修复映射后会<b>重启原指令</b>继续正常运行。</li><li><b>陷阱 2：混淆 TLB Miss、Page Fault 与 Data Cache Miss</b>：三者针对不同对象（翻译条目 vs 虚拟页驻留 vs 数据缓存行）且相互独立。例如页已驻留 DRAM 但不在 TLB 且数据在 L1 时，发生 TLB miss + Page hit + Cache hit，完全不进入内核。</li><li><b>陷阱 3：计算 TLB 组索引时误把 VPO 也算进去</b>：TLB 缓存的是页级翻译，<code>TLBI</code> 和 <code>TLBT</code> 只能从 <b>VPN</b> 中拆分（<code>TLBI = VPN mod 2^t</code>），地址最低的 <code>p</code> 位 <code>VPO</code> 既不参与 TLB 查询也不参与页表下标。</li><li><b>陷阱 4：误以为“单凭 PTE 有效位 v=0 就能判断是未分配还是在磁盘”</b>：当 <code>v=0</code> 时，硬件一律触发缺页异常，内核必须检查进程内存区域（VMA）或 PTE 其他编码才能分辨“未分配（SIGSEGV）”与“已分配未驻留（调页/零页）”。</li><li><b>陷阱 5：误以为“缺页就一定要访问磁盘”</b>：匿名页（如 <code>.bss</code>、堆、栈）首次写入只需内核分配物理页框并清零；COW 写保护缺页时原数据已经在 DRAM 中，只需内存页拷贝，两者都不产生磁盘读 I/O。</li><li><b>陷阱 6：误以为“共享物理页破坏进程隔离”或“相同指针数值必指同一物理字节”</b>：隔离取决于各进程独立页表与权限位。两进程相同 VA 可映射到不同 PA；不同 VA 映射到同一只读代码页（<code>W=0</code>）也完全符合隔离原则。</li><li><b>陷阱 7：忽略跨页读写</b>：<code>PPO = VPO</code> 仅对单字节地址翻译成立。若 4 KiB 页从 <code>0x0FFF</code> 读 4 字节，将跨越两个虚拟页，硬件需分别翻译两页（其对应物理页框未必相邻）。</li><li><b>陷阱 8：误以为单级页表在 64 位系统可行或以为多级页表内存严格正比于已映射页数</b>：48 位 VA 单级页表需 512 GiB 不可行；多级页表虽极大节省空洞空间，但只要在某区间映射 1 页就需分配整张下级表页，存在一定页表级内部碎片。</li></ul></section>
+    <section class="sec-card" id="sec-worked" style="--hue:#6d28d9"><h2>讲义经典例题精讲</h2><div class="ex-item"><div class="ex-head"><b>例 1 · 例题 1：4 KiB 页十六进制地址翻译、TLB 拆分与跨页读取</b><span class="ex-badge">讲义经典例题</span></div><div class="ex-q">某 32 位虚拟地址系统采用 4 KiB 页面，TLB 有 16 组、每组 4 路。已知 <code>VA = 0x12345678</code>，且该页已驻留于物理页框 <code>PPN = 0xABCDE</code>。(1) 求 VPN、VPO、TLBI、TLBT、PA 及 TLB 理论覆盖范围（TLB Reach）；(2) 若程序从 <code>0x0FFF</code> 起始连续读取 4 字节，涉及几个虚拟页？能否一次拼接 PA 完成？</div><details><summary>展开分步解析</summary><div class="ex-ans"><b>(1) 逐步拆分与计算</b>：<br>1. 页面大小 $4\text{ KiB} = 2^{12}$ 字节，故页内偏移位数 $p = 12$（恰为十六进制末尾 3 位），VPN 占 $32 - 12 = 20$ 位。<br>2. 对 <code>VA = 0x12345678</code>：<code>VPO = 0x678</code>，<code>VPN = 0x12345</code>。<br>3. TLB 共 $16 = 2^4$ 组，故组索引位宽 $t = 4$（VPN 最低 1 个十六进制位），标签宽 $20 - 4 = 16$ 位：<code>TLBI = 0x5</code>，<code>TLBT = 0x1234</code>。<br>4. 因 <code>PPO = VPO = 0x678</code>，故物理地址 <code>PA = (0xABCDE << 12) | 0x678 = 0xABCDE678</code>。<br>5. TLB 总条目数为 $16 \times 4 = 64$ 项，理论覆盖范围 $\text{TLB Reach} = 64 \times 4\text{ KiB} = 256\text{ KiB}$。<br><b>(2) 跨页读写分析</b>：<br>从 <code>0x0FFF</code> 连续读 4 字节覆盖 <code>0x0FFF</code>（属于 <code>VPN = 0</code>）以及 <code>0x1000, 0x1001, 0x1002</code>（属于 <code>VPN = 1</code>），跨越 <b>2 个虚拟页</b>。由于 <code>VPN 0</code> 与 <code>VPN 1</code> 可能映射到不相邻的物理页框，且可能具有不同访问权限，不能仅对首地址做一次翻译拼接，硬件必须分别验证并翻译两页。</div></details></div><div class="ex-item"><div class="ex-head"><b>例 2 · 例题 2：32 位两级页表空间节省与索引拆分</b><span class="ex-badge">讲义经典例题</span></div><div class="ex-q">设 32 位虚拟地址空间、4 KiB 页、每条 PTE 占 4 字节。(1) 计算完整单级页表所需内存；(2) 若改用两级页表（一级/二级各 10 位索引），某进程仅映射了代码与数据区 <code>VP 0..2047</code> 以及栈页 <code>VP 9215</code>，求两级页表本体占用的内存大小；(3) 对 <code>VA = 0xC0123456</code>，求 <code>VPN1</code>、<code>VPN2</code> 与 <code>VPO</code>。</div><details><summary>展开分步解析</summary><div class="ex-ans"><b>(1) 单级页表容量</b>：<br>总虚拟页数 $2^{32-12} = 2^{20}$，每条 PTE 4 字节，故 $S_{\text{flat}} = 2^{20} \times 4\text{ B} = 4\text{ MiB}$。<br><b>(2) 两级页表占用</b>：<br>一张 4 KiB 页表页可存 $4096/4 = 1024$ 项，每张二级页表覆盖 $1024$ 个连续虚拟页（4 MiB）。<br>• <code>VP 0..1023</code> 落在一级项 0 对应的二级表；<br>• <code>VP 1024..2047</code> 落在一级项 1 对应的二级表；<br>• <code>VP 9215</code> 满足 $\lfloor 9215 / 1024 \rfloor = 8$（覆盖 VP 8192..9215），落在一级项 8 对应的二级表；<br>• 其余一级项均为空指针，无需分配二级表。<br>故共需 1 张一级页表 + 3 张二级页表 = $4 \times 4\text{ KiB} = \mathbf{16\text{ KiB}}$（相比 4 MiB 大幅节省）。<br><b>(3) 两级索引位运算</b>：<br><code>VPO = 0xC0123456 & 0xFFF = 0x456</code>；<br><code>VPN2 = (0xC0123456 >> 12) & 0x3FF = 0x123</code>（十进制 291）；<br><code>VPN1 = (0xC0123456 >> 22) & 0x3FF = 0x300</code>（十进制 768）。</div></details></div><div class="ex-item"><div class="ex-head"><b>例 3 · 例题 3：TLB 命中率与缺页率对有效访存时间的影响</b><span class="ex-badge">讲义经典例题</span></div><div class="ex-q">(1) 简化模型中 TLB 查表 $t_T = 1\text{ ns}$，数据访问 $t_D = 5\text{ ns}$，TLB miss 额外页表遍历代价 $t_W = 40\text{ ns}$，TLB 命中率 $h = 98\%$，求期望访存时间；(2) 若正常 DRAM 访问时间 100 ns，一次磁盘缺页处理耗时 1 ms（$10^6\text{ ns}$），若要求平均访存时间不超过 200 ns，允许的最大磁盘缺页率 $f$ 是多少？</div><details><summary>展开分步解析</summary><div class="ex-ans"><b>(1) TLB 平均翻译模型</b>：<br>$E[t] \approx t_T + t_D + (1 - h) t_W = 1 + 5 + (1 - 0.98) \times 40 = 6 + 0.8 = \mathbf{6.8\text{ ns}}$。<br>（注：真实处理器存在 VIPT 并行、多级页表项命中 L1/L2 Cache 等优化，公式用于定量理解高命中率摊薄遍历代价的趋势。）<br><b>(2) 最大允许缺页率计算</b>：<br>由 $E[t] = (1 - f)\cdot 100 + f \cdot 10^6 \le 200$，得：<br>$f \cdot (10^6 - 100) \le 100 \implies f \le \frac{100}{999900} \approx \mathbf{1.0 \times 10^{-4}}$（即每 10000 次访存至多允许 1 次磁盘缺页）。这解释了为什么一旦发生工作集超出物理内存的<b>抖动</b>，系统性能会断崖式崩塌。</div></details></div></section>
+    <section class="sec-card" id="sec-exams" style="--hue:#6d28d9"><h2>北大历年真题精选（展示 1 / 共收录 1 题）</h2><p class="sec-sum">以下题目直接取自本站真题库（优先展示 2025 / 2024 期末与阶段测验）。想刷全套 1 题请前往 <a href="../final/"><b>对应刷题台 →</b></a></p><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 期末 · A22 (3 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>关于 TLB，下列说法哪些正确？</p><div class="table-wrap"><table><thead><tr><th>选项</th><th>内容</th></tr></thead><tbody><tr><td>A</td><td>TLB 本质上是缓存，缓存最近使用的页表条目</td></tr><tr><td>B</td><td>TLB 命中时，CPU 通常无需再访问内存中的页表即可完成地址翻译</td></tr><tr><td>C</td><td>进程上下文切换时 TLB 必须清空，否则会被另一个进程误用</td></tr><tr><td>D</td><td>TLB 的 miss rate 由页大小决定，与程序访问模式无关</td></tr><tr><td>E</td><td>发生 page fault 之前必然有一次对应的 TLB miss</td></tr></tbody></table></div></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><strong>AB</strong>。TLB 就是「页表项的缓存」，命中时可直接完成虚实地址翻译，不必逐级访存遍历页表。</p><p>C 说法太绝对：是否必须清空取决于硬件是否提供地址空间标识（如 ASID/PCID）之类的机制，有了标识就不必全清。D 错在 miss rate 主要由程序的访问局部性与工作集决定，页大小只是影响因素之一。E 错在 TLB 命中但对应页表项有效位为 0 时同样会触发缺页，缺页并不以 TLB miss 为前提。</p></div></details></div></section>
+
+    <nav class="pager">
+      <a class="pbtn" href="lec18.html"><small>← 上一讲 · Note 18</small><b>系统级输入输出（System-Level I/O）</b></a>
+      <a class="pbtn center" href="./index.html">📚 全部 23 讲</a>
+      <a class="pbtn next" href="lec20.html"><small>下一讲 · Note 20 →</small><b>虚拟内存：系统实现篇</b></a>
+    </nav>
+  </main>
+</div>
+
+<footer>
+  <div>Note 19 · 虚拟内存：基础概念篇 · 更新于 <time data-updated>2026-12-17 00:19</time>（UTC+8） · Powered by Sept, 2026.</div>
+  <div><a href="../">← ICS 首页</a> · <a href="./index.html">23 讲导航</a> · <a href="../final/">期末刷题台</a> · <a href="../lab/">LAB 中枢</a></div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(s, r){ return (r || document).querySelector(s); };
+  var $$ = function(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  // Theme
+  function syncTheme(){ $('#themeBtn').textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? '🌙' : '☀️'; }
+  $('#themeBtn').addEventListener('click', function(){
+    var n = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', n);
+    try{ localStorage.setItem('icsnotes.theme', n); }catch(e){}
+    syncTheme();
+  });
+  syncTheme();
+
+  // Lecture dropdown jump
+  var jmp = $('#lecJump');
+  if (jmp) jmp.addEventListener('change', function(){ location.href = jmp.value; });
+
+  // Mastered toggle
+  var KEY = 'icsnotes.lecDone', NOTE_ID = '19';
+  var doneMap = {};
+  try{ doneMap = JSON.parse(localStorage.getItem(KEY) || '{}'); }catch(e){}
+  var box = $('#doneBox'), tog = $('#doneToggle');
+  function syncDone(){
+    var on = !!doneMap[NOTE_ID];
+    box.checked = on;
+    tog.classList.toggle('on', on);
+  }
+  box.addEventListener('change', function(){
+    doneMap[NOTE_ID] = box.checked;
+    try{ localStorage.setItem(KEY, JSON.stringify(doneMap)); }catch(e){}
+    syncDone();
+  });
+  syncDone();
+
+  // Copy code buttons
+  $$('.copy-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var code = btn.closest('.code-wrap').querySelector('code').textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(code);
+      btn.textContent = '已复制 ✓';
+      setTimeout(function(){ btn.textContent = '复制代码'; }, 1200);
+    });
+  });
+
+  // API filter
+  var af = $('#apiFilter');
+  if (af) af.addEventListener('input', function(){
+    var q = af.value.trim().toLowerCase();
+    $$('.api-card').forEach(function(c){
+      c.hidden = !!(q && (c.dataset.apiText || '').indexOf(q) < 0);
+    });
+  });
+
+  // Scroll progress & TOC spy
+  var tocLinks = $$('#tocNav a');
+  var targets = tocLinks.map(function(a){ return $(a.getAttribute('href')); });
+  function onScroll(){
+    var st = window.scrollY, h = document.documentElement.scrollHeight - window.innerHeight;
+    $('#progress').style.width = (h > 0 ? st / h * 100 : 0) + '%';
+    var cur = 0;
+    targets.forEach(function(t, i){ if (t && t.getBoundingClientRect().top <= 135) cur = i; });
+    tocLinks.forEach(function(a, i){ a.classList.toggle('active', i === cur); });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  
+})();
+</script>
+</body>
+</html>
