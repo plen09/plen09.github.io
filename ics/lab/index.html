@@ -7,10 +7,12 @@
 <meta name="description" content="北大 ICS LAB 测验一站式复习中枢：L0 工具链 + 8 个 CS:APP Lab 的深度笔记、对比表、命令速查、公式与陷阱，含可交互 Cache 模拟器、IEEE-754 位转换、子网/权限计算器、72 张自测闪卡与复习清单。">
 <meta name="theme-color" content="#f5f7fb">
 <script>
-try{
-  var saved = localStorage.getItem('icslab.theme');
-  document.documentElement.setAttribute('data-theme', saved === 'dark' ? 'dark' : 'light');
-}catch(e){}
+(function(){
+  try{
+    var t = localStorage.getItem('icslab.theme');
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  }catch(e){}
+})();
 </script>
 <style>
 :root{
@@ -158,8 +160,9 @@ section{scroll-margin-top:calc(var(--nav) + 16px); padding:48px 0}
 }
 .sec-head h2{font-size:clamp(22px,3.2vw,29px); color:var(--ink)}
 .sec-sub{color:var(--muted); margin:0 0 24px; max-width:820px; font-size:14.8px}
-.reveal{opacity:0; transform:translateY(16px); transition:opacity .5s ease, transform .5s cubic-bezier(.2,.7,.2,1)}
-.reveal.in{opacity:1; transform:none}
+.reveal{transition:opacity .45s ease, transform .45s cubic-bezier(.2,.7,.2,1)}
+html.js-anim .reveal:not(.in){opacity:0; transform:translateY(14px)}
+html.js-anim .reveal.in{opacity:1; transform:none}
 
 /* hero */
 .hero{padding-top:calc(var(--nav) + 42px); padding-bottom:36px}
@@ -846,7 +849,7 @@ noscript .ns{max-width:600px; margin:120px auto; padding:24px; background:var(--
 
 <footer>
   <div class="foot">
-    <div>ICS LAB 复习中枢 · 更新于 <time data-updated>2026-12-16 16:51</time>（UTC+8） · Powered by Sept, 2026.</div>
+    <div>ICS LAB 复习中枢 · 更新于 <time data-updated>2026-12-16 16:58</time>（UTC+8） · Powered by Sept, 2026.</div>
     <div><a href="../">← ICS 题库首页</a> · <a href="./practice/">LAB 刷题台</a> · <a href="../final/">期末刷题台</a> · <a href="#top">回到顶部 ↑</a></div>
   </div>
 </footer>
@@ -854,6 +857,7 @@ noscript .ns{max-width:600px; margin:120px auto; padding:24px; background:var(--
 <noscript><div class="ns">本复习中枢的交互工具（Cache 模拟器、浮点转换、闪卡、清单）需要 JavaScript。请启用 JS，或直接前往 <a href="./practice/">50 题刷题台</a>。</div></noscript>
 
 <script>
+(function(){
 "use strict";
 const $=(s,r)=>(r||document).querySelector(s);
 const $$=(s,r)=>[...(r||document).querySelectorAll(s)];
@@ -1651,7 +1655,7 @@ $('#fcopy').addEventListener('click',()=>{const u=parseInput();if(u==null)return
 const POW2=[1,2,4,8,16,32,64];
 let CS=4,CE=1,CB=16,WP='wb',WA='wa';
 let cache=[],trace=[],tPos=0,hits=0,misses=0,evicts=0,lruClock=0,lastSet=-1,lastLine=-1,lastResult='';
-const saved=store.get('icslab.cache',null);
+const savedCache=store.get('icslab.cache',null);
 function log2(n){return Math.round(Math.log2(n));}
 function initCache(){cache=[];for(let s=0;s<CS;s++){const set=[];for(let e=0;e<CE;e++)set.push({valid:false,tag:0,dirty:false,lru:0});cache.push(set);}hits=misses=evicts=tPos=lruClock=0;lastSet=lastLine=-1;lastResult='';}
 function parseTrace(){const out=[];$('#trace').value.split('\n').forEach(line=>{const m=line.match(/^\s*([LSMI])\s+(0x[0-9a-fA-F]+|[0-9a-fA-F]+)\s*(?:,\s*\d+)?\s*$/);if(m)out.push({op:m[1].toUpperCase(),addr:parseInt(m[2],16)>>>0});});return out;}
@@ -1714,7 +1718,7 @@ $('#crun').addEventListener('click',runAll);$('#cstep').addEventListener('click'
 $('#crand').addEventListener('click',()=>{const ops=['L','S','M'];let lines=[];for(let i=0;i<14;i++){const op=ops[Math.floor(Math.random()*3)];const addr=(Math.floor(Math.random()*64)*CB+Math.floor(Math.random()*4)*256)>>>0;lines.push(' '+op+' '+addr.toString(16)+',1');}$('#trace').value=lines.join('\n');syncLabels();resetSim();});
 const PRESETS={seq:' L 0,1\n L 10,1\n L 20,1\n L 30,1\n S 40,1\n L 50,1\n L 60,1\n L 70,1',conflict:' L 0,1\n L 100,1\n L 200,1\n L 300,1\n L 0,1\n L 100,1\n L 200,1\n L 0,1',transpose:' L 0,1\n L 40,1\n L 80,1\n L c0,1\n S 0,1\n S 4,1\n S 8,1\n S c,1',loop:' L 10,1\n L 14,1\n L 18,1\n L 1c,1\n L 10,1\n L 14,1\n L 18,1\n L 1c,1'};
 $('#tpreset').addEventListener('change',e=>{if(PRESETS[e.target.value]){$('#trace').value=PRESETS[e.target.value];syncLabels();resetSim();}});
-function restoreSim(){if(saved){$('#cs').value=saved.s;$('#ce').value=saved.e;$('#cb').value=saved.b;WP=saved.wp||'wb';WA=saved.wa||'wa';if(saved.trace)$('#trace').value=saved.trace;$$('#wp button').forEach(x=>x.classList.toggle('on',x.dataset.v===WP));$$('#wa button').forEach(x=>x.classList.toggle('on',x.dataset.v===WA));}syncLabels();initCache();trace=parseTrace();refreshSim();}
+function restoreSim(){if(savedCache){$('#cs').value=savedCache.s;$('#ce').value=savedCache.e;$('#cb').value=savedCache.b;WP=savedCache.wp||'wb';WA=savedCache.wa||'wa';if(savedCache.trace)$('#trace').value=savedCache.trace;$$('#wp button').forEach(x=>x.classList.toggle('on',x.dataset.v===WP));$$('#wa button').forEach(x=>x.classList.toggle('on',x.dataset.v===WA));}syncLabels();initCache();trace=parseTrace();refreshSim();}
 
 /* ================= COUNTDOWN / NAV / REVEAL ================= */
 const TARGET=new Date('2026-12-24T13:00:00+08:00').getTime();
@@ -1745,7 +1749,9 @@ function observeReveals(){$$('.reveal').forEach((n,i)=>{n.style.transitionDelay=
 renderMap();renderModBar();renderDossiers();renderComparisons();renderFormulas();renderResources();renderChecklist();
 buildFilter();renderCard();renderCmdChips();renderCmds();
 renderCidr();renderPerm();syncFMode();renderFloat();restoreSim();
+document.documentElement.classList.add('js-anim');
 observeReveals();onScroll();
+})();
 </script>
 </body>
 </html>
