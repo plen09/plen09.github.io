@@ -1,401 +1,627 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ICS LAB 复习中枢 · L0–L8</title>
-<meta name="description" content="北大 ICS LAB 测验复习框架：L0 工具链 + 8 个 CS:APP Lab 的考点、命令、陷阱与公式，含可交互 Cache 模拟器、IEEE-754 位转换、自测闪卡与复习清单。">
-<meta name="theme-color" content="#070b12">
+<meta name="description" content="北大 ICS LAB 测验一站式复习中枢：L0 工具链 + 8 个 CS:APP Lab 的深度笔记、对比表、命令速查、公式与陷阱，含可交互 Cache 模拟器、IEEE-754 位转换、子网/权限计算器、72 张自测闪卡与复习清单。">
+<meta name="theme-color" content="#f5f7fb">
+<script>
+try{
+  var saved = localStorage.getItem('icslab.theme');
+  document.documentElement.setAttribute('data-theme', saved === 'dark' ? 'dark' : 'light');
+}catch(e){}
+</script>
 <style>
 :root{
-  --bg:#070b12; --bg2:#0b111c; --panel:#101a28; --panel2:#152234; --line:#223047; --line2:#2e415e;
-  --ink:#e8eef7; --muted:#93a4bd; --faint:#5f718c;
-  --teal:#5eead4; --blue:#38bdf8; --violet:#a78bfa;
-  --ok:#34d399; --warn:#fbbf24; --danger:#fb7185; --info:#60a5fa;
-  --L0:#f5a524; --L1:#38bdf8; --L2:#f43f5e; --L3:#e879f9; --L4:#a78bfa; --L5:#4ade80; --L6:#22d3ee; --L7:#fb923c; --L8:#a3e635;
+  --bg:#f5f7fb; --bg2:#edf1f8; --panel:#ffffff; --panel2:#f8fafd;
+  --line:#e2e8f0; --line2:#cbd5e1;
+  --ink:#0f172a; --ink2:#334155; --muted:#475569; --faint:#64748b;
+  --primary:#2563eb; --primary2:#1d4ed8; --primary-soft:#eff6ff; --primary-border:#bfdbfe;
+  --teal:#0d9488; --teal-soft:#f0fdfa; --teal-border:#99f6e4;
+  --violet:#6d28d9; --violet-soft:#f5f3ff;
+  --ok:#059669; --ok-soft:#ecfdf5; --ok-border:#a7f3d0;
+  --warn:#d97706; --warn-soft:#fffbeb; --warn-border:#fde68a;
+  --danger:#e11d48; --danger-soft:#fff1f2; --danger-border:#fecdd3;
+  --code-bg:#f8fafc; --code-ink:#1e293b;
+  --L0:#d97706; --L1:#0284c7; --L2:#e11d48; --L3:#c026d3; --L4:#4f46e5;
+  --L5:#059669; --L6:#0891b2; --L7:#ea580c; --L8:#4d7c0f;
   --mono:ui-monospace,"Cascadia Code","JetBrains Mono","SFMono-Regular",Consolas,"Liberation Mono",monospace;
-  --sans:system-ui,-apple-system,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
-  --nav:60px; --maxw:1240px; --r:14px;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --nav:62px; --maxw:1240px; --r:16px;
+  --shadow:0 1px 2px rgba(15,23,42,.04), 0 8px 24px -16px rgba(15,23,42,.16);
+  --shadow-lg:0 4px 14px rgba(15,23,42,.06), 0 20px 40px -22px rgba(37,99,235,.22);
+}
+html[data-theme="dark"]{
+  --bg:#0b0f17; --bg2:#101624; --panel:#131a28; --panel2:#172033;
+  --line:#233046; --line2:#334563;
+  --ink:#f1f5f9; --ink2:#cbd5e1; --muted:#94a3b8; --faint:#64748b;
+  --primary:#60a5fa; --primary2:#93c5fd; --primary-soft:rgba(37,99,235,.18); --primary-border:rgba(96,165,250,.32);
+  --teal:#2dd4bf; --teal-soft:rgba(13,148,136,.16); --teal-border:rgba(45,212,191,.32);
+  --violet:#a78bfa; --violet-soft:rgba(109,40,217,.18);
+  --ok:#34d399; --ok-soft:rgba(5,150,105,.16); --ok-border:rgba(52,211,153,.32);
+  --warn:#fbbf24; --warn-soft:rgba(217,119,6,.16); --warn-border:rgba(251,191,36,.32);
+  --danger:#fb7185; --danger-soft:rgba(225,29,72,.16); --danger-border:rgba(251,113,133,.32);
+  --code-bg:#0d1320; --code-ink:#dbe4f0;
+  --L0:#f59e0b; --L1:#38bdf8; --L2:#fb7185; --L3:#e879f9; --L4:#818cf8;
+  --L5:#34d399; --L6:#22d3ee; --L7:#fb923c; --L8:#a3e635;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 12px 28px -18px rgba(0,0,0,.85);
+  --shadow-lg:0 8px 24px rgba(0,0,0,.55), 0 22px 44px -22px rgba(0,0,0,.95);
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{
   margin:0; background:var(--bg); color:var(--ink); font-family:var(--sans);
-  font-size:15px; line-height:1.7; -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  font-size:15px; line-height:1.72; -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  transition:background-color .25s ease, color .25s ease;
 }
-::selection{background:rgba(94,234,212,.28); color:#fff}
-a{color:var(--teal); text-decoration:none}
+::selection{background:var(--primary-soft); color:var(--primary2)}
+a{color:var(--primary); text-decoration:none}
 a:hover{text-decoration:underline}
-h1,h2,h3,h4{font-family:var(--mono); line-height:1.25; margin:0; letter-spacing:.2px}
+h1,h2,h3,h4{line-height:1.28; margin:0; letter-spacing:-.015em; font-weight:800}
 code,kbd,pre,.mono{font-family:var(--mono)}
 button{font-family:inherit; cursor:pointer}
-:focus-visible{outline:2px solid var(--teal); outline-offset:2px; border-radius:6px}
+:focus-visible{outline:2px solid var(--primary); outline-offset:2px; border-radius:6px}
 
-/* ---------- scrollbars ---------- */
+/* scrollbars */
 *{scrollbar-width:thin; scrollbar-color:var(--line2) transparent}
-*::-webkit-scrollbar{width:10px; height:10px}
-*::-webkit-scrollbar-track{background:var(--bg2)}
-*::-webkit-scrollbar-thumb{background:linear-gradient(var(--line2),#3a527a); border-radius:8px; border:2px solid var(--bg2)}
-*::-webkit-scrollbar-thumb:hover{background:linear-gradient(var(--teal),var(--blue))}
+*::-webkit-scrollbar{width:9px; height:9px}
+*::-webkit-scrollbar-track{background:transparent}
+*::-webkit-scrollbar-thumb{background:var(--line2); border-radius:99px; border:2px solid transparent; background-clip:content-box}
+*::-webkit-scrollbar-thumb:hover{background:var(--faint); background-clip:content-box}
 
-/* ---------- background ---------- */
-.bg{position:fixed; inset:0; z-index:-2; overflow:hidden; background:
-  radial-gradient(1200px 700px at 12% -8%, rgba(56,189,248,.16), transparent 60%),
-  radial-gradient(1000px 650px at 92% 4%, rgba(167,139,250,.14), transparent 60%),
-  radial-gradient(900px 700px at 50% 108%, rgba(94,234,212,.12), transparent 60%),
-  linear-gradient(180deg,var(--bg),var(--bg2));}
-.bg .grid{position:absolute; inset:-2px; background-image:
-  linear-gradient(rgba(120,160,210,.05) 1px,transparent 1px),
-  linear-gradient(90deg,rgba(120,160,210,.05) 1px,transparent 1px);
-  background-size:46px 46px; mask-image:radial-gradient(circle at 50% 30%,#000,transparent 85%);}
-.bg .orb{position:absolute; border-radius:50%; filter:blur(70px); opacity:.5; animation:drift 26s ease-in-out infinite}
-.bg .o1{width:420px;height:420px;left:-90px;top:6%;background:radial-gradient(circle,rgba(56,189,248,.5),transparent 70%)}
-.bg .o2{width:380px;height:380px;right:-60px;top:24%;background:radial-gradient(circle,rgba(232,121,249,.4),transparent 70%);animation-delay:-8s}
-.bg .o3{width:460px;height:460px;left:38%;bottom:-160px;background:radial-gradient(circle,rgba(94,234,212,.4),transparent 70%);animation-delay:-15s}
-.bg .scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.014) 0 1px,transparent 1px 3px);mix-blend-mode:overlay}
-@keyframes drift{0%,100%{transform:translate3d(0,0,0) scale(1)}33%{transform:translate3d(40px,-30px,0) scale(1.08)}66%{transform:translate3d(-30px,26px,0) scale(.95)}}
+/* ambient light background */
+.bg{
+  position:fixed; inset:0; z-index:-2; pointer-events:none;
+  background:
+    radial-gradient(1100px 560px at 10% -8%, rgba(37,99,235,.09), transparent 60%),
+    radial-gradient(900px 520px at 90% -4%, rgba(13,148,136,.08), transparent 58%),
+    radial-gradient(800px 520px at 50% 108%, rgba(109,40,217,.05), transparent 60%),
+    linear-gradient(180deg, var(--bg), var(--bg2));
+}
+.bg .grid{
+  position:absolute; inset:0;
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--line) 65%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--line) 65%, transparent) 1px, transparent 1px);
+  background-size:36px 36px;
+  mask-image:radial-gradient(ellipse 75% 55% at 50% 12%, #000 15%, transparent 80%);
+  -webkit-mask-image:radial-gradient(ellipse 75% 55% at 50% 12%, #000 15%, transparent 80%);
+  opacity:.55;
+}
 
-/* ---------- progress + nav ---------- */
-.progress{position:fixed;top:0;left:0;height:3px;width:0;z-index:60;background:linear-gradient(90deg,var(--teal),var(--blue),var(--violet));box-shadow:0 0 12px rgba(94,234,212,.6)}
-.nav{position:fixed;top:0;left:0;right:0;height:var(--nav);z-index:50;display:flex;align-items:center;gap:14px;
-  padding:0 clamp(12px,3vw,28px);background:rgba(8,12,20,.72);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
-.nav .brand{display:flex;align-items:center;gap:9px;font-family:var(--mono);font-weight:700;white-space:nowrap}
-.nav .brand .logo{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:linear-gradient(135deg,var(--teal),var(--blue));color:#04121a;font-size:13px;box-shadow:0 0 16px rgba(94,234,212,.4)}
-.nav .brand small{color:var(--faint);font-weight:400;font-size:11px}
-.nav .links{display:flex;gap:2px;overflow-x:auto;flex:1;scrollbar-width:none;margin:0 4px}
+/* progress & top nav */
+.progress{
+  position:fixed; top:0; left:0; height:3px; width:0; z-index:60;
+  background:linear-gradient(90deg, var(--primary), var(--teal), var(--violet));
+}
+.nav{
+  position:fixed; top:0; left:0; right:0; height:var(--nav); z-index:50;
+  display:flex; align-items:center; gap:12px; padding:0 clamp(12px,3vw,28px);
+  background:color-mix(in srgb, var(--panel) 86%, transparent);
+  backdrop-filter:saturate(180%) blur(14px);
+  -webkit-backdrop-filter:saturate(180%) blur(14px);
+  border-bottom:1px solid var(--line);
+}
+.nav .brand{display:flex; align-items:center; gap:9px; font-weight:800; white-space:nowrap; color:var(--ink)}
+.nav .brand .logo{
+  width:28px; height:28px; border-radius:8px; display:grid; place-items:center;
+  background:linear-gradient(135deg, var(--primary), var(--teal)); color:#fff;
+  font-family:var(--mono); font-size:14px; font-weight:800;
+  box-shadow:0 4px 12px -2px rgba(37,99,235,.4);
+}
+.nav .brand small{color:var(--faint); font-weight:600; font-size:11.5px; margin-left:4px}
+.nav .links{display:flex; gap:3px; overflow-x:auto; flex:1; scrollbar-width:none; margin:0 4px}
 .nav .links::-webkit-scrollbar{display:none}
-.nav .links a{color:var(--muted);font-size:13px;padding:7px 11px;border-radius:8px;white-space:nowrap;font-family:var(--mono);text-decoration:none;transition:.18s}
-.nav .links a:hover{color:var(--ink);background:var(--panel)}
-.nav .links a.active{color:#04121a;background:linear-gradient(135deg,var(--teal),var(--blue));font-weight:600}
-.nav .right{display:flex;align-items:center;gap:10px;white-space:nowrap}
-.cdchip{font-family:var(--mono);font-size:12px;color:var(--teal);background:rgba(94,234,212,.1);border:1px solid rgba(94,234,212,.3);padding:5px 10px;border-radius:999px}
-.btn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);
-  padding:8px 14px;border-radius:10px;font-size:13px;font-family:var(--mono);transition:.18s;text-decoration:none}
-.btn:hover{border-color:var(--teal);box-shadow:0 0 0 3px rgba(94,234,212,.12);text-decoration:none;transform:translateY(-1px)}
-.btn.primary{background:linear-gradient(135deg,var(--teal),var(--blue));color:#04121a;border-color:transparent;font-weight:700}
-.btn.primary:hover{box-shadow:0 6px 22px rgba(56,189,248,.35)}
-.btn.sm{padding:5px 10px;font-size:12px}
-.btn.ghost{background:transparent}
+.nav .links a{
+  color:var(--muted); font-size:13px; font-weight:600; padding:6px 11px;
+  border-radius:9px; white-space:nowrap; text-decoration:none; transition:.16s;
+}
+.nav .links a:hover{color:var(--ink); background:var(--panel2)}
+.nav .links a.active{color:var(--primary2); background:var(--primary-soft)}
+.nav .right{display:flex; align-items:center; gap:8px; white-space:nowrap}
+.cdchip{
+  font-family:var(--mono); font-size:12px; font-weight:600; color:var(--primary2);
+  background:var(--primary-soft); border:1px solid var(--primary-border);
+  padding:5px 11px; border-radius:999px;
+}
+.theme-toggle{
+  width:34px; height:34px; border-radius:10px; border:1px solid var(--line);
+  background:var(--panel); color:var(--muted); display:grid; place-items:center;
+  font-size:15px; transition:.16s;
+}
+.theme-toggle:hover{border-color:var(--primary); color:var(--primary)}
+.btn{
+  display:inline-flex; align-items:center; gap:7px; border:1px solid var(--line2);
+  background:var(--panel); color:var(--ink); padding:8px 15px; border-radius:11px;
+  font-size:13.5px; font-weight:600; transition:.18s; text-decoration:none;
+  box-shadow:0 1px 2px rgba(15,23,42,.04);
+}
+.btn:hover{border-color:var(--primary); color:var(--primary2); text-decoration:none; transform:translateY(-1px); box-shadow:var(--shadow)}
+.btn.primary{
+  background:linear-gradient(135deg, var(--primary), #1d4ed8); color:#fff;
+  border-color:transparent; font-weight:700;
+  box-shadow:0 4px 14px -3px rgba(37,99,235,.45);
+}
+.btn.primary:hover{color:#fff; filter:brightness(1.06); box-shadow:0 8px 20px -4px rgba(37,99,235,.55)}
+.btn.sm{padding:5px 11px; font-size:12.5px; border-radius:9px}
+.btn.ghost{background:transparent; box-shadow:none}
 
-/* ---------- layout ---------- */
-main{max-width:var(--maxw);margin:0 auto;padding:0 clamp(12px,3vw,28px)}
-section{scroll-margin-top:calc(var(--nav) + 14px);padding:54px 0}
-.sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:8px;flex-wrap:wrap}
-.sec-head .k{font-family:var(--mono);font-size:12px;color:var(--teal);border:1px solid rgba(94,234,212,.3);padding:2px 9px;border-radius:999px;background:rgba(94,234,212,.07)}
-.sec-head h2{font-size:clamp(22px,3.4vw,30px)}
-.sec-sub{color:var(--muted);margin:0 0 26px;max-width:760px}
-.reveal{opacity:0;transform:translateY(22px);transition:opacity .6s ease,transform .6s cubic-bezier(.2,.7,.2,1)}
-.reveal.in{opacity:1;transform:none}
+/* layout */
+main{max-width:var(--maxw); margin:0 auto; padding:0 clamp(14px,3vw,28px)}
+section{scroll-margin-top:calc(var(--nav) + 16px); padding:48px 0}
+.sec-head{display:flex; align-items:center; gap:12px; margin-bottom:8px; flex-wrap:wrap}
+.sec-head .k{
+  font-family:var(--mono); font-size:11.5px; font-weight:700; color:var(--primary2);
+  border:1px solid var(--primary-border); padding:3px 10px; border-radius:999px;
+  background:var(--primary-soft);
+}
+.sec-head h2{font-size:clamp(22px,3.2vw,29px); color:var(--ink)}
+.sec-sub{color:var(--muted); margin:0 0 24px; max-width:820px; font-size:14.8px}
+.reveal{opacity:0; transform:translateY(16px); transition:opacity .5s ease, transform .5s cubic-bezier(.2,.7,.2,1)}
+.reveal.in{opacity:1; transform:none}
 
-/* ---------- hero ---------- */
-.hero{padding-top:calc(var(--nav) + 46px);padding-bottom:40px;position:relative}
-.hero .term{font-family:var(--mono);font-size:12.5px;color:var(--muted);background:rgba(10,16,26,.7);border:1px solid var(--line);
-  border-radius:12px;padding:12px 16px;max-width:560px;margin-bottom:24px;box-shadow:0 20px 50px rgba(0,0,0,.4)}
-.hero .term .bar{display:flex;gap:6px;margin-bottom:9px}
-.hero .term .bar i{width:11px;height:11px;border-radius:50%;display:block}
-.hero .term .l{white-space:pre-wrap;word-break:break-word}
-.hero .term .p{color:var(--teal)} .hero .term .c{color:var(--ink)} .hero .term .o{color:var(--faint)}
-.cursor{display:inline-block;width:8px;height:15px;background:var(--teal);vertical-align:-2px;animation:blink 1.1s steps(1) infinite}
-@keyframes blink{50%{opacity:0}}
-.hero h1{font-size:clamp(34px,7vw,62px);font-weight:800;letter-spacing:-1px;line-height:1.05}
-.hero h1 .g{background:linear-gradient(120deg,var(--teal),var(--blue) 45%,var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
-.hero .lead{color:var(--muted);font-size:clamp(15px,2.4vw,18px);max-width:680px;margin:16px 0 22px}
-.metachips{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:26px}
-.metachips span{font-family:var(--mono);font-size:12.5px;color:var(--ink);background:var(--panel);border:1px solid var(--line);padding:6px 12px;border-radius:999px}
-.metachips span b{color:var(--teal)}
-.hero .cta{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:34px}
-.countdown{display:flex;gap:12px;flex-wrap:wrap}
-.cd{min-width:92px;text-align:center;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line2);border-radius:14px;padding:14px 10px;position:relative;overflow:hidden}
-.cd::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(94,234,212,.1),transparent 60%)}
-.cd b{display:block;font-family:var(--mono);font-size:clamp(28px,5vw,40px);font-weight:800;color:var(--teal);text-shadow:0 0 20px rgba(94,234,212,.4);position:relative}
-.cd span{font-size:11px;color:var(--faint);font-family:var(--mono);position:relative}
-.cd-label{font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:10px}
+/* hero */
+.hero{padding-top:calc(var(--nav) + 42px); padding-bottom:36px}
+.hero-grid{display:grid; grid-template-columns:1.25fr .9fr; gap:26px; align-items:center}
+.hero-pill{
+  display:inline-flex; align-items:center; gap:8px; padding:5px 14px; border-radius:999px;
+  font-size:12.5px; font-weight:600; background:var(--primary-soft); color:var(--primary2);
+  border:1px solid var(--primary-border); margin-bottom:16px;
+}
+.hero h1{font-size:clamp(32px,5.6vw,52px); line-height:1.1; letter-spacing:-.03em}
+.hero h1 .g{
+  background:linear-gradient(120deg, var(--primary), var(--teal) 58%, var(--violet));
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+}
+.hero .lead{color:var(--muted); font-size:15.8px; max-width:640px; margin:16px 0 20px}
+.metachips{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:22px}
+.metachips span{
+  font-size:12.8px; color:var(--ink2); background:var(--panel); border:1px solid var(--line);
+  padding:5px 12px; border-radius:999px; box-shadow:0 1px 2px rgba(15,23,42,.03);
+}
+.metachips span b{color:var(--primary2)}
+.hero .cta{display:flex; gap:10px; flex-wrap:wrap}
 
-/* ---------- stat strip ---------- */
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:30px}
-.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;position:relative;overflow:hidden}
-.stat b{display:block;font-family:var(--mono);font-size:30px;font-weight:800;color:var(--ink)}
-.stat span{font-size:12px;color:var(--muted)}
-.stat .ico{position:absolute;right:12px;top:12px;font-size:20px;opacity:.5}
-.stat.t b{color:var(--teal)} .stat.b b{color:var(--blue)} .stat.v b{color:var(--violet)} .stat.g b{color:var(--ok)}
+.hero-card{
+  background:var(--panel); border:1px solid var(--line); border-radius:20px;
+  padding:22px 24px; box-shadow:var(--shadow-lg); position:relative; overflow:hidden;
+}
+.hero-card::before{
+  content:""; position:absolute; top:0; left:0; right:0; height:4px;
+  background:linear-gradient(90deg, var(--primary), var(--teal), var(--violet));
+}
+.cd-label{font-size:12.5px; font-weight:700; color:var(--muted); margin-bottom:12px; display:flex; justify-content:space-between; align-items:center}
+.countdown{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:16px}
+.cd{
+  text-align:center; background:var(--panel2); border:1px solid var(--line);
+  border-radius:14px; padding:12px 6px;
+}
+.cd b{display:block; font-family:var(--mono); font-size:clamp(22px,3.2vw,30px); font-weight:800; color:var(--primary)}
+.cd span{font-size:10.5px; color:var(--faint); font-family:var(--mono); letter-spacing:.05em}
+.hero-quick{display:grid; grid-template-columns:1fr 1fr; gap:8px; padding-top:14px; border-top:1px solid var(--line)}
+.hq-item{
+  background:var(--panel2); border:1px solid var(--line); border-radius:11px;
+  padding:9px 11px; font-size:12.5px; color:var(--muted);
+}
+.hq-item b{display:block; font-family:var(--mono); font-size:16px; color:var(--ink)}
 
-/* ---------- module map ---------- */
-.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:16px}
-.mcard{--hue:var(--teal);display:flex;flex-direction:column;gap:10px;text-align:left;background:linear-gradient(180deg,var(--panel2),var(--panel));
-  border:1px solid var(--line);border-left:3px solid var(--hue);border-radius:var(--r);padding:16px 16px 14px;color:var(--ink);transition:.2s;position:relative;overflow:hidden}
-.mcard:hover{transform:translateY(-4px);border-color:var(--hue);box-shadow:0 14px 34px rgba(0,0,0,.45),0 0 0 1px var(--hue);text-decoration:none}
-.mcard .top{display:flex;align-items:center;gap:10px}
-.mcard .code{font-family:var(--mono);font-weight:800;font-size:15px;color:#04121a;background:var(--hue);padding:3px 9px;border-radius:8px}
-.mcard h3{font-size:16px;flex:1}
-.mcard .ring{width:38px;height:38px;flex:none}
-.mcard .en{font-family:var(--mono);font-size:11px;color:var(--faint);margin-top:-4px}
-.mcard .meta{display:flex;gap:8px;flex-wrap:wrap;font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+/* stat strip */
+.stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:14px; margin-bottom:26px}
+.stat{
+  background:var(--panel); border:1px solid var(--line); border-radius:var(--r);
+  padding:16px 18px; position:relative; box-shadow:var(--shadow);
+}
+.stat b{display:block; font-family:var(--mono); font-size:28px; font-weight:800; color:var(--ink)}
+.stat span{font-size:12.5px; color:var(--muted)}
+.stat .ico{position:absolute; right:14px; top:14px; font-size:20px; opacity:.75}
+.stat.t b{color:var(--primary)} .stat.b b{color:var(--teal)} .stat.v b{color:var(--violet)} .stat.g b{color:var(--ok)}
+
+/* module map */
+.map{display:grid; grid-template-columns:repeat(auto-fill,minmax(265px,1fr)); gap:15px}
+.mcard{
+  --hue:var(--primary); display:flex; flex-direction:column; gap:10px; text-align:left;
+  background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--hue);
+  border-radius:var(--r); padding:16px 16px 14px; color:var(--ink);
+  transition:.2s; box-shadow:var(--shadow); text-decoration:none;
+}
+.mcard:hover{transform:translateY(-3px); border-color:var(--hue); box-shadow:var(--shadow-lg); text-decoration:none}
+.mcard .top{display:flex; align-items:center; gap:10px}
+.mcard .code{font-family:var(--mono); font-weight:800; font-size:13.5px; color:#fff; background:var(--hue); padding:3px 9px; border-radius:8px}
+.mcard h3{font-size:16px; flex:1; color:var(--ink)}
+.mcard .ring{width:38px; height:38px; flex:none}
+.mcard .en{font-family:var(--mono); font-size:11.5px; color:var(--faint); margin-top:-4px}
+.mcard .meta{display:flex; gap:10px; flex-wrap:wrap; font-family:var(--mono); font-size:11.8px; color:var(--muted)}
 .mcard .meta b{color:var(--hue)}
-.mcard .topics{display:flex;gap:6px;flex-wrap:wrap}
-.mcard .topics span{font-size:11px;color:var(--muted);background:rgba(255,255,255,.04);border:1px solid var(--line);padding:2px 8px;border-radius:999px}
-.mcard .diff{display:flex;gap:3px;align-items:center;font-size:11px;color:var(--faint);font-family:var(--mono)}
-.mcard .diff i{width:7px;height:7px;border-radius:50%;background:var(--line2)}
+.mcard .topics{display:flex; gap:6px; flex-wrap:wrap}
+.mcard .topics span{font-size:11.5px; color:var(--ink2); background:var(--panel2); border:1px solid var(--line); padding:2px 8px; border-radius:999px}
+.mcard .diff{display:flex; gap:4px; align-items:center; font-size:11.5px; color:var(--faint); font-family:var(--mono)}
+.mcard .diff i{width:7px; height:7px; border-radius:50%; background:var(--line)}
 .mcard .diff i.on{background:var(--hue)}
 
-/* ---------- dossier ---------- */
-.dossier{--hue:var(--teal);background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--line);border-radius:18px;padding:24px clamp(16px,3vw,28px);margin-bottom:22px;position:relative;overflow:hidden}
-.dossier::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(var(--hue),transparent)}
-.dossier::after{content:"";position:absolute;right:-80px;top:-80px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,var(--hue),transparent 70%);opacity:.08;pointer-events:none}
-.d-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:6px}
-.d-head .code{font-family:var(--mono);font-weight:800;font-size:18px;color:#04121a;background:var(--hue);padding:5px 12px;border-radius:10px;box-shadow:0 0 22px color-mix(in srgb,var(--hue) 50%,transparent)}
-.d-head h3{font-size:clamp(19px,3vw,24px)}
-.d-head .en{font-family:var(--mono);font-size:12px;color:var(--faint)}
-.d-meta{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px}
-.d-meta span{font-family:var(--mono);font-size:12px;color:var(--muted);background:rgba(255,255,255,.04);border:1px solid var(--line);padding:4px 10px;border-radius:999px}
-.d-meta span b{color:var(--hue)}
-.d-summary{color:var(--ink);margin:0 0 18px;max-width:900px}
-.d-cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-.d-col h4{font-size:13px;color:var(--hue);margin-bottom:10px;display:flex;align-items:center;gap:7px;text-transform:uppercase;letter-spacing:.5px}
-.d-col ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-.d-col li{position:relative;padding-left:20px;color:var(--muted);font-size:13.5px}
-.d-col li::before{content:"";position:absolute;left:2px;top:9px;width:7px;height:7px;border-radius:2px}
-.d-col.points li::before{background:var(--hue)}
-.d-col.pits li::before{background:var(--warn);border-radius:50%}
-.d-col li b{color:var(--ink);font-weight:600}
-.d-col li code{background:rgba(255,255,255,.06);padding:1px 5px;border-radius:5px;font-size:12px;color:var(--teal)}
-details.code{margin-top:16px;border:1px solid var(--line);border-radius:12px;background:rgba(6,10,17,.6);overflow:hidden}
-details.code summary{cursor:pointer;padding:11px 16px;font-family:var(--mono);font-size:13px;color:var(--hue);list-style:none;display:flex;align-items:center;gap:8px;user-select:none}
-details.code summary::-webkit-details-marker{display:none}
-details.code summary::before{content:"▸";transition:.2s}
-details.code[open] summary::before{transform:rotate(90deg)}
-details.code pre{margin:0;padding:0 16px 16px;overflow-x:auto}
-details.code code{display:block;font-size:12.5px;line-height:1.65;color:#cfe3f5;white-space:pre}
-.d-formula{margin-top:16px;font-family:var(--mono);font-size:14px;color:var(--ink);background:rgba(94,234,212,.06);border:1px dashed rgba(94,234,212,.3);border-radius:10px;padding:11px 15px}
-.d-formula b{color:var(--teal)}
-.d-links{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
-.d-links a{font-family:var(--mono);font-size:12px;color:var(--muted);border:1px solid var(--line);padding:5px 11px;border-radius:999px;transition:.18s}
-.d-links a:hover{color:var(--hue);border-color:var(--hue);text-decoration:none}
+/* module filter bar */
+.mod-bar{
+  display:flex; gap:7px; flex-wrap:wrap; margin-bottom:20px; padding:10px 14px;
+  background:var(--panel); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow);
+}
+.mod-tab{
+  font-family:var(--mono); font-size:12.5px; font-weight:700; padding:5px 12px;
+  border-radius:999px; border:1px solid var(--line); background:var(--panel2); color:var(--muted);
+  transition:.15s;
+}
+.mod-tab:hover{border-color:var(--primary); color:var(--ink)}
+.mod-tab.on{background:var(--primary); color:#fff; border-color:var(--primary)}
 
-/* ---------- tools / widgets ---------- */
-.widget{background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--line);border-radius:18px;padding:22px clamp(14px,3vw,24px);margin-bottom:22px}
-.widget>h3{font-size:18px;display:flex;align-items:center;gap:10px;margin-bottom:4px}
-.widget>h3 .tag{font-family:var(--mono);font-size:11px;color:#04121a;padding:2px 8px;border-radius:7px}
-.widget .wsub{color:var(--muted);font-size:13px;margin:0 0 18px}
-.ctrl{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;background:rgba(6,10,17,.5);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:16px}
-.field{display:flex;flex-direction:column;gap:5px}
-.field label{font-family:var(--mono);font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.4px}
-.field .val{color:var(--teal);font-weight:700}
-input[type=range]{-webkit-appearance:none;appearance:none;width:130px;height:5px;border-radius:5px;background:var(--line2);outline:none}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:linear-gradient(135deg,var(--teal),var(--blue));cursor:pointer;box-shadow:0 0 10px rgba(94,234,212,.5)}
-input[type=range]::-moz-range-thumb{width:16px;height:16px;border:none;border-radius:50%;background:var(--teal);cursor:pointer}
-select,input[type=text],textarea{background:var(--bg2);border:1px solid var(--line2);color:var(--ink);border-radius:9px;padding:8px 11px;font-family:var(--mono);font-size:13px}
-select:focus,input:focus,textarea:focus{border-color:var(--teal);outline:none;box-shadow:0 0 0 3px rgba(94,234,212,.12)}
-textarea{width:100%;resize:vertical;line-height:1.6}
-.toggle{display:inline-flex;border:1px solid var(--line2);border-radius:9px;overflow:hidden}
-.toggle button{background:var(--bg2);color:var(--muted);border:none;padding:7px 12px;font-family:var(--mono);font-size:12px;transition:.15s}
-.toggle button.on{background:linear-gradient(135deg,var(--teal),var(--blue));color:#04121a;font-weight:700}
-.seg{display:inline-flex;gap:6px;flex-wrap:wrap}
+/* dossier */
+.dossier{
+  --hue:var(--primary); background:var(--panel); border:1px solid var(--line);
+  border-radius:20px; padding:24px clamp(16px,3vw,28px); margin-bottom:22px;
+  position:relative; overflow:hidden; box-shadow:var(--shadow);
+}
+.dossier::before{content:""; position:absolute; left:0; top:0; bottom:0; width:5px; background:var(--hue)}
+.d-head{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:6px}
+.d-head .code{font-family:var(--mono); font-weight:800; font-size:16px; color:#fff; background:var(--hue); padding:4px 12px; border-radius:9px}
+.d-head h3{font-size:clamp(19px,2.8vw,24px); color:var(--ink)}
+.d-head .en{font-family:var(--mono); font-size:12.5px; color:var(--faint)}
+.d-meta{display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 14px}
+.d-meta span{font-family:var(--mono); font-size:12px; color:var(--muted); background:var(--panel2); border:1px solid var(--line); padding:4px 11px; border-radius:999px}
+.d-meta span b{color:var(--hue)}
+.d-summary{color:var(--ink2); margin:0 0 18px; max-width:940px; font-size:14.8px}
+.d-cols{display:grid; grid-template-columns:1.25fr 1fr; gap:20px}
+.d-col{background:var(--panel2); border:1px solid var(--line); border-radius:14px; padding:15px 17px}
+.d-col h4{font-size:13px; color:var(--hue); margin-bottom:10px; display:flex; align-items:center; gap:7px; text-transform:uppercase; letter-spacing:.04em}
+.d-col.pits h4{color:var(--warn)}
+.d-col ul{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px}
+.d-col li{position:relative; padding-left:18px; color:var(--ink2); font-size:13.8px; line-height:1.65}
+.d-col li::before{content:""; position:absolute; left:2px; top:9px; width:6px; height:6px; border-radius:2px}
+.d-col.points li::before{background:var(--hue)}
+.d-col.pits li::before{background:var(--warn); border-radius:50%}
+.d-col li b{color:var(--ink); font-weight:700}
+.d-col li code,.deep-card code,.cmp-table code{
+  background:var(--code-bg); border:1px solid var(--line); padding:1px 5px;
+  border-radius:5px; font-size:12.2px; color:var(--primary2);
+}
+
+/* deep-dive notes inside dossier */
+.deep-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:13px; margin-top:16px}
+.deep-card{
+  background:var(--panel2); border:1px solid var(--line); border-top:3px solid var(--hue);
+  border-radius:13px; padding:14px 16px;
+}
+.deep-card h5{margin:0 0 8px; font-size:13.8px; font-weight:700; color:var(--ink); display:flex; align-items:center; gap:6px}
+.deep-card p{margin:0 0 6px; font-size:13.3px; color:var(--muted); line-height:1.68}
+.deep-card p:last-child{margin-bottom:0}
+.deep-card ul{margin:4px 0 0; padding-left:18px; font-size:13.2px; color:var(--ink2)}
+.deep-card li{margin:3px 0}
+
+details.code{margin-top:14px; border:1px solid var(--line); border-radius:12px; background:var(--code-bg); overflow:hidden}
+details.code summary{cursor:pointer; padding:10px 15px; font-family:var(--mono); font-size:13px; font-weight:600; color:var(--hue); list-style:none; display:flex; align-items:center; gap:8px; user-select:none}
+details.code summary::-webkit-details-marker{display:none}
+details.code summary::before{content:"▸"; transition:.2s}
+details.code[open] summary::before{transform:rotate(90deg)}
+details.code pre{margin:0; padding:0 16px 14px; overflow-x:auto}
+details.code code{display:block; font-size:12.6px; line-height:1.68; color:var(--code-ink); white-space:pre}
+.d-formula{
+  margin-top:14px; font-family:var(--mono); font-size:13.8px; color:var(--ink);
+  background:var(--teal-soft); border:1px dashed var(--teal-border); border-radius:11px; padding:11px 15px;
+}
+.d-formula b{color:var(--teal)}
+.d-links{display:flex; gap:8px; flex-wrap:wrap; margin-top:14px}
+.d-links a{
+  font-family:var(--mono); font-size:12px; font-weight:600; color:var(--muted);
+  background:var(--panel2); border:1px solid var(--line); padding:5px 12px; border-radius:999px; transition:.16s;
+}
+.d-links a:hover{color:var(--hue); border-color:var(--hue); text-decoration:none}
+
+/* comparison tables section */
+.cmp-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(360px,1fr)); gap:16px}
+.cmp-card{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:18px 20px; box-shadow:var(--shadow)}
+.cmp-card h3{font-size:15.5px; margin-bottom:10px; color:var(--ink); display:flex; align-items:center; gap:8px}
+.cmp-card h3 .badge{font-family:var(--mono); font-size:11px; color:#fff; padding:2px 8px; border-radius:6px}
+.cmp-table{width:100%; border-collapse:collapse; font-size:13px}
+.cmp-table th{background:var(--panel2); color:var(--ink); font-weight:700; text-align:left; padding:7px 9px; border-bottom:1px solid var(--line2)}
+.cmp-table td{padding:7px 9px; border-bottom:1px solid var(--line); color:var(--ink2); vertical-align:top}
+.cmp-table tr:last-child td{border-bottom:none}
+
+/* tools / widgets */
+.widget{
+  background:var(--panel); border:1px solid var(--line); border-radius:20px;
+  padding:22px clamp(16px,3vw,26px); margin-bottom:20px; box-shadow:var(--shadow);
+}
+.widget>h3{font-size:18px; display:flex; align-items:center; gap:10px; margin-bottom:5px; color:var(--ink)}
+.widget>h3 .tag{font-family:var(--mono); font-size:11.5px; color:#fff; padding:2px 9px; border-radius:7px}
+.widget .wsub{color:var(--muted); font-size:13.5px; margin:0 0 16px}
+.ctrl{
+  display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end;
+  background:var(--panel2); border:1px solid var(--line); border-radius:13px;
+  padding:14px 16px; margin-bottom:16px;
+}
+.field{display:flex; flex-direction:column; gap:5px}
+.field label{font-family:var(--mono); font-size:11.5px; font-weight:600; color:var(--faint); text-transform:uppercase; letter-spacing:.04em}
+.field .val{color:var(--primary); font-weight:800}
+input[type=range]{-webkit-appearance:none; appearance:none; width:130px; height:6px; border-radius:99px; background:var(--line); outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; width:16px; height:16px; border-radius:50%; background:var(--primary); cursor:pointer; box-shadow:0 2px 6px rgba(37,99,235,.35)}
+input[type=range]::-moz-range-thumb{width:16px; height:16px; border:none; border-radius:50%; background:var(--primary); cursor:pointer}
+select,input[type=text],input[type=number],textarea{
+  background:var(--panel); border:1px solid var(--line2); color:var(--ink);
+  border-radius:9px; padding:8px 11px; font-family:var(--mono); font-size:13px;
+}
+select:focus,input:focus,textarea:focus{border-color:var(--primary); outline:none; box-shadow:0 0 0 3px var(--primary-soft)}
+textarea{width:100%; resize:vertical; line-height:1.6}
+.toggle{display:inline-flex; border:1px solid var(--line2); border-radius:9px; overflow:hidden; background:var(--panel)}
+.toggle button{background:transparent; color:var(--muted); border:none; padding:7px 12px; font-family:var(--mono); font-size:12px; font-weight:600; transition:.15s}
+.toggle button.on{background:var(--primary); color:#fff; font-weight:700}
+.seg{display:inline-flex; gap:6px; flex-wrap:wrap}
 
 /* float bits */
-.bits{display:flex;gap:3px;flex-wrap:wrap;margin:6px 0 16px}
-.bit{width:26px;height:34px;border-radius:6px;display:grid;place-items:center;font-family:var(--mono);font-size:14px;font-weight:700;border:1px solid var(--line);background:var(--bg2);color:var(--faint);position:relative;transition:.15s}
-.bit.one{color:#04121a}
+.bits{display:flex; gap:3px; flex-wrap:wrap; margin:6px 0 14px}
+.bit{
+  width:26px; height:34px; border-radius:7px; display:grid; place-items:center;
+  font-family:var(--mono); font-size:13.5px; font-weight:700;
+  border:1.5px solid var(--line); background:var(--panel2); color:var(--faint); transition:.14s;
+}
+.bit.one{color:#fff}
 .bit.s{border-color:var(--danger)} .bit.s.one{background:var(--danger)}
-.bit.e{border-color:var(--blue)} .bit.e.one{background:var(--blue)}
+.bit.e{border-color:var(--primary)} .bit.e.one{background:var(--primary)}
 .bit.f{border-color:var(--ok)} .bit.f.one{background:var(--ok)}
-.bit:hover{transform:translateY(-3px)}
-.legend{display:flex;gap:16px;flex-wrap:wrap;font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:14px}
-.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
-.fcell{background:rgba(6,10,17,.5);border:1px solid var(--line);border-radius:11px;padding:12px 14px}
-.fcell .k{font-family:var(--mono);font-size:11px;color:var(--faint);text-transform:uppercase}
-.fcell .v{font-family:var(--mono);font-size:18px;font-weight:700;color:var(--ink);word-break:break-all}
-.fcell .v.teal{color:var(--teal)} .fcell .v.blue{color:var(--blue)} .fcell .v.warn{color:var(--warn)}
+.bit:hover{transform:translateY(-2px)}
+.legend{display:flex; gap:16px; flex-wrap:wrap; font-family:var(--mono); font-size:12px; color:var(--muted); margin-bottom:12px}
+.legend i{display:inline-block; width:11px; height:11px; border-radius:3px; margin-right:6px; vertical-align:-1px}
+.fgrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(165px,1fr)); gap:11px}
+.fcell{background:var(--panel2); border:1px solid var(--line); border-radius:11px; padding:11px 14px}
+.fcell .k{font-family:var(--mono); font-size:11px; color:var(--faint); text-transform:uppercase}
+.fcell .v{font-family:var(--mono); font-size:16.5px; font-weight:700; color:var(--ink); word-break:break-all; margin-top:2px}
+.fcell .v.teal{color:var(--teal)} .fcell .v.blue{color:var(--primary)} .fcell .v.warn{color:var(--warn)}
 
 /* cache sim */
-.cache-stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
-.cstat{font-family:var(--mono);font-size:13px;background:rgba(6,10,17,.5);border:1px solid var(--line);border-radius:10px;padding:8px 13px}
-.cstat b{font-size:18px}
-.cstat.hit b{color:var(--ok)} .cstat.miss b{color:var(--danger)} .cstat.ev b{color:var(--warn)} .cstat.rate b{color:var(--teal)}
-.addr-break{display:flex;gap:2px;flex-wrap:wrap;font-family:var(--mono);margin:4px 0 14px}
-.addr-break .grp{display:flex;flex-direction:column;align-items:center;gap:3px}
-.addr-break .cells{display:flex;gap:2px}
-.addr-break .c{width:17px;height:24px;border-radius:4px;display:grid;place-items:center;font-size:11px;background:var(--bg2);border:1px solid var(--line);color:var(--faint)}
-.addr-break .c.one{color:#04121a}
-.addr-break .tag .c.one{background:var(--violet)} .addr-break .idx .c.one{background:var(--blue)} .addr-break .off .c.one{background:var(--ok)}
-.addr-break .lbl{font-size:10px;color:var(--faint)}
-.cache-grid{display:flex;flex-direction:column;gap:5px;overflow-x:auto;padding-bottom:8px;margin-bottom:14px}
-.crow{display:flex;align-items:center;gap:6px}
-.crow .sidx{font-family:var(--mono);font-size:11px;color:var(--faint);width:42px;flex:none;text-align:right}
-.crow.active .sidx{color:var(--teal);font-weight:700}
-.line{min-width:74px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg2);display:flex;flex-direction:column;justify-content:center;padding:3px 8px;font-family:var(--mono);font-size:11px;color:var(--faint);position:relative;transition:.15s}
-.line.valid{border-color:var(--line2);color:var(--muted);background:var(--panel)}
-.line.dirty::after{content:"D";position:absolute;right:5px;top:3px;font-size:9px;color:var(--warn);font-weight:700}
-.line.hit{border-color:var(--ok);box-shadow:0 0 0 2px rgba(52,211,153,.3),0 0 16px rgba(52,211,153,.3);color:var(--ok)}
-.line.miss{border-color:var(--danger);box-shadow:0 0 0 2px rgba(251,113,133,.3);color:var(--danger)}
-.line .tg{font-weight:700;color:var(--ink)}
-.line .lru{font-size:9px;color:var(--faint)}
-.clog{font-family:var(--mono);font-size:12px;background:rgba(6,10,17,.6);border:1px solid var(--line);border-radius:11px;padding:12px 14px;max-height:210px;overflow-y:auto;line-height:1.9}
-.clog .h{color:var(--ok)} .clog .m{color:var(--danger)} .clog .e{color:var(--warn)} .clog .i{color:var(--faint)}
-.clog div{white-space:pre-wrap;word-break:break-all}
+.cache-stats{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px}
+.cstat{font-family:var(--mono); font-size:13px; background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:8px 13px; color:var(--muted)}
+.cstat b{font-size:18px; color:var(--ink)}
+.cstat.hit b{color:var(--ok)} .cstat.miss b{color:var(--danger)} .cstat.ev b{color:var(--warn)} .cstat.rate b{color:var(--primary)}
+.addr-break{display:flex; gap:6px; flex-wrap:wrap; font-family:var(--mono); margin:4px 0 14px}
+.addr-break .grp{display:flex; flex-direction:column; align-items:center; gap:3px}
+.addr-break .cells{display:flex; gap:2px}
+.addr-break .c{width:18px; height:24px; border-radius:4px; display:grid; place-items:center; font-size:11px; font-weight:700; background:var(--panel2); border:1px solid var(--line); color:var(--faint)}
+.addr-break .c.one{color:#fff}
+.addr-break .tag .c.one{background:var(--violet)} .addr-break .idx .c.one{background:var(--primary)} .addr-break .off .c.one{background:var(--ok)}
+.addr-break .lbl{font-size:10.5px; color:var(--faint)}
+.cache-grid{display:flex; flex-direction:column; gap:6px; overflow-x:auto; padding-bottom:8px; margin-bottom:14px}
+.crow{display:flex; align-items:center; gap:6px}
+.crow .sidx{font-family:var(--mono); font-size:11.5px; color:var(--faint); width:44px; flex:none; text-align:right}
+.crow.active .sidx{color:var(--primary); font-weight:800}
+.line{
+  min-width:78px; height:42px; border-radius:9px; border:1.5px solid var(--line);
+  background:var(--panel2); display:flex; flex-direction:column; justify-content:center;
+  padding:3px 9px; font-family:var(--mono); font-size:11px; color:var(--faint); position:relative; transition:.15s;
+}
+.line.valid{border-color:var(--line2); color:var(--muted); background:var(--panel)}
+.line.dirty::after{content:"D"; position:absolute; right:5px; top:3px; font-size:9.5px; color:var(--warn); font-weight:800}
+.line.hit{border-color:var(--ok); background:var(--ok-soft); box-shadow:0 0 0 2px color-mix(in srgb,var(--ok) 25%,transparent)}
+.line.miss{border-color:var(--danger); background:var(--danger-soft); box-shadow:0 0 0 2px color-mix(in srgb,var(--danger) 25%,transparent)}
+.line .tg{font-weight:700; color:var(--ink)}
+.line .lru{font-size:9.5px; color:var(--faint)}
+.clog{
+  font-family:var(--mono); font-size:12.2px; background:var(--code-bg); border:1px solid var(--line);
+  border-radius:11px; padding:12px 14px; max-height:210px; overflow-y:auto; line-height:1.85;
+}
+.clog .h{color:var(--ok); font-weight:600} .clog .m{color:var(--danger); font-weight:600} .clog .e{color:var(--warn)} .clog .i{color:var(--faint)}
+.clog div{white-space:pre-wrap; word-break:break-all}
+
+/* quick calc (CIDR + chmod) */
+.calc-split{display:grid; grid-template-columns:1fr 1fr; gap:16px}
+.calc-box{background:var(--panel2); border:1px solid var(--line); border-radius:14px; padding:16px 18px}
+.calc-box h4{font-size:14px; margin-bottom:10px; color:var(--ink)}
+.perm-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:10px 0}
+.perm-col{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:9px 11px; font-size:12.5px}
+.perm-col b{display:block; margin-bottom:6px; font-size:12px; color:var(--muted)}
+.perm-col label{display:flex; align-items:center; gap:6px; margin:4px 0; cursor:pointer; font-family:var(--mono)}
 
 /* command table */
-.cmd-search{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
-.cmd-search input[type=text]{flex:1;min-width:200px}
-.chips{display:flex;gap:6px;flex-wrap:wrap}
-.chip{font-family:var(--mono);font-size:12px;color:var(--muted);background:var(--bg2);border:1px solid var(--line2);padding:5px 11px;border-radius:999px;transition:.15s}
-.chip:hover{color:var(--ink)}
-.chip.on{background:linear-gradient(135deg,var(--teal),var(--blue));color:#04121a;border-color:transparent;font-weight:700}
-.cmd-table{width:100%;border-collapse:collapse;font-size:13px}
-.cmd-table th{font-family:var(--mono);font-size:11px;text-transform:uppercase;color:var(--faint);text-align:left;padding:8px 12px;border-bottom:1px solid var(--line2);letter-spacing:.5px}
-.cmd-table td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--muted)}
-.cmd-table tr:hover td{background:rgba(94,234,212,.04)}
-.cmd-table .cmd{font-family:var(--mono);color:var(--teal);white-space:nowrap;font-weight:600}
-.cmd-table .cat{font-family:var(--mono);font-size:11px;color:var(--violet)}
-.cmd-empty{color:var(--faint);font-family:var(--mono);padding:20px;text-align:center}
+.cmd-search{display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:14px}
+.cmd-search input[type=text]{flex:1; min-width:200px}
+.chips{display:flex; gap:6px; flex-wrap:wrap}
+.chip{
+  font-family:var(--mono); font-size:12px; font-weight:600; color:var(--muted);
+  background:var(--panel2); border:1px solid var(--line); padding:5px 11px; border-radius:999px; transition:.15s;
+}
+.chip:hover{color:var(--ink); border-color:var(--line2)}
+.chip.on{background:var(--primary); color:#fff; border-color:var(--primary)}
+.cmd-table{width:100%; border-collapse:collapse; font-size:13.3px}
+.cmd-table th{font-family:var(--mono); font-size:11.5px; text-transform:uppercase; color:var(--faint); text-align:left; padding:9px 12px; border-bottom:1.5px solid var(--line2); background:var(--panel2)}
+.cmd-table td{padding:9px 12px; border-bottom:1px solid var(--line); vertical-align:top; color:var(--ink2)}
+.cmd-table tr:hover td{background:var(--primary-soft)}
+.cmd-table .cmd{font-family:var(--mono); color:var(--primary2); white-space:nowrap; font-weight:700}
+.cmd-table .cat{font-family:var(--mono); font-size:11.5px; color:var(--violet); font-weight:600}
+.cmd-empty{color:var(--faint); font-family:var(--mono); padding:20px; text-align:center}
 
-/* ---------- formulas ---------- */
-.fcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
-.fcard{--hue:var(--teal);background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--hue);border-radius:var(--r);padding:18px}
-.fcard h4{font-size:14px;color:var(--hue);margin-bottom:12px}
-.fcard .eq{font-family:var(--mono);font-size:15px;color:var(--ink);background:rgba(6,10,17,.5);border:1px solid var(--line);border-radius:9px;padding:11px 13px;margin-bottom:10px;line-height:1.9}
-.fcard .eq b{color:var(--teal)}
-.fcard p{margin:0;color:var(--muted);font-size:12.5px}
-.fcard sup,.fcard sub{font-size:.72em}
+/* formulas */
+.fcards{display:grid; grid-template-columns:repeat(auto-fit,minmax(285px,1fr)); gap:15px}
+.fcard{
+  --hue:var(--primary); background:var(--panel); border:1px solid var(--line);
+  border-top:3.5px solid var(--hue); border-radius:var(--r); padding:18px; box-shadow:var(--shadow);
+}
+.fcard h4{font-size:14.5px; color:var(--hue); margin-bottom:11px}
+.fcard .eq{
+  font-family:var(--mono); font-size:13.8px; color:var(--ink); background:var(--code-bg);
+  border:1px solid var(--line); border-radius:10px; padding:11px 13px; margin-bottom:10px; line-height:1.85;
+}
+.fcard .eq b{color:var(--primary2)}
+.fcard p{margin:0; color:var(--muted); font-size:12.8px}
 
-/* ---------- flashcards ---------- */
-.fc-wrap{display:grid;grid-template-columns:1fr 300px;gap:20px;align-items:start}
+/* flashcards */
+.fc-wrap{display:grid; grid-template-columns:1fr 310px; gap:20px; align-items:start}
 .fc-stage{perspective:1400px}
-.fc{position:relative;height:300px;cursor:pointer;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.2,.7,.2,1)}
+.fc{position:relative; height:310px; cursor:pointer; transform-style:preserve-3d; transition:transform .55s cubic-bezier(.2,.7,.2,1)}
 .fc.flip{transform:rotateY(180deg)}
-.fc .face{position:absolute;inset:0;backface-visibility:hidden;border-radius:18px;padding:26px;display:flex;flex-direction:column;justify-content:center;border:1px solid var(--line2)}
-.fc .front{background:linear-gradient(150deg,var(--panel2),var(--panel));box-shadow:0 20px 50px rgba(0,0,0,.4)}
-.fc .back{background:linear-gradient(150deg,#0f2a26,#0c1c2a);transform:rotateY(180deg);border-color:rgba(94,234,212,.35)}
-.fc .m{font-family:var(--mono);font-size:12px;font-weight:700;color:#04121a;padding:3px 10px;border-radius:8px;align-self:flex-start;margin-bottom:16px}
-.fc .q{font-size:clamp(17px,3vw,22px);font-weight:600;color:var(--ink);line-height:1.5}
-.fc .a{font-size:16px;color:var(--teal);line-height:1.7}
-.fc .hint{position:absolute;bottom:16px;left:26px;font-family:var(--mono);font-size:11px;color:var(--faint)}
-.fc .status{position:absolute;top:18px;right:20px;font-family:var(--mono);font-size:11px;padding:3px 9px;border-radius:999px}
-.fc .status.known{color:var(--ok);background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.3)}
-.fc .status.review{color:var(--warn);background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.3)}
-.fc-side{display:flex;flex-direction:column;gap:14px}
-.fc-prog{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px}
-.fc-prog .bar{height:9px;border-radius:6px;background:var(--bg2);overflow:hidden;margin:10px 0 6px}
-.fc-prog .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ok),var(--teal));width:0;transition:width .4s}
-.fc-prog .nums{font-family:var(--mono);font-size:12px;color:var(--muted);display:flex;justify-content:space-between}
-.fc-nav{display:flex;gap:8px}
-.fc-nav .btn{flex:1;justify-content:center}
-.fc-marks{display:flex;gap:8px}
-.fc-marks .btn{flex:1;justify-content:center}
-.btn.ok{border-color:rgba(52,211,153,.4);color:var(--ok)} .btn.ok:hover{box-shadow:0 0 0 3px rgba(52,211,153,.12)}
-.btn.rv{border-color:rgba(251,191,36,.4);color:var(--warn)} .btn.rv:hover{box-shadow:0 0 0 3px rgba(251,191,36,.12)}
+.fc .face{
+  position:absolute; inset:0; backface-visibility:hidden; border-radius:20px; padding:28px;
+  display:flex; flex-direction:column; justify-content:center; border:1px solid var(--line);
+  box-shadow:var(--shadow-lg);
+}
+.fc .front{background:var(--panel)}
+.fc .back{background:linear-gradient(155deg, var(--teal-soft), var(--panel)); transform:rotateY(180deg); border-color:var(--teal-border)}
+.fc .m{font-family:var(--mono); font-size:12px; font-weight:800; color:#fff; padding:3px 10px; border-radius:8px; align-self:flex-start; margin-bottom:16px}
+.fc .q{font-size:clamp(17px,2.8vw,21px); font-weight:700; color:var(--ink); line-height:1.55}
+.fc .a{font-size:15.5px; color:var(--ink); line-height:1.75; font-weight:500}
+.fc .hint{position:absolute; bottom:18px; left:28px; font-family:var(--mono); font-size:11.5px; color:var(--faint)}
+.fc .status{position:absolute; top:18px; right:20px; font-family:var(--mono); font-size:11.5px; font-weight:700; padding:3px 10px; border-radius:999px}
+.fc .status.known{color:var(--ok); background:var(--ok-soft); border:1px solid var(--ok-border)}
+.fc .status.review{color:var(--warn); background:var(--warn-soft); border:1px solid var(--warn-border)}
+.fc-side{display:flex; flex-direction:column; gap:12px}
+.fc-prog{background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:16px; box-shadow:var(--shadow)}
+.fc-prog .bar{height:9px; border-radius:99px; background:var(--bg2); overflow:hidden; margin:10px 0 6px}
+.fc-prog .bar i{display:block; height:100%; background:linear-gradient(90deg, var(--ok), var(--teal)); width:0; transition:width .35s}
+.fc-prog .nums{font-family:var(--mono); font-size:12.5px; color:var(--muted); display:flex; justify-content:space-between; font-weight:600}
+.fc-nav,.fc-marks{display:flex; gap:8px}
+.fc-nav .btn,.fc-marks .btn{flex:1; justify-content:center}
+.btn.ok{border-color:var(--ok-border); color:var(--ok); background:var(--ok-soft)}
+.btn.rv{border-color:var(--warn-border); color:var(--warn); background:var(--warn-soft)}
 
-/* ---------- checklist ---------- */
-.ck-top{display:flex;align-items:center;gap:18px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px 20px;margin-bottom:20px}
-.ck-top .big{font-family:var(--mono);font-size:30px;font-weight:800;color:var(--teal)}
-.ck-top .bar{flex:1;min-width:180px;height:11px;border-radius:7px;background:var(--bg2);overflow:hidden}
-.ck-top .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--blue),var(--violet));transition:width .4s}
-.ck-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
-.ck-group{--hue:var(--teal);background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--hue);border-radius:var(--r);padding:16px 18px}
-.ck-group h4{font-size:14px;color:var(--hue);display:flex;align-items:center;gap:9px;margin-bottom:12px}
-.ck-group h4 .n{font-family:var(--mono);font-size:11px;color:var(--faint);margin-left:auto}
-.ck-item{display:flex;gap:10px;align-items:flex-start;padding:7px 0;cursor:pointer;color:var(--muted);font-size:13.5px;border-bottom:1px solid rgba(255,255,255,.03)}
+/* checklist */
+.ck-top{
+  display:flex; align-items:center; gap:18px; flex-wrap:wrap;
+  background:var(--panel); border:1px solid var(--line); border-radius:var(--r);
+  padding:16px 20px; margin-bottom:18px; box-shadow:var(--shadow);
+}
+.ck-top .big{font-family:var(--mono); font-size:30px; font-weight:800; color:var(--primary)}
+.ck-top .bar{flex:1; min-width:180px; height:11px; border-radius:99px; background:var(--bg2); overflow:hidden}
+.ck-top .bar i{display:block; height:100%; width:0; background:linear-gradient(90deg, var(--primary), var(--teal), var(--ok)); transition:width .4s}
+.ck-groups{display:grid; grid-template-columns:repeat(auto-fit,minmax(305px,1fr)); gap:15px}
+.ck-group{
+  --hue:var(--primary); background:var(--panel); border:1px solid var(--line);
+  border-left:4px solid var(--hue); border-radius:var(--r); padding:16px 18px; box-shadow:var(--shadow);
+}
+.ck-group h4{font-size:14.5px; color:var(--hue); display:flex; align-items:center; gap:8px; margin-bottom:12px}
+.ck-group h4 .n{font-family:var(--mono); font-size:11.5px; color:var(--faint); margin-left:auto}
+.ck-item{display:flex; gap:10px; align-items:flex-start; padding:7px 0; cursor:pointer; color:var(--ink2); font-size:13.5px; border-bottom:1px solid var(--line)}
 .ck-item:last-child{border-bottom:none}
-.ck-item input{appearance:none;-webkit-appearance:none;width:18px;height:18px;flex:none;margin-top:2px;border:1.5px solid var(--line2);border-radius:5px;background:var(--bg2);cursor:pointer;position:relative;transition:.15s}
-.ck-item input:checked{background:var(--hue);border-color:var(--hue)}
-.ck-item input:checked::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;color:#04121a;font-size:12px;font-weight:800}
-.ck-item.done span{color:var(--faint);text-decoration:line-through}
+.ck-item input{
+  appearance:none; -webkit-appearance:none; width:18px; height:18px; flex:none; margin-top:2px;
+  border:1.5px solid var(--line2); border-radius:5px; background:var(--panel2); cursor:pointer; position:relative; transition:.15s;
+}
+.ck-item input:checked{background:var(--hue); border-color:var(--hue)}
+.ck-item input:checked::after{content:"✓"; position:absolute; inset:0; display:grid; place-items:center; color:#fff; font-size:12px; font-weight:800}
+.ck-item.done span{color:var(--faint); text-decoration:line-through}
 
-/* ---------- resources ---------- */
-.res-groups{display:flex;flex-direction:column;gap:24px}
-.res-group h4{font-family:var(--mono);font-size:13px;color:var(--teal);margin-bottom:12px;text-transform:uppercase;letter-spacing:.5px}
-.res-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
-.res{display:flex;flex-direction:column;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:15px 17px;transition:.18s;color:var(--ink)}
-.res:hover{border-color:var(--teal);transform:translateY(-3px);box-shadow:0 12px 30px rgba(0,0,0,.4);text-decoration:none}
-.res .t{font-weight:600;font-size:14px;display:flex;align-items:center;gap:8px}
-.res .t .ext{color:var(--faint);font-size:12px}
-.res .d{color:var(--muted);font-size:12.5px}
-.res .u{font-family:var(--mono);font-size:11px;color:var(--faint);word-break:break-all}
+/* resources */
+.res-groups{display:flex; flex-direction:column; gap:22px}
+.res-group h4{font-family:var(--mono); font-size:13px; color:var(--primary2); margin-bottom:12px; text-transform:uppercase; letter-spacing:.05em}
+.res-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:14px}
+.res{
+  display:flex; flex-direction:column; gap:6px; background:var(--panel); border:1px solid var(--line);
+  border-radius:var(--r); padding:15px 17px; transition:.18s; color:var(--ink); box-shadow:var(--shadow);
+}
+.res:hover{border-color:var(--primary); transform:translateY(-2px); box-shadow:var(--shadow-lg); text-decoration:none}
+.res .t{font-weight:700; font-size:14.2px; display:flex; align-items:center; gap:8px}
+.res .t .ext{color:var(--faint); font-size:12px}
+.res .d{color:var(--muted); font-size:12.8px}
+.res .u{font-family:var(--mono); font-size:11px; color:var(--faint); word-break:break-all}
 
-/* ---------- drill CTA ---------- */
-.drill{background:linear-gradient(135deg,rgba(94,234,212,.1),rgba(56,189,248,.08),rgba(167,139,250,.1));border:1px solid var(--line2);border-radius:22px;padding:clamp(24px,4vw,40px);display:grid;grid-template-columns:1fr auto;gap:24px;align-items:center;position:relative;overflow:hidden}
-.drill::before{content:"";position:absolute;right:-60px;bottom:-80px;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(94,234,212,.25),transparent 70%)}
-.drill h3{font-size:clamp(22px,3.6vw,30px);margin-bottom:10px}
-.drill p{color:var(--muted);margin:0 0 16px;max-width:560px}
-.drill .feats{display:flex;gap:8px;flex-wrap:wrap}
-.drill .feats span{font-family:var(--mono);font-size:12px;color:var(--teal);background:rgba(94,234,212,.08);border:1px solid rgba(94,234,212,.25);padding:4px 11px;border-radius:999px}
-.drill .go{position:relative}
-.drill .go .btn{font-size:16px;padding:14px 26px}
+/* drill CTA */
+.drill{
+  background:linear-gradient(135deg, var(--primary-soft), var(--teal-soft));
+  border:1px solid var(--primary-border); border-radius:22px; padding:clamp(24px,4vw,38px);
+  display:grid; grid-template-columns:1fr auto; gap:24px; align-items:center; box-shadow:var(--shadow-lg);
+}
+.drill h3{font-size:clamp(21px,3.2vw,28px); margin-bottom:10px; color:var(--ink)}
+.drill p{color:var(--muted); margin:0 0 16px; max-width:580px}
+.drill .feats{display:flex; gap:8px; flex-wrap:wrap}
+.drill .feats span{font-family:var(--mono); font-size:12px; font-weight:600; color:var(--primary2); background:var(--panel); border:1px solid var(--primary-border); padding:4px 11px; border-radius:999px}
+.drill .go .btn{font-size:15.5px; padding:13px 26px}
 
-/* ---------- footer ---------- */
-footer{border-top:1px solid var(--line);margin-top:40px;padding:30px clamp(12px,3vw,28px);max-width:var(--maxw);margin-left:auto;margin-right:auto}
-.foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center;color:var(--faint);font-size:12.5px;font-family:var(--mono)}
-.foot a{color:var(--muted)}
-.totop{position:fixed;right:20px;bottom:20px;width:44px;height:44px;border-radius:12px;background:var(--panel);border:1px solid var(--line2);color:var(--teal);display:grid;place-items:center;z-index:40;opacity:0;pointer-events:none;transition:.25s;font-size:18px}
-.totop.show{opacity:1;pointer-events:auto}
-.totop:hover{border-color:var(--teal);box-shadow:0 0 0 3px rgba(94,234,212,.12)}
-noscript .ns{max-width:600px;margin:120px auto;padding:24px;background:var(--panel);border:1px solid var(--danger);border-radius:14px;color:var(--ink)}
+/* footer */
+footer{border-top:1px solid var(--line); margin-top:32px; padding:28px clamp(14px,3vw,28px); max-width:var(--maxw); margin-left:auto; margin-right:auto}
+.foot{display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; align-items:center; color:var(--faint); font-size:12.8px; font-family:var(--mono)}
+.foot a{color:var(--muted); font-weight:600}
+.totop{
+  position:fixed; right:20px; bottom:20px; width:44px; height:44px; border-radius:12px;
+  background:var(--panel); border:1px solid var(--line2); color:var(--primary);
+  display:grid; place-items:center; z-index:40; opacity:0; pointer-events:none; transition:.22s;
+  font-size:18px; box-shadow:var(--shadow);
+}
+.totop.show{opacity:1; pointer-events:auto}
+.totop:hover{border-color:var(--primary); transform:translateY(-2px)}
+noscript .ns{max-width:600px; margin:120px auto; padding:24px; background:var(--panel); border:1px solid var(--danger); border-radius:14px; color:var(--ink)}
 
-@media (max-width:860px){
-  .d-cols{grid-template-columns:1fr}
-  .fc-wrap{grid-template-columns:1fr}
-  .drill{grid-template-columns:1fr}
-  .nav .brand small{display:none}
-  .cdchip{display:none}
+@media (max-width:920px){
+  .hero-grid{grid-template-columns:1fr}
+  .d-cols,.fc-wrap,.drill,.calc-split{grid-template-columns:1fr}
+  .nav .brand small,.cdchip{display:none}
 }
 @media (max-width:560px){
-  .nav .links a{padding:6px 8px;font-size:12px}
+  .nav .links a{padding:5px 8px; font-size:12px}
   .nav .right .btn span{display:none}
-  .bit{width:22px;height:30px;font-size:12px}
-  .fc{height:340px}
-  section{padding:40px 0}
+  .bit{width:22px; height:30px; font-size:12px}
+  .fc{height:350px}
+  section{padding:36px 0}
 }
 @media (prefers-reduced-motion:reduce){
-  *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
-  .reveal{opacity:1;transform:none}
+  *{animation:none!important; transition:none!important; scroll-behavior:auto!important}
+  .reveal{opacity:1; transform:none}
 }
 </style>
 </head>
 <body>
-<div class="bg" aria-hidden="true"><div class="grid"></div><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div><div class="scan"></div></div>
+<div class="bg" aria-hidden="true"><div class="grid"></div></div>
 <div class="progress" id="progress"></div>
 
 <header class="nav">
-  <div class="brand"><span class="logo">λ</span><span>ICS · LAB<small>复习中枢</small></span></div>
+  <a class="brand" href="../" title="返回 ICS 题库首页" style="text-decoration:none">
+    <span class="logo">λ</span><span>ICS · LAB<small>复习中枢</small></span>
+  </a>
   <nav class="links" id="navlinks" aria-label="页面导航">
-    <a href="#overview">总览</a><a href="#modules">模块</a><a href="#tools">工具</a><a href="#formulas">公式</a><a href="#flashcards">自测</a><a href="#checklist">清单</a><a href="#resources">资源</a>
+    <a href="#overview">总览</a>
+    <a href="#modules">深度笔记</a>
+    <a href="#compare">对比速查</a>
+    <a href="#tools">动手工具</a>
+    <a href="#formulas">公式</a>
+    <a href="#flashcards">闪卡</a>
+    <a href="#checklist">清单</a>
+    <a href="#resources">资源</a>
   </nav>
   <div class="right">
     <span class="cdchip" id="navcd">— 天</span>
-    <a class="btn primary" href="./practice/"><span>刷题台</span> →</a>
+    <button class="theme-toggle" id="themeBtn" title="切换浅色 / 深色主题" aria-label="切换主题">☀️</button>
+    <a class="btn primary sm" href="./practice/"><span>50 题刷题台</span> →</a>
   </div>
 </header>
 
 <main>
   <!-- HERO -->
   <section class="hero" id="top">
-    <div class="term reveal">
-      <div class="bar"><i style="background:#fb7185"></i><i style="background:#fbbf24"></i><i style="background:#34d399"></i></div>
-      <div class="l"><span class="p">sept@pku</span>:<span class="c">~/ics</span>$ ./lab-review --mode=exam --target=2026-12-24</div>
-      <div class="l o">loading L0–L8 modules ......... ok</div>
-      <div class="l o">mounting cache-sim / float-bits / flashcards ......... ok</div>
-      <div class="l"><span class="p">ready.</span> 50 题 · 9 模块 · 100 分 <span class="cursor"></span></div>
-    </div>
-    <h1 class="reveal">ICS LAB <span class="g">复习中枢</span></h1>
-    <p class="lead reveal">把 Linux 工具链与 8 个 CS:APP Lab 的「做了什么 · 为什么 · 怎么考」收进一处：逐模块考点与陷阱、可动手的 Cache 模拟器与浮点位转换、命令速查、自测闪卡与复习清单——为 12·24 LAB 测验而搭。</p>
-    <div class="metachips reveal">
-      <span>📅 <b>2026-12-24</b> 周四 13:00</span>
-      <span>📝 <b>50</b> 题 × 2 分</span>
-      <span>🧩 <b>L0–L8</b> 共 9 模块</span>
-      <span>🎯 L0 工具链 20 分 + 每 Lab 10 分</span>
-    </div>
-    <div class="cta reveal">
-      <a class="btn primary" href="./practice/">开始刷题 · 50 题全卷 →</a>
-      <a class="btn" href="#tools">动手工具</a>
-      <a class="btn ghost" href="#checklist">复习清单</a>
-    </div>
-    <div class="reveal">
-      <div class="cd-label">距 LAB 测验还有</div>
-      <div class="countdown" id="countdown">
-        <div class="cd"><b id="cd-d">--</b><span>DAYS</span></div>
-        <div class="cd"><b id="cd-h">--</b><span>HOURS</span></div>
-        <div class="cd"><b id="cd-m">--</b><span>MINUTES</span></div>
-        <div class="cd"><b id="cd-s">--</b><span>SECONDS</span></div>
+    <div class="hero-grid">
+      <div class="reveal">
+        <div class="hero-pill">✨ PKU ICS 2026 秋 · LAB 测验一站式备考中枢</div>
+        <h1>ICS LAB <span class="g">复习中枢</span></h1>
+        <p class="lead">围绕北大 ICS 实验体系（Linux 工具链 + 8 个 CS:APP Lab）系统整理的深度复习笔记：覆盖原理框架、内存与流水线图解、高频易混对比、代码模板、可交互模拟器与 72 张核心闪卡。</p>
+        <div class="metachips">
+          <span>📅 <b>2026-12-24</b> 周四 13:00</span>
+          <span>📝 <b>50</b> 道单选 × 2 分</span>
+          <span>🧩 <b>L0–L8</b> 共 9 模块</span>
+          <span>🎯 工具链 20 分 + 每 Lab 10 分</span>
+        </div>
+        <div class="cta">
+          <a class="btn primary" href="./practice/">进入 50 题刷题台 →</a>
+          <a class="btn" href="#modules">📖 逐模块深度笔记</a>
+          <a class="btn" href="#compare">⚖️ 易混对比表</a>
+          <a class="btn ghost" href="#tools">🛠️ 动手工具</a>
+        </div>
+      </div>
+
+      <div class="hero-card reveal">
+        <div class="cd-label"><span>⏳ 距 LAB 测验开考</span><span class="mono" style="color:var(--primary)">2026-12-24 13:00</span></div>
+        <div class="countdown" id="countdown">
+          <div class="cd"><b id="cd-d">--</b><span>DAYS</span></div>
+          <div class="cd"><b id="cd-h">--</b><span>HOURS</span></div>
+          <div class="cd"><b id="cd-m">--</b><span>MINS</span></div>
+          <div class="cd"><b id="cd-s">--</b><span>SECS</span></div>
+        </div>
+        <div class="hero-quick">
+          <div class="hq-item"><b id="hq-ck">0%</b>清单复习进度</div>
+          <div class="hq-item"><b id="hq-fc">0 / 72</b>已掌握自测闪卡</div>
+          <div class="hq-item"><b>9 份深度档案</b>L0 工具链 + L1–L8</div>
+          <div class="hq-item"><b>4 个交互工具</b>浮点 · Cache · 子网 · 命令</div>
+        </div>
       </div>
     </div>
   </section>
@@ -403,32 +629,40 @@ noscript .ns{max-width:600px;margin:120px auto;padding:24px;background:var(--pan
   <!-- OVERVIEW -->
   <section id="overview">
     <div class="sec-head reveal"><span class="k">01 / MAP</span><h2>复习地图</h2></div>
-    <p class="sec-sub reveal">九个模块按试卷分区排列，颜色即模块标识。圆环显示你在「复习清单」里对该模块的完成度，点卡片直达详解。</p>
+    <p class="sec-sub reveal">九个模块按试卷分值与顺序排列。圆环实时反映你在下方「复习清单」中的掌握度，点击任意卡片直达该模块的深度笔记。</p>
     <div class="stats reveal">
-      <div class="stat t"><span class="ico">📝</span><b>50</b><span>真题总量（2025 全卷）</span></div>
-      <div class="stat b"><span class="ico">🧩</span><b>9</b><span>复习模块 L0–L8</span></div>
-      <div class="stat g"><span class="ico">✅</span><b id="stat-done">0%</b><span>清单总进度</span></div>
-      <div class="stat v"><span class="ico">🃏</span><b id="stat-cards">0</b><span>已掌握闪卡</span></div>
+      <div class="stat t"><span class="ico">📝</span><b>50</b><span>2025 LAB 真题全卷</span></div>
+      <div class="stat b"><span class="ico">📚</span><b>9</b><span>深度模块档案 L0–L8</span></div>
+      <div class="stat g"><span class="ico">✅</span><b id="stat-done">0%</b><span>清单总完成度</span></div>
+      <div class="stat v"><span class="ico">🃏</span><b id="stat-cards">0</b><span>已掌握闪卡（共 72 张）</span></div>
     </div>
     <div class="map" id="map"></div>
   </section>
 
   <!-- MODULES -->
   <section id="modules">
-    <div class="sec-head reveal"><span class="k">02 / DOSSIERS</span><h2>逐模块详解</h2></div>
-    <p class="sec-sub reveal">每个 Lab 一份档案：考查主线、核心考点、易错陷阱、关键代码与公式。代码块可展开，陷阱用黄点标出——这些正是选择题的干扰项来源。</p>
+    <div class="sec-head reveal"><span class="k">02 / DEEP NOTES</span><h2>逐模块深度笔记</h2></div>
+    <p class="sec-sub reveal">每个模块整合了官方 Writeup 精华、Arthals 等学长高分笔记核心考点、PKU 本地魔改特色（如 <code>starget</code> 金丝雀、Rust 版 <code>ysim</code> 与 <code>c=cpe+2ac</code>、16B 对齐与 32 位堆偏移）以及历年选择题高频陷阱。</p>
+    <div class="mod-bar reveal" id="modBar"></div>
     <div id="dossiers"></div>
+  </section>
+
+  <!-- COMPARE TABLES -->
+  <section id="compare">
+    <div class="sec-head reveal"><span class="k">03 / MATRIX</span><h2>高频易混概念对比表</h2></div>
+    <p class="sec-sub reveal">LAB 测验单选题最爱在「似是而非」的选项里挖坑。把最常考的 6 组横向对比放在一起，考前 5 分钟扫一遍即可排雷。</p>
+    <div class="cmp-grid" id="cmpgrid"></div>
   </section>
 
   <!-- TOOLS -->
   <section id="tools">
-    <div class="sec-head reveal"><span class="k">03 / HANDS-ON</span><h2>动手工具</h2></div>
-    <p class="sec-sub reveal">把抽象考点变成可以拨弄的对象：拆一个浮点数的每一位、跑一遍 cache 命中与淘汰、查一条命令。所有参数即时生效。</p>
+    <div class="sec-head reveal"><span class="k">04 / HANDS-ON</span><h2>动手工具</h2></div>
+    <p class="sec-sub reveal">把抽象的位模式、Cache 替换、子网掩码与权限八进制变成可即时拨弄的交互面板。</p>
 
     <!-- float converter -->
     <div class="widget reveal" id="float-widget">
       <h3><span class="tag" style="background:var(--L1)">L1</span>IEEE-754 单精度位转换器</h3>
-      <p class="wsub">输入十六进制或十进制小数，实时拆解符号 / 阶码 / 尾数，判定规格化、非规格化、∞ 与 NaN。Data Lab 的 float_half、Attack Lab 的 cookie 都用得上。</p>
+      <p class="wsub">输入十六进制或十进制小数，实时拆解符号 / 阶码 / 尾数，判定规格化、非规格化、±0、±∞ 与 NaN。</p>
       <div class="ctrl">
         <div class="field"><label>输入类型</label>
           <div class="toggle" id="fmode"><button data-m="hex" class="on">十六进制</button><button data-m="dec">十进制小数</button></div>
@@ -450,7 +684,7 @@ noscript .ns{max-width:600px;margin:120px auto;padding:24px;background:var(--pan
         </div>
         <button class="btn sm" id="fcopy">复制 bits</button>
       </div>
-      <div class="legend"><span><i style="background:var(--danger)"></i>符号 s (1)</span><span><i style="background:var(--blue)"></i>阶码 E (8)</span><span><i style="background:var(--ok)"></i>尾数 M (23)</span></div>
+      <div class="legend"><span><i style="background:var(--danger)"></i>符号 s (1)</span><span><i style="background:var(--primary)"></i>阶码 E (8)</span><span><i style="background:var(--ok)"></i>尾数 M (23)</span></div>
       <div class="bits" id="fbits"></div>
       <div class="fgrid" id="fgrid"></div>
     </div>
@@ -458,7 +692,7 @@ noscript .ns{max-width:600px;margin:120px auto;padding:24px;background:var(--pan
     <!-- cache sim -->
     <div class="widget reveal" id="cache-widget">
       <h3><span class="tag" style="background:var(--L5)">L5</span>Cache 命中模拟器</h3>
-      <p class="wsub">配置 (S, E, B) 与写策略，喂入 valgrind 风格的 L/S/M 轨迹，观察命中 / 不命中 / 淘汰与 LRU 变化。地址按 tag | set index | block offset 实时拆解。</p>
+      <p class="wsub">配置 (S, E, B) 与写策略，喂入 Valgrind 风格的 L/S/M/I 轨迹，实时观察命中 / 不命中 / 淘汰与地址拆解。</p>
       <div class="ctrl">
         <div class="field"><label>组数 S = <span class="val" id="sval">4</span></label><input type="range" id="cs" min="0" max="6" step="1" value="2"></div>
         <div class="field"><label>每组行数 E = <span class="val" id="eval">1</span></label><input type="range" id="ce" min="0" max="3" step="1" value="0"></div>
@@ -506,17 +740,38 @@ noscript .ns{max-width:600px;margin:120px auto;padding:24px;background:var(--pan
       <div class="clog" id="clog"><div class="i">// 点「运行」或「单步」开始模拟。I（取指）会被忽略，M 按 L+S 两次访问计。</div></div>
     </div>
 
+    <!-- quick calc: CIDR & chmod -->
+    <div class="widget reveal" id="calc-widget">
+      <h3><span class="tag" style="background:var(--L0)">L0</span><span class="tag" style="background:var(--L8)">L8</span>CIDR 子网 &amp; chmod 权限速算器</h3>
+      <p class="wsub">快速验证 L0 的文件权限八进制与 L8 的 IPv4 子网主机数、网络号、广播地址与私网分类。</p>
+      <div class="calc-split">
+        <div class="calc-box">
+          <h4>🌐 IPv4 / CIDR 子网计算</h4>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+            <input type="text" id="cidrIp" value="192.168.1.100" style="flex:1;min-width:140px" placeholder="如 10.7.74.125">
+            <input type="number" id="cidrPre" value="24" min="0" max="32" style="width:78px">
+          </div>
+          <div class="fgrid" id="cidrOut"></div>
+        </div>
+        <div class="calc-box">
+          <h4>🔐 Linux chmod 权限换算</h4>
+          <div class="perm-grid" id="permGrid"></div>
+          <div class="fgrid" id="permOut"></div>
+        </div>
+      </div>
+    </div>
+
     <!-- command search -->
     <div class="widget reveal" id="cmd-widget">
-      <h3><span class="tag" style="background:var(--L0)">L0</span>命令速查 · 可搜索</h3>
-      <p class="wsub">gdb / gcc / objdump / make / Linux / SSH / 工具链的高频命令，输入关键词或点分类即时过滤。</p>
+      <h3><span class="tag" style="background:var(--L0)">L0</span>命令速查 · 可搜索（52 条高频命令）</h3>
+      <p class="wsub">覆盖 gdb / gcc / objdump / readelf / make / linux / ssh / valgrind / 系统调用等 LAB 高频命令与选项。</p>
       <div class="cmd-search">
-        <input type="text" id="cmdq" placeholder="搜索命令或用途，如：断点 / 反汇编 / 端口 / 金丝雀…" spellcheck="false">
+        <input type="text" id="cmdq" placeholder="搜索命令或用途，如：断点 / 反汇编 / 端口 / 信号 / valgrind…" spellcheck="false">
         <div class="chips" id="cmdchips"></div>
       </div>
       <div style="overflow-x:auto">
         <table class="cmd-table">
-          <thead><tr><th>命令</th><th>分类</th><th>用途 / 备注</th></tr></thead>
+          <thead><tr><th>命令</th><th>分类</th><th>用途 / 考点备注</th></tr></thead>
           <tbody id="cmdbody"></tbody>
         </table>
       </div>
@@ -526,27 +781,27 @@ noscript .ns{max-width:600px;margin:120px auto;padding:24px;background:var(--pan
 
   <!-- FORMULAS -->
   <section id="formulas">
-    <div class="sec-head reveal"><span class="k">04 / CHEAT</span><h2>公式与判据速查</h2></div>
-    <p class="sec-sub reveal">考前 10 分钟扫一遍：溢出判据、浮点真值、cache 地址与 AMAT、malloc 评分、架构评分、子网主机数。</p>
+    <div class="sec-head reveal"><span class="k">05 / CHEAT</span><h2>公式与判据速查</h2></div>
+    <p class="sec-sub reveal">考前 10 分钟速览：补码溢出、IEEE-754 浮点、栈帧对齐、Arch 评分、Cache 地址与 AMAT、Malloc 对齐、子网主机数。</p>
     <div class="fcards" id="fcards"></div>
   </section>
 
   <!-- FLASHCARDS -->
   <section id="flashcards">
-    <div class="sec-head reveal"><span class="k">05 / RECALL</span><h2>自测闪卡</h2></div>
-    <p class="sec-sub reveal">点卡片翻面，← → 翻题、空格翻面。标记「掌握 / 待复习」会本地保存，可按模块筛选、随机洗牌。</p>
+    <div class="sec-head reveal"><span class="k">06 / RECALL</span><h2>自测闪卡（72 张）</h2></div>
+    <p class="sec-sub reveal">点击卡片翻面，<code>←</code> <code>→</code> 切题，<code>Space</code> 翻面。标记「掌握 / 待复习」自动保存到本地，支持按模块筛选与随机洗牌。</p>
     <div class="fc-wrap reveal">
       <div class="fc-stage">
         <div class="fc" id="fc" tabindex="0" role="button" aria-label="翻面闪卡">
-          <div class="face front"><span class="m" id="fc-m">L0</span><div class="q" id="fc-q"></div><div class="hint">点击翻面看答案 →</div></div>
+          <div class="face front"><span class="m" id="fc-m">L0</span><div class="q" id="fc-q"></div><div class="hint">点击或按空格翻面看答案 →</div></div>
           <div class="face back"><span class="m" id="fc-m2">L0</span><div class="a" id="fc-a"></div><div class="hint">← → 翻题 · 空格翻面</div><span class="status" id="fc-status" hidden></span></div>
         </div>
       </div>
       <div class="fc-side">
         <div class="fc-prog">
-          <div class="nums"><span id="fc-idx">1 / 1</span><span id="fc-known">掌握 0</span></div>
+          <div class="nums"><span id="fc-idx">1 / 72</span><span id="fc-known">掌握 0</span></div>
           <div class="bar"><i id="fc-bar"></i></div>
-          <div class="field" style="margin-top:12px"><label>按模块筛选</label><select id="fc-filter"><option value="all">全部模块</option></select></div>
+          <div class="field" style="margin-top:12px"><label>按模块筛选</label><select id="fc-filter"><option value="all">全部模块（72 张）</option></select></div>
         </div>
         <div class="fc-nav"><button class="btn" id="fc-prev">← 上一张</button><button class="btn" id="fc-next">下一张 →</button></div>
         <button class="btn" id="fc-flip" style="justify-content:center">翻面 (空格)</button>
@@ -558,8 +813,8 @@ noscript .ns{max-width:600px;margin:120px auto;padding:24px;background:var(--pan
 
   <!-- CHECKLIST -->
   <section id="checklist">
-    <div class="sec-head reveal"><span class="k">06 / TRACK</span><h2>复习清单</h2></div>
-    <p class="sec-sub reveal">把「能默写 / 能推导 / 能解释」当作掌握标准。勾选自动本地保存，并同步到上方复习地图的圆环。</p>
+    <div class="sec-head reveal"><span class="k">07 / TRACK</span><h2>复习验收清单</h2></div>
+    <p class="sec-sub reveal">把「能默写 / 能推导 / 能讲清原理」当作掌握标准。勾选自动保存在本地，并实时同步到顶部卡片与复习地图圆环。</p>
     <div class="ck-top reveal">
       <div class="big" id="ck-pct">0%</div>
       <div class="bar"><i id="ck-bar"></i></div>
@@ -571,8 +826,8 @@ noscript .ns{max-width:600px;margin:120px auto;padding:24px;background:var(--pan
 
   <!-- RESOURCES -->
   <section id="resources">
-    <div class="sec-head reveal"><span class="k">07 / LINKS</span><h2>资源与延伸</h2></div>
-    <p class="sec-sub reveal">官方 handout 与高质量笔记。外链在新标签打开；本站刷题台含 50 题逐题解析、考前速查与考点精讲。</p>
+    <div class="sec-head reveal"><span class="k">08 / LINKS</span><h2>精选资源与延伸笔记</h2></div>
+    <p class="sec-sub reveal">CS:APP 官方 Writeup、北大 Arthals 完整实验笔记与站内刷题入口。</p>
     <div class="res-groups" id="resgroups"></div>
   </section>
 
@@ -580,19 +835,19 @@ noscript .ns{max-width:600px;margin:120px auto;padding:24px;background:var(--pan
   <section id="drill">
     <div class="drill reveal">
       <div>
-        <h3>准备好了？去刷 2025 全卷</h3>
-        <p>50 道单选全部自动判分，逐题解析与存疑标注，讲次筛选 L0–L8、搜索、随机抽题、答题卡与进度本地保存，并内置考前速查表与考点精讲。</p>
-        <div class="feats"><span>自动判分</span><span>逐题解析</span><span>讲次筛选</span><span>进度保存</span><span>速查 + 精讲</span></div>
+        <h3>笔记刷完了？直接上 2025 LAB 测验全卷</h3>
+        <p>50 道单选全部自动判分，覆盖 L0–L8 全模块，支持单题模式、键盘快捷键、逐题解析、错题复习与进度本地保存。</p>
+        <div class="feats"><span>自动判分</span><span>逐题解析</span><span>单题专注模式</span><span>键盘快捷键</span><span>进度保存</span></div>
       </div>
-      <div class="go"><a class="btn primary" href="./practice/">进入刷题台 →</a></div>
+      <div class="go"><a class="btn primary" href="./practice/">进入 50 题刷题台 →</a></div>
     </div>
   </section>
 </main>
 
 <footer>
   <div class="foot">
-    <div>ICS LAB 复习中枢 · 更新于 <time data-updated>2026-11-18 14:52</time>（UTC+8） · Powered by Sept, 2026.</div>
-    <div><a href="../../">← ICS 题库首页</a> · <a href="./practice/">刷题台</a> · <a href="#top">回到顶部 ↑</a></div>
+    <div>ICS LAB 复习中枢 · 更新于 <time data-updated>2026-12-16 16:51</time>（UTC+8） · Powered by Sept, 2026.</div>
+    <div><a href="../">← ICS 题库首页</a> · <a href="./practice/">LAB 刷题台</a> · <a href="../final/">期末刷题台</a> · <a href="#top">回到顶部 ↑</a></div>
   </div>
 </footer>
 <button class="totop" id="totop" aria-label="回到顶部">↑</button>
@@ -607,351 +862,676 @@ const store={
   get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
 };
-const HUES={L0:'#f5a524',L1:'#38bdf8',L2:'#f43f5e',L3:'#e879f9',L4:'#a78bfa',L5:'#4ade80',L6:'#22d3ee',L7:'#fb923c',L8:'#a3e635'};
+const HUES={L0:'var(--L0)',L1:'var(--L1)',L2:'var(--L2)',L3:'var(--L3)',L4:'var(--L4)',L5:'var(--L5)',L6:'var(--L6)',L7:'var(--L7)',L8:'var(--L8)'};
 
-/* ================= DATA ================= */
+/* ================= THEME TOGGLE (LIGHT DEFAULT) ================= */
+function syncThemeBtn(){
+  const dark=document.documentElement.getAttribute('data-theme')==='dark';
+  $('#themeBtn').textContent=dark?'🌙':'☀️';
+}
+$('#themeBtn').addEventListener('click',()=>{
+  const next=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';
+  document.documentElement.setAttribute('data-theme',next);
+  try{localStorage.setItem('icslab.theme',next);}catch(e){}
+  syncThemeBtn();
+});
+syncThemeBtn();
+
+/* ================= MODULES DATA (DEEP NOTES) ================= */
 const MODULES=[
-{code:'L0',name:'Linux 与工具链',en:'Linux & Toolchain',score:20,count:10,range:'A1–A10',diff:2,
- topics:['文件与权限','SSH / SCP','Make 与工具链'],
- summary:'实验环境的底座：在 Linux 上用命令行管理文件、远程连接服务器、用 make 组织构建、用 objdump/ldd/nm 观察二进制。考「命令做了什么、参数为什么这样写」。',
- points:['<code>ls -a</code> 显示隐藏文件，<code>-l</code> 长格式、<code>-h</code> 易读大小、<code>-t</code> 按时间排序','<code>cd -</code> 回上一目录；<code>~</code> 主目录、<code>..</code> 父目录、<code>/</code> 根','<code>chmod 755</code> = 所有者 rwx / 组 r-x / 其他 r-x；<b>r=4 w=2 x=1</b>','<code>rm -d</code> 删空目录、<code>rm -r</code> 递归；「删空目录只能 rmdir」是错的','<code>ssh-keygen</code> 生成 id_rsa(私)/id_rsa.pub(公)，公钥上服务器、私钥留本地','<code>scp</code> 端口<b>大写 -P</b>，<code>ssh</code> 端口<b>小写 -p</b>；scp 源在前目标在后','Makefile 规则 <code>target: prereq</code> + recipe；未指定目标执行<b>第一条</b>；<code>%.o:%.c</code> 的 % 是词干','<code>gcc -c foo.s</code> 汇编成 .o；<code>objdump -d</code> 反汇编、<code>-s -j .rodata</code> 看常量','<code>ldd</code> 查动态库依赖、<code>nm</code> 看符号表、<code>readelf</code> 看 ELF 结构'],
- pits:['反汇编与源码<b>不保证一一对应</b>（优化、变长指令、数据代码混杂）','make 按<b>依赖图</b>更新，不是按书写顺序跑全部规则','<code>scp -P</code> 大写 / <code>ssh -p</code> 小写，最易混'],
- snippets:[{title:'关键命令',lang:'bash',body:'gcc -c foo.s -o foo.o        # 汇编 -> 目标文件\nobjdump -d foo.o           # 反汇编\nobjdump -s -j .rodata foo  # 查看只读数据(常量/字符串)\nscp -P 2222 data.tar.gz ubuntu@10.0.0.5:~/backup/\nchmod 755 run.sh           # rwxr-xr-x'}],
- links:[{t:'官方 Lab 总览',u:'http://csapp.cs.cmu.edu/3e/labs.html'},{t:'GDB 速查表',u:'https://darkdust.net/files/GDB%20Cheat%20Sheet.pdf'},{t:'命令速查 ↓',u:'#cmd-widget'}]},
+{code:'L0',name:'Linux 与工具链',en:'Linux, SSH, Make & Binutils',score:20,count:10,range:'A1–A10',diff:2,
+ topics:['文件与权限','SSH / SCP','Makefile','GCC 与 Binutils'],
+ summary:'分值最高（20 分，10 题）的基础模块！重点考查 Linux 常用命令行选项、权限八进制换算、SSH 公私钥机制与 SCP 端口参数、Makefile 依赖图与模式规则，以及 GCC/objdump/ldd/nm/readelf 等二进制分析工具。',
+ points:[
+  '<code>ls -a</code> 显示隐藏文件（含 <code>.</code> 开头），<code>-l</code> 长格式、<code>-h</code> 易读大小、<code>-t</code> 按修改时间排序',
+  '<code>cd -</code> 切回上一次目录；<code>~</code> 主目录、<code>..</code> 父目录、<code>.</code> 当前目录、<code>/</code> 根目录',
+  '<code>chmod 755</code> = 所有者 <code>rwx</code>(7) / 组 <code>r-x</code>(5) / 其他 <code>r-x</code>(5)；<b>r=4, w=2, x=1</b>',
+  '删空目录可用 <code>rmdir</code> 也可用 <code>rm -d</code>；递归删非空目录用 <code>rm -r</code>（配合 <code>-f</code> 强制不提示）',
+  '<code>ssh-keygen</code> 生成私钥（留本地，权限须 <code>600</code>）和公钥 <code>.pub</code>（追加到远端 <code>~/.ssh/authorized_keys</code>）',
+  '<code>scp</code> 指定端口用<b>大写 -P</b>（如 <code>scp -P 2222 src user@host:dst</code>），<code>ssh</code> 用<b>小写 -p</b>',
+  'Makefile 规则 <code>target: prereq</code> + Tab 缩进命令；未指定目标默认执行<b>第一条规则</b>；<code>%.o: %.c</code> 中 <code>%</code> 匹配词干',
+  'GCC 四阶段：<code>-E</code> 预处理(.i) → <code>-S</code> 编译(.s) → <code>-c</code> 汇编(.o) → 链接(可执行文件)',
+  'Binutils 分工：<code>objdump -d</code> 反汇编、<code>-s -j .rodata</code> 看常量、<code>ldd</code> 查动态库依赖、<code>nm</code> 看符号表、<code>readelf</code> 看 ELF 头/节/符号'
+ ],
+ pits:[
+  '反汇编与高级语言源码<b>不保证一一对应</b>（编译器优化、内联、指令重排、数据与代码混杂）',
+  '<code>make</code> 按<b>依赖图与时间戳</b>决定是否重建，不是按文件书写顺序把所有规则全跑一遍',
+  '<code>scp -P</code> 大写 / <code>ssh -p</code> 小写，几乎必考的高频混淆点',
+  '「删空目录只能用 rmdir」是错误说法（<code>rm -d</code> 同样可以）',
+  'Makefile 命令行前必须用 <b>Tab</b> 缩进，不能用空格'
+ ],
+ deep:[
+  {t:'Makefile 自动变量与伪目标',items:['<code>$@</code>：当前规则的目标文件名（target）','<code>$&lt;</code>：第一个依赖文件名（常用于模式规则 <code>%.o: %.c</code>）','<code>$^</code>：所有去重后的依赖文件列表','<code>.PHONY: clean</code>：声明伪目标，防止目录下恰好有同名文件 <code>clean</code> 导致规则不执行']},
+  {t:'ELF 与 Binutils 分析套路',items:['<code>file prog</code>：看架构（x86-64）、链接方式（dynamically/statically linked）、是否 strip','<code>ldd prog</code>：列出程序运行时依赖的共享库（<code>.so</code>）及路径','<code>strings prog</code>：提取二进制中可打印 ASCII 字符串（Bomb Lab 神器）','<code>readelf -h/-S/-s</code>：分别看 ELF 文件头、节头表（Section）、符号表']},
+  {t:'SSH 免密登录与文件传输',items:['私钥绝对不上传服务器，权限过宽（如 644）会被 ssh 拒绝使用','公钥内容追加到远端 <code>~/.ssh/authorized_keys</code>','<code>scp -r</code> 递归拷贝目录；源路径在前，目标路径在后；远端格式 <code>user@ip:/path</code>']}
+ ],
+ snippets:[{title:'高频工具链命令模板',lang:'bash',body:'gcc -Og -g -c foo.c -o foo.o      # 仅汇编为可重定位目标文件 .o\nobjdump -d foo.o                  # 反汇编代码段\nobjdump -s -j .rodata bomb        # 查看只读数据段（常量字符串/跳转表）\nldd ./prog                        # 查看共享库依赖\nscp -P 2222 data.tar.gz ubuntu@10.0.0.5:~/backup/\nchmod 755 run.sh && chmod 600 ~/.ssh/id_rsa'}],
+ formula:'权限八进制 = <b>r(4) + w(2) + x(1)</b> ；目录必须有 <b>x</b> 权限才能 <code>cd</code> 进入',
+ links:[{t:'官方 Lab 总览',u:'http://csapp.cs.cmu.edu/3e/labs.html'},{t:'GDB 速查 PDF',u:'https://darkdust.net/files/GDB%20Cheat%20Sheet.pdf'},{t:'权限速算器 ↓',u:'#calc-widget'},{t:'命令速查 ↓',u:'#cmd-widget'}]},
 
-{code:'L1',name:'Data Lab',en:'Manipulating Bits',score:10,count:5,range:'A11–A15',diff:3,
- topics:['位运算限制','整数溢出','IEEE-754'],
- summary:'在极苛刻的运算限制下（只用 ! ~ & ^ | + << >>，常数 0x00–0xff）实现整数/浮点函数。考补码、溢出判据、浮点位级表示与向偶数舍入。',
- points:['合法运算仅 <code>! ~ & ^ | + << >></code>；禁 - * / % 比较 分支，常数 0x00–0xff','取符号 <code>x>>31</code>；判零 <code>!x</code>；判等 <code>!(x^y)</code>；取负 <code>~x+1</code>；低 n 位掩码 <code>(1<<n)-1</code>','satMul2 溢出判据 <code>(x ^ (x<<1)) >> 31</code>（乘 2 前后符号不同）','bitParity 对半异或折叠 <code>x^=x>>16; …; x&1</code>','单精度 1+8+23，偏置 127；规格化 (-1)^s·1.M·2^(E-127)，非规格化无隐含 1','float_half：阶码 1→0 要补隐含 1（<code>+0x400000</code>），向偶数舍入 <code>frac&3==3</code> 进位','字节交换：第 n 字节位移 <code>n<<3</code>，用 ^ 交换两字节'],
- pits:['0 的奇偶与 1 的奇偶<b>相同</b>（折叠后看最低位）','非规格化阶码为 0、无隐含前导 1；规格化阶码 1–254','大掩码（如 0xAAAAAAAA）要用移位拼，不能直接写'],
- snippets:[{title:'satMul2 参考实现',lang:'c',body:'int satMul2(int x) {\n  int overflow = (x ^ (x << 1)) >> 31;   // 符号位是否改变\n  int twice    = x << 1;\n  int sat      = (x >> 31) ^ 0x7FFFFFFF; // 正->Tmax, 负->Tmin\n  return (overflow & sat) | (~overflow & twice);\n}'},{title:'bitParity 折叠',lang:'c',body:'x ^= x >> 16;\nx ^= x >> 8;\nx ^= x >> 4;\nx ^= x >> 2;\nx ^= x >> 1;\nreturn x & 1;'}],
- formula:'乘 2 溢出 = <b>(x ^ (x<<1)) >> 31</b> ；单精度真值 = (-1)<sup>s</sup> × 1.M × 2<sup>E-127</sup>',
+{code:'L1',name:'Data Lab',en:'Manipulating Bits & IEEE-754',score:10,count:5,range:'A11–A15',diff:3,
+ topics:['位运算限制','补码与溢出','IEEE-754 浮点','向偶数舍入'],
+ summary:'在极苛刻的整数运算限制下用纯位操作实现补码与单精度浮点函数。LAB 测验极爱直接截取 <code>satMul2</code>、<code>bitParity</code>、<code>float_half</code>、<code>byteSwap</code>、<code>oddBits</code> 的代码片段挖空单选。',
+ points:[
+  '整数题合法运算符仅 <b>8 个</b>：<code>! ~ &amp; ^ | + &lt;&lt; &gt;&gt;</code>；禁 <code>- * / %</code>、比较与分支；常数限制 <code>0x00–0xFF</code>',
+  '常用积木：取负 <code>~x + 1</code>；判等 <code>!(x ^ y)</code>；符号掩码 <code>x &gt;&gt; 31</code>（全 0 或全 1）；三目选择 <code>(m &amp; a) | (~m &amp; b)</code>',
+  '<code>satMul2</code> 溢出判据：<code>(x ^ (x &lt;&lt; 1)) &gt;&gt; 31</code>（乘 2 前后符号位变了即溢出）；饱和值 <code>(x &gt;&gt; 31) ^ 0x7FFFFFFF</code>（正→Tmax，负→Tmin）',
+  '<code>bitParity</code>（判断 0 的个数是否为奇数）：32 位中 0 与 1 的奇偶性<b>相同</b>！对半异或折叠 <code>x^=x&gt;&gt;16; x^=x&gt;&gt;8; ...; return x&amp;1</code>',
+  '<code>byteSwap(x, n, m)</code>：第 n 字节位移量 <code>n &lt;&lt; 3</code>，取出两字节异或后再异或回原位置',
+  '<code>oddBits</code>（所有奇数位为 1，即 <code>0xAAAAAAAA</code>）：不能直接写大常数，用 <code>0xAA</code> 逐步左移按位或拼出',
+  'IEEE-754 单精度：1 位符号 <code>s</code> + 8 位阶码 <code>exp</code>（偏置 127）+ 23 位尾数 <code>frac</code>',
+  '<code>float_half</code>：<code>exp == 255</code> 直接返回（∞/NaN）；<code>exp == 0</code> 或 <code>exp == 1</code> 时尾数右移 1 位（<code>exp==1</code> 要补回隐含前导 1，即把 <code>exp</code> 最低位连同 <code>frac</code> 一起右移）并<b>向偶数舍入</b>（最低两位 <code>== 3</code> 时 +1）'
+ ],
+ pits:[
+  '32 位整数里 <code>0</code> 的个数奇偶性与 <code>1</code> 的个数奇偶性<b>完全相同</b>（因为 32 是偶数）',
+  'C 语言中对 <code>int</code> 右移是<b>算术右移</b>（补符号位），对 <code>unsigned</code> 右移是逻辑右移（补 0）',
+  '<code>float_half</code> 阶码从 1 变 0 时属于「规格化→非规格化」平滑过渡，直接把 <code>(uf &amp; 0x00FFFFFF) &gt;&gt; 1</code>（保留符号位）即可天然带入隐含 1',
+  '向偶数舍入（Round-to-Even）：右移 1 位时，仅当最低两位为 <code>11</code>（即丢弃位为 1 且新最低位为 1）才进位 +1',
+  '移位位数不能为负，也不能 ≥ 32（C 标准未定义行为）'
+ ],
+ deep:[
+  {t:'IEEE-754 单精度四类编码速查',items:['<b>规格化</b>（1 ≤ exp ≤ 254）：<code>(-1)^s × (1 + frac/2^23) × 2^(exp-127)</code>','<b>非规格化</b>（exp = 0, frac ≠ 0）：<code>(-1)^s × (frac/2^23) × 2^(-126)</code>，无隐含 1，与最小规格化平滑衔接','<b>±0</b>（exp = 0, frac = 0）：<code>0x00000000</code> (+0) 与 <code>0x80000000</code> (-0)','<b>特殊值</b>（exp = 255）：<code>frac == 0</code> 为 ±∞；<code>frac != 0</code> 为 NaN']},
+  {t:'常考位运算技巧模板',items:['<b>拼 32 位常数</b>：<code>int a = 0xAA | (0xAA &lt;&lt; 8); return a | (a &lt;&lt; 16);</code>','<b>判断加/减溢出</b>：同号相加结果变号即溢出；<code>isTmax(x)</code> 注意排除 <code>x = -1</code>','<b>逻辑化</b>：<code>!!x</code> 把任意非零数变成 <code>1</code>，零保持 <code>0</code>','<b>低 n 位掩码</b>：<code>(1 &lt;&lt; n) + (~0)</code>（注意 n=32 边界）']}
+ ],
+ snippets:[{title:'satMul2 与 float_half 核心逻辑',lang:'c',body:'// 1. satMul2：饱和乘 2\nint satMul2(int x) {\n  int overflow = (x ^ (x << 1)) >> 31;    // 溢出为全1，否则全0\n  int sat = (x >> 31) ^ (1 << 31 ^ ~0);   // 正->Tmax(0x7fffffff), 负->Tmin(0x80000000)\n  return (overflow & sat) | (~overflow & (x << 1));\n}\n\n// 2. float_half：乘 0.5（含规格化->非规格化 + 向偶数舍入）\nunsigned float_half(unsigned uf) {\n  unsigned sign = uf & 0x80000000;\n  unsigned exp  = uf & 0x7F800000;\n  if (exp == 0x7F800000) return uf;       // NaN / Inf 不变\n  if (exp <= 0x00800000) {                // exp == 0 或 exp == 1\n    unsigned round = ((uf & 3) == 3);     // 最低两位为 11 -> 向偶数舍入进位\n    return sign | (((uf & 0x00FFFFFF) >> 1) + round);\n  }\n  return uf - 0x00800000;                 // 规格化且 exp >= 2：阶码直接减 1\n}'}],
+ formula:'乘 2 溢出 = <b>(x ^ (x&lt;&lt;1)) &gt;&gt; 31</b> ；向偶数舍入(右移1位) = <b>(x &amp; 3) == 3</b>',
  links:[{t:'官方 Writeup',u:'http://csapp.cs.cmu.edu/3e/datalab.pdf'},{t:'Arthals 笔记',u:'https://arthals.ink/blog/data-lab'},{t:'浮点位转换器 ↓',u:'#float-widget'}]},
 
-{code:'L2',name:'Bomb Lab',en:'Defusing a Binary Bomb',score:10,count:5,range:'A16–A20',diff:3,
- topics:['GDB 断点原理','汇编阅读','跳转表 / 递归'],
- summary:'用 gdb 读 x86-64 汇编，逐相（phase 1–6）找出拆弹输入。考断点实现机制、寄存器/内存查看、字符串比较、循环递推、跳转表与栈保护。',
- points:['断点 = 把指令首字节换 <code>INT3(0xCC)</code>，触发陷阱→调试器恢复原字节并回退 %rip','<code>break</code> 只停下不跳过函数；跳过用 jump / 改 %rip / 改返回值','<code>ni</code> 不进入函数、<code>si</code> 进入；<code>info registers</code> 看 rip/eflags','<code>p/x $rdi</code> 打印值；<code>x/x $rdi</code> 把寄存器当<b>地址</b>看内存','<code>strings bomb</code> 找常量串；objdump -d 代码、-s -j .rodata 数据','phase_2 递推 <code>a[i]=2*a[i-1]-1</code>（lea -0x1(%rdx,%rdx,1)）','跳转表 <code>movslq (%rdx,%rax,4),%rax; add %rdx,%rax; jmp *%rax</code>（32 位相对偏移）','栈保护 <code>mov %fs:0x28</code> 取金丝雀，返回前比较，不同则 __stack_chk_fail'],
- pits:['<code>strings_not_equal</code> 是 bomb 自带函数，替换 libc <b>无效</b>','「改成 NOP / sysenter 就会暂停」错，断点是 INT3','phase_3 第一个数作跳转表下标须 ≤ 7'],
- snippets:[{title:'phase_3 跳转表',lang:'asm',body:'lea    0x2ab2(%rip),%rdx      # 表基址\nmovslq (%rdx,%rax,4),%rax     # 取 32 位相对偏移\nadd    %rdx,%rax              # 基址 + 偏移\njmp    *%rax                  # 间接跳转'},{title:'gdb 常用',lang:'gdb',body:'break phase_3\nrun\ninfo registers\np/x $rax\nx/8xw $rdx\ndisassemble phase_3'}],
+{code:'L2',name:'Bomb Lab',en:'Defusing a Binary Bomb with GDB',score:10,count:5,range:'A16–A20',diff:3,
+ topics:['GDB 断点原理','x86-64 汇编','跳转表 / 递归','栈金丝雀'],
+ summary:'借助 GDB 与 objdump 逆向阅读 x86-64 汇编拆除 6 关炸弹。LAB 测验重点考：GDB 软件断点底层实现（INT3）、GDB 常用调试命令辨析、读懂 <code>phase_1/2/3</code> 汇编逻辑与内存查看。',
+ points:[
+  '<b>GDB 断点底层原理</b>：将目标地址指令的<b>首字节</b>替换为 <code>INT3 (0xCC)</code>；CPU 执行到 0xCC 触发软件陷阱把控制权交给 GDB；继续执行时 GDB 恢复原字节并将 <code>%rip</code> 回退 1 字节',
+  '<code>break</code> 只暂停程序，<b>不会自动跳过</b>函数；跳过 explode_bomb 需用 <code>jump</code> / 改 <code>$rip</code> / 直接在触发前停下',
+  '<code>ni</code>（nexti）单步指令不进函数，<code>si</code>（stepi）单步指令进入函数；<code>finish</code> 执行到当前函数返回',
+  '<code>p/x $rdi</code> 打印寄存器<b>自身的值</b>；<code>x/s $rdi</code> 或 <code>x/8xw $rdx</code> 把寄存器值当<b>内存地址</b>去解引用查看内存！',
+  'x86-64 前 6 个整型参数寄存器顺序：<code>%rdi, %rsi, %rdx, %rcx, %r8, %r9</code>，返回值在 <code>%rax</code>',
+  '<code>phase_1</code>：把 <code>.rodata</code> 里的常量字符串地址传给 <code>%rsi</code>，调 <code>strings_not_equal</code> 比较',
+  '<code>phase_2</code>：<code>read_six_numbers</code> 读 6 个数，循环检查递推关系（如 <code>lea -0x1(%rdx,%rdx,1)</code> 即 <code>a[i] = 2*a[i-1] - 1</code> 或等比数列）',
+  '<code>phase_3</code>：switch 跳转表经典三件套——<code>lea 表基址(%rip),%rdx</code> → <code>movslq (%rdx,%rax,4),%rax</code>（取 32 位有符号相对偏移并符号扩展）→ <code>add %rdx,%rax</code> → <code>jmp *%rax</code>',
+  '栈金丝雀（Stack Canary）：函数入口 <code>mov %fs:0x28, %rax</code> 存入栈帧，返回前 <code>xor %fs:0x28, %rax; jne __stack_chk_fail</code>'
+ ],
+ pits:[
+  '<code>strings_not_equal</code> 是 bomb 自身编译进去的内部函数，用 <code>LD_PRELOAD</code> 替换 libc <b>无效</b>',
+  '断点指令是 <code>INT3 (0xCC)</code>，不是 <code>NOP (0x90)</code> 也不是 <code>sysenter</code>',
+  '<code>p/x $rdx</code> vs <code>x/x $rdx</code> 是 GDB 必考区分题：前者看寄存器，后者看内存',
+  '<code>phase_3</code> 跳转表前通常有 <code>cmp $0x7, %eax; ja explode_bomb</code>（无符号大于 7 就炸，负数无符号下也 > 7！）',
+  '<code>lea</code> 指令只做地址算术计算，<b>不访问内存</b>，也<b>不修改条件码</b>'
+ ],
+ deep:[
+  {t:'x86-64 寄存器与调用约定速记',items:['<b>参数 1–6</b>：<code>%rdi</code>, <code>%rsi</code>, <code>%rdx</code>, <code>%rcx</code>, <code>%r8</code>, <code>%r9</code>（浮点用 <code>%xmm0–%xmm7</code>）','<b>Callee-saved（被调者保存）</b>：<code>%rbx, %rbp, %r12–%r15</code>','<b>Caller-saved（调用者保存）</b>：<code>%rax, %rcx, %rdx, %rsi, %rdi, %r8–%r11</code>','<b>%rsp</b>：栈顶指针，<code>call</code> 压入 8 字节返回地址，<code>ret</code> 弹出到 <code>%rip</code>']},
+  {t:'Bomb Lab 6 关经典套路总览',items:['<b>Phase 1</b>：字符串比较（<code>x/s</code> 看 <code>%rsi</code> 指向的 <code>.rodata</code> 串）','<b>Phase 2</b>：6 个整数循环递推（<code>read_six_numbers</code>）','<b>Phase 3</b>：<code>switch</code> 跳转表（<code>x/8xw $rdx</code> 看偏移表）','<b>Phase 4</b>：递归函数 <code>func4</code>（二分搜索树/斐波那契）','<b>Phase 5</b>：长度 6 字符串按低 4 位查表映射','<b>Phase 6</b>：6 个数排列（1–6 互异）重排链表并按节点值降序/升序']},
+  {t:'GDB x 命令格式速记：x/NFU ADDR',items:['<b>N</b>：显示单元个数（如 8）','<b>F</b>：格式——<code>x</code> 十六进制、<code>d</code> 十进制、<code>s</code> 字符串、<code>i</code> 汇编指令、<code>c</code> 字符','<b>U</b>：单位——<code>b</code> 1B、<code>h</code> 2B、<code>w</code> 4B、<code>g</code> 8B（giant，64 位指针常用 <code>x/4gx $rsp</code>）']}
+ ],
+ snippets:[{title:'phase_3 跳转表与金丝雀汇编识别',lang:'asm',body:'# 1. 栈保护金丝雀\nmov    %fs:0x28, %rax          # 从线程局部存储取随机 canary\nmov    %rax, 0x18(%rsp)        # 存到栈帧高位（返回地址下方）\n...                            # 函数体\nmov    0x18(%rsp), %rax\nsub    %fs:0x28, %rax          # 比对是否被溢出篡改\njne    __stack_chk_fail        # 被篡改则立刻终止\n\n# 2. PIC 位置无关跳转表（32 位相对偏移）\ncmp    $0x7, %eax              # 检查 case 范围 0..7\nja     explode_bomb            # 无符号比较：负数也会触发！\nlea    0x2ab2(%rip), %rdx      # 跳转表基址\nmovslq (%rdx,%rax,4), %rax     # 取 4 字节偏移并符号扩展到 64 位\nadd    %rdx, %rax              # 目标地址 = 基址 + 偏移\njmp    *%rax                   # 间接跳转'}],
+ formula:'软件断点 = 首字节改 <b>INT3 (0xCC)</b> → 陷阱停下 → 恢复原字节 + <b>%rip -= 1</b>',
  links:[{t:'官方 Writeup',u:'http://csapp.cs.cmu.edu/3e/bomblab.pdf'},{t:'Arthals 笔记',u:'https://arthals.ink/blog/bomb-lab'},{t:'命令速查 ↓',u:'#cmd-widget'}]},
 
-{code:'L3',name:'Attack Lab',en:'Code Injection & ROP',score:10,count:5,range:'A21–A25',diff:4,
- topics:['缓冲区溢出','代码注入 CI','返回导向 ROP'],
- summary:'对 ctarget 做代码注入、对 rtarget 做返回导向编程（ROP），绕过栈保护 / ASLR / NX。考 getbuf 栈帧布局、hex2raw、gadget 链与 16 字节对齐。',
- points:['<code>hex2raw</code> 把十六进制文本转字节；改输入只需重跑工具，不必重编译','getbuf：<code>sub $0x38</code>(56 字节) + call 压入 8 字节返回地址 = <b>0x40</b>','payload：56 字节填充 + 8 字节返回地址 + gadget/数据','ctarget/starget 无 ASLR 可注入；<b>rtarget 有 ASLR+NX 必须 ROP</b>','starget 有金丝雀；真正阻止栈上执行代码的是 <b>NX</b> 不是金丝雀','touch1 无参；touch2 先 cookie→%rdi；touch3 传 cookie 的<b>字符串地址</b>','%rsp 16 字节对齐，必要时多插一个 ret gadget','touch3 的 <code>strncmp(...,9)</code> 会比较结尾 00'],
- pits:['「三个 target 都无 ASLR」错（rtarget 有）','「用了 nop sled」错','金丝雀防覆盖返回地址、NX 防栈执行、ASLR 随机化地址，三者作用不同'],
- snippets:[{title:'phase3 payload 布局',lang:'text',body:'[ 56 字节填充 ][ 返回地址 ][ ret(对齐) ][ touch3 ]\n[ movq &cookie,%rdi; ret ][ cookie 字符串 \\0 ]\n\n# 进入函数时 %rsp % 16 == 8（call 之后）\n# SSE 指令要求 16 字节对齐，否则段错误'}],
- links:[{t:'官方 Writeup',u:'http://csapp.cs.cmu.edu/3e/attacklab.pdf'},{t:'Arthals 笔记（PKU 6 关）',u:'https://arthals.ink/blog/attack-lab'}]},
+{code:'L3',name:'Attack Lab',en:'Code Injection & ROP (PKU 6-Phase)',score:10,count:5,range:'A21–A25',diff:4,
+ topics:['缓冲区溢出','CI 代码注入','ROP 返回导向','ASLR / NX / Canary'],
+ summary:'在 <code>ctarget</code>（代码注入 CI）、<code>starget</code>（PKU 特色：带金丝雀）和 <code>rtarget</code>（ASLR + NX，必须 ROP）上实施缓冲区溢出攻击。核心是精确计算栈帧偏移、理解三大防御机制分工与 16 字节栈对齐。',
+ points:[
+  '<code>hex2raw</code> 将十六进制 ASCII 文本转为原始二进制字节流；修改 payload 只需重跑 <code>./hex2raw &lt; hex.txt | ./ctarget -q</code>，<b>无需重新编译</b>',
+  '<code>getbuf</code> 栈帧计算：函数内 <code>sub $0x38, %rsp</code>（56 字节缓冲区）+ <code>call getbuf</code> 压入的 8 字节返回地址 = <b>0x40 (64 字节)</b>',
+  'CI payload 布局：<code>[ 56 字节机器码 + 填充 ][ 8 字节新返回地址（指向缓冲区起始地址）]</code>，64 位地址按<b>小端序</b>写',
+  '三大目标程序区别：<code>ctarget</code> 无随机化/栈可执行 → CI；<code>starget</code> 开启金丝雀；<b><code>rtarget</code> 开启 ASLR + NX → 必须用 ROP</b>',
+  '三大防御精准分工：<b>Canary（金丝雀）</b>防栈溢出覆盖返回地址；<b>NX（不可执行栈）</b>真正阻止栈上执行注入代码；<b>ASLR</b> 随机化栈/库地址防硬编码跳转',
+  'Touch 1/2/3 参数要求：<code>touch1()</code> 无参；<code>touch2(val)</code> 把 32 位 cookie 放入 <code>%rdi</code>；<code>touch3(sval)</code> 把 cookie <b>十六进制 ASCII 字符串的首地址</b>放入 <code>%rdi</code>',
+  '<code>touch3</code> 内部调用 <code>hexmatch</code> 并执行 <code>strncmp(cbuf, s, 9)</code>——注意是 <b>9 字节</b>，包含字符串结尾的 <code>0x00</code>！且 <code>hexmatch</code> 会开辟大栈帧，cookie 字符串不能放在会被覆盖的低地址栈区',
+  'x86-64 ABI 要求进入函数时 <code>%rsp % 16 == 8</code>（即 <code>call</code> 之前 16 字节对齐）；若 ROP 链导致不对齐，调用含 SSE 指令（如 <code>movaps</code>/<code>printf</code>）的函数会段错误，需多插一个 <code>ret</code> gadget 调整 8 字节'
+ ],
+ pits:[
+  '「三个 target 都不开启 ASLR」是错的（<code>rtarget</code> 开启了 ASLR + NX）',
+  '真正阻止在栈上执行注入代码的是 <b>NX 位</b>，不是金丝雀（金丝雀是在函数返回前检测栈破坏）',
+  '调试 <code>ctarget</code> 时带 <code>-q</code> 参数避免连接评分服务器；GDB 中用 <code>run -q &lt; raw.txt</code> 喂入二进制输入',
+  'Attack Lab 不依赖 nop sled（那是老教材概念，本实验已知精确地址或用 ROP）',
+  '<code>touch3</code> 字符串若放在 <code>getbuf</code> 缓冲区内部，调用 <code>touch3 → hexmatch</code> 时会被新栈帧压栈覆盖！应放在返回地址之上的高地址（调用者栈帧中）'
+ ],
+ deep:[
+  {t:'Payload 栈帧内存布局图（高地址在上）',items:['<code>+0x48</code>：[ cookie ASCII 字符串 + <code>0x00</code> ] ← 高地址安全区，不被 touch3 覆盖','<code>+0x40</code>：[ <code>ret</code> gadget (可选对齐) ] / [ 目标函数地址 ]','<code>+0x38</code>：[ <b>8 字节被覆盖的返回地址</b> ] ← 溢出覆写点','<code>+0x00</code>：[ 56 字节 <code>getbuf</code> 缓冲区（CI 时放注入机器码）] ← <code>%rsp</code>']},
+  {t:'ROP Gadget 链核心思想',items:['在代码段（<code>farm</code>）中寻找以 <code>0xc3 (ret)</code> 结尾的短指令序列','也可利用指令字节错位（x86-64 变长指令）从指令中间解码出隐藏 gadget（如 <code>58 c3</code> = <code>pop %rax; ret</code>）','每次 <code>ret</code> 相当于 <code>pop %rip</code>，把栈当成「程序计数器数组」串联多个 gadget']}
+ ],
+ snippets:[{title:'Attack Lab 常用工作流与机器码编译',lang:'bash',body:'# 1. 把手写汇编转为机器码字节\ngcc -c inject.s -o inject.o\nobjdump -d inject.o\n\n# 2. 十六进制文本转原始字节并注入（-q 不连评分服）\n./hex2raw < phase2.txt > phase2.raw\n./ctarget -q < phase2.raw\n\n# 3. GDB 调试注入过程\ngdb ./ctarget\n(gdb) b getbuf\n(gdb) run -q < phase2.raw\n(gdb) x/16gx $rsp'}],
+ formula:'getbuf 栈帧 = <b>0x38 (56B 缓冲区) + 0x8 (返回地址) = 0x40 (64B)</b> ；进函数前 <b>%rsp % 16 == 0</b>',
+ links:[{t:'官方 Writeup',u:'http://csapp.cs.cmu.edu/3e/attacklab.pdf'},{t:'Arthals 笔记（含 PKU 6 关）',u:'https://arthals.ink/blog/attack-lab'}]},
 
-{code:'L4',name:'Arch Lab',en:'Y86-64 & Pipelining',score:10,count:5,range:'A26–A30',diff:4,
- topics:['Y86-64 / HCL','SEQ → PIPE','冒险与评分'],
- summary:'Part A 写 Y86-64 汇编、Part B 在 SEQ 的 HCL 里加 iopq 指令、Part C 优化流水线与 ncopy。考 HCL 信号改写、数据冒险前递/stall、分支预测与评分公式。',
- points:['<code>iopq V,rB</code>：R[rB]←R[rB] op V；改 <b>dstE</b>(写 rB)、<b>aluA</b>(valC 立即数)、<b>alufun</b>(ifun)','srcA / aluB 不用改：rB 走 aluB 默认通路','演进 SEQ→pipe_s1→s2→s3→s4→pipe_std（带预测五级）','数据冒险用<b>前递 / stall</b>，不是「加寄存器」；load-use 必须停一拍','分支预测不跳转，错了冲刷','Part C 评分 <code>c = cpe + 2·ac</code>，ac 权重更大','缩短第 4 层关键信号(e_cnd,d_bubble)降 ac 基本不升 cpe','ncopy：循环展开减分支、独立 iaddq 插到 load 与 use 之间消 load-use'],
- pits:['「增加寄存器解决数据冒险」错','指令条数不是唯一指标，关键看是否消除 load-use 与分支开销','加流水级降 ac 但可能升 cpe'],
- snippets:[{title:'iopq 的三处 HCL',lang:'hcl',body:'# dstE：结果写回 rB\nint dstE = [\n  ...\n  iiopq : rB;\n];\n# aluA：立即数 V 从 valC 进 ALU\nint aluA = [\n  ...\n  iiopq : valC;\n];\n# alufun：运算类型由 ifun 决定\nint alufun = [\n  ...\n  iiopq : ifun;\n];'}],
- formula:'Part C 评分 <b>c = cpe + 2·ac</b>（ac 权重为 2，降 ac 优先）',
- links:[{t:'官方 Writeup',u:'http://csapp.cs.cmu.edu/3e/archlab.pdf'},{t:'Arthals 笔记',u:'https://arthals.ink/blog/arch-lab'}]},
+{code:'L4',name:'Arch Lab',en:'Y86-64, HCL & Pipelining (PKU Rust)',score:10,count:5,range:'A26–A30',diff:4,
+ topics:['Y86-64 / HCL','iopq 三处改动','SEQ → PIPE 演进','ncopy 与 c=cpe+2ac'],
+ summary:'PKU 特色版 Arch Lab（使用 Rust 模拟器 <code>ysim</code>）：Part A 写 Y86-64 汇编；Part B 在 SEQ 里新增 <code>iopq V, rB</code> 指令并理解从 SEQ 到 <code>pipe_std</code> 的演进；Part C 协同优化 <code>ncopy.ys</code> 与处理器架构 <code>ncopy.rs</code>。',
+ points:[
+  '<code>iopq V, rB</code> 语义：<code>R[rB] ← R[rB] op V</code> 并设条件码；需改 <b>3 处 HCL</b>：<code>dstE</code>（写回 <code>rB</code>）、<code>aluA</code>（选立即数 <code>valC</code>）、<code>alufun</code>（由 <code>ifun</code> 决定运算）',
+  '<code>srcA</code> 与 <code>aluB</code> 无需改：<code>rB</code> 默认走 <code>srcB → valB → aluB</code> 通路；<code>need_regids</code> 与 <code>need_valC</code> 均包含 <code>IIOPQ</code>',
+  '架构演进：<code>SEQ</code>（单周期）→ <code>pipe_s1</code> → <code>s2</code> → <code>s3</code> → <code>s4</code> → <code>pipe_std</code>（带分支预测与前递的标准五级流水线）',
+  '数据冒险解决靠<b>前递（Forwarding）+ 暂停（Stall/Bubble）</b>，绝不是「增加通用寄存器数量」',
+  '<b>Load-Use 冒险</b>（<code>mrmovq</code>/<code>popq</code> 后紧跟使用该寄存器的指令）：数据在 M 阶段末才读出，无法仅靠前递解决，<b>必须插入 1 个周期气泡（Stall F/D + Bubble E）</b>',
+  '控制冒险：<code>pipe_std</code> 静态预测条件跳转<b>总是跳转（Predict Taken）</b>，预测错误时在 E 阶段发现并冲刷 F/D 两条指令（插入 2 个 Bubble）',
+  'PKU Part C 综合评分公式：<b><code>c = cpe + 2 · ac</code></b>（<code>ac</code> 架构成本权重是 <code>cpe</code> 的 2 倍！优先降低 <code>ac</code> 收益极大）',
+  '<code>ysim --arch</code> 关键路径分析：缩短高层级（如第 4 层关键信号 <code>e_cnd</code>、<code>d_bubble</code>）的逻辑深度可显著降 <code>ac</code> 而基本不升 <code>cpe</code>',
+  '<code>ncopy.ys</code> 优化核心：<b>k 路循环展开</b>（摊薄循环控制与分支预测失败开销）、把 <code>mrmovq</code> 与使用它的指令错开（用独立 <code>iaddq</code> 或另一路 <code>mrmovq</code> 填充）消除 Load-Use 停顿、余数用决策树/跳转表处理'
+ ],
+ pits:[
+  '「增加寄存器可以解决流水线数据冒险」是经典错项！数据冒险源于指令间写后读依赖，靠前递与停顿解决',
+  '代码指令条数少 <b>≠</b> CPE 低！关键看是否消除 Load-Use 气泡与减少条件分支预测失败',
+  '盲目增加流水级虽可能降单级延迟，但会增加冒险惩罚和硬件开销，可能反而升高 <code>cpe</code>',
+  '<code>iopq</code> 别忘了 <code>set_cc</code>（需更新条件码）以及 <code>need_regids</code> / <code>need_valC</code>',
+  '<code>ret</code> 指令在 <code>pipe_std</code> 中每次需停顿 <b>3 个周期</b>（等 M 阶段读出返回地址）'
+ ],
+ deep:[
+  {t:'SEQ 六阶段数据通路速记',items:['<b>Fetch</b>：读 <code>icode:ifun</code>、<code>rA:rB</code>、<code>valC</code>，算 <code>valP</code>','<b>Decode</b>：读寄存器 <code>valA = R[srcA]</code>、<code>valB = R[srcB]</code>','<b>Execute</b>：ALU 算 <code>valE = aluA op aluB</code>，设 <code>CC</code>，算 <code>Cnd</code>','<b>Memory</b>：读/写内存得 <code>valM</code>（地址 <code>mem_addr</code>，数据 <code>mem_data</code>）','<b>Write Back</b>：写回 <code>R[dstE] = valE</code>、<code>R[dstM] = valM</code>','<b>PC Update</b>：更新 <code>PC</code>（<code>valC</code> / <code>valM</code> / <code>valP</code>）']},
+  {t:'PIPE 流水线三种冒险与控制策略',items:['<b>Load-Use 冒险</b>：<code>E_icode in {IMRMOVQ, IPOPQ} &amp;&amp; E_dstM in {d_srcA, d_srcB}</code> → F/D stall, E bubble','<b>分支预测错误</b>：<code>E_icode == IJXX &amp;&amp; !e_Cnd</code> → D/E bubble（冲刷 2 条）','<b>处理 ret</b>：<code>IRET in {D_icode, E_icode, M_icode}</code> → F stall, D bubble（停 3 拍）','<b>组合冒险</b>：Load-Use + ret 同时发生时，D 必须 stall（而非 bubble）以免丢指令']},
+  {t:'PKU Part C 评分 c = cpe + 2*ac 优化思路',items:['<b>软件侧（降 cpe）</b>：8–10 路循环展开 + 相邻两路交错 <code>mrmovq</code> 消 Load-Use + 三叉树处理余数','<b>硬件侧（降 cpe &amp; ac）</b>：加入 <code>iaddq</code>、加载转发（Load Forwarding，将 <code>mrmovq</code> 直接前递给 <code>rmmovq</code> 省掉停顿）、精简关键路径逻辑降 <code>ac</code>']}
+ ],
+ snippets:[{title:'iopq 的三处核心 HCL 与 ncopy 消 Load-Use 示例',lang:'hcl',body:'# === Part B: iopq V, rB 核心 HCL 改动 ===\nint dstE   = [ ... iiopq : rB;   ];   # 结果写回 rB\nint aluA   = [ ... iiopq : valC; ];   # 立即数 V 进 ALU A 口\nint alufun = [ ... iiopq : ifun; ];   # 运算类型由 ifun 指定\n\n# === Part C: ncopy.ys 交错调度消除 Load-Use ===\nmrmovq (%rdi), %r8      # 读 A[0]\nmrmovq 8(%rdi), %r9     # 读 A[1]（插入此处，填满 %r8 的 1 拍 Load-Use 空隙！）\nrmmovq %r8, (%rsi)      # 写 B[0]，此时 %r8 已就绪，无气泡\nandq   %r8, %r8         # 判正负'}],
+ formula:'PKU Part C 评分：<b>c = cpe + 2·ac</b>（ac 权重为 2）；Load-Use 必停 <b>1 拍</b>，错预测冲 <b>2 拍</b>',
+ links:[{t:'官方 Writeup',u:'http://csapp.cs.cmu.edu/3e/archlab.pdf'},{t:'Arthals 笔记',u:'https://arthals.ink/blog/arch-lab'},{t:'Stage2 默写台 →',u:'../stage2/memorize.html'}]},
 
-{code:'L5',name:'Cache Lab',en:'Cache Simulator & Transpose',score:10,count:5,range:'A31–A35',diff:3,
- topics:['csim 模拟器','地址拆解','分块转置'],
- summary:'Part A 写 csim.c 模拟 cache（LRU、写回/写分配），Part B 优化 trans.c 矩阵转置减少冲突不命中。考地址 tag/index/offset 拆解、L/S/M/I 轨迹、3C 不命中与分块。',
- points:['<code>valgrind --tool=lackey --trace-mem=yes</code> 生成 trace，csim 读 trace 模拟','轨迹 <b>L</b> 加载 / <b>S</b> 存储 / <b>M</b> 修改(=L+S) / <b>I</b> 取指(忽略)','地址 tag | set index | block offset；offset=log2 B，index=log2 S','M 按两次访问：可能 2 hit，或 1 miss(+eviction) 后 1 hit','getopt 解析 <code>-s -E -b -t</code>','3C：冷启(首次)/容量(工作集>缓存)/冲突(同组互淘汰)','写回通常配写分配；写命中 through/back，写不命中 allocate/no','Part B 分块 k×k，块内转置兼顾 A 读 B 写局部性'],
- pits:['I 指令忽略，不参与命中统计','64×64 同组冲突更重：8×8 块、对角线块用局部变量暂存','朴素 B[j][i]=A[i][j] 写 B 按列跳，局部性差'],
- snippets:[{title:'分块转置',lang:'c',body:'for (ii = 0; ii < N; ii += k)\n  for (jj = 0; jj < N; jj += k)\n    for (i = ii; i < ii + k; i++)\n      for (j = jj; j < jj + k; j++)\n        B[j][i] = A[i][j];'}],
- formula:'offset = log<sub>2</sub>B ，index = log<sub>2</sub>S ，tag = 剩余位 ；<b>AMAT = 命中时间 + 不命中率 × 不命中惩罚</b>',
+{code:'L5',name:'Cache Lab',en:'Cache Simulator & Matrix Transpose',score:10,count:5,range:'A31–A35',diff:3,
+ topics:['Valgrind Trace','csim 模拟器','3C 不命中','分块转置 32/64/61'],
+ summary:'Part A 编写 <code>csim.c</code> 模拟任意 <code>(s, E, b)</code> 的 LRU 组相联 Cache；Part B 优化 <code>trans.c</code> 降低矩阵转置的 Cache Miss。重点考查 Valgrind 轨迹格式、<code>M</code> 操作计次、<code>getopt</code>、地址切分与分块转置原理。',
+ points:[
+  '<code>valgrind --tool=lackey --trace-mem=yes ./prog</code> 用于记录程序运行时的内存访问轨迹（trace），<code>csim</code> 读取 trace 模拟 Cache 行为',
+  'Trace 四种操作：<b><code>I</code></b>（取指，<b>必须忽略</b>不统计）、<b><code>L</code></b>（读，1 次访问）、<b><code>S</code></b>（写，1 次访问）、<b><code>M</code></b>（修改 = 先 <code>L</code> 后 <code>S</code>，按 <b>2 次访问</b>计！）',
+  '<code>M</code> 操作的三种可能结果：<code>hit hit</code>、<code>miss hit</code>、<code>miss eviction hit</code>（第二次 <code>S</code> 必然命中！）',
+  '<code>csim.c</code> 推荐使用 C 库函数 <b><code>getopt(argc, argv, "hvs:E:b:t:")</code></b> 解析命令行参数',
+  '地址切分（从低位到高位）：<code>block offset</code>（<code>b = log2 B</code> 位）| <code>set index</code>（<code>s = log2 S</code> 位）| <code>tag</code>（剩余高位）',
+  '3C 不命中：<b>Compulsory（冷启/强制）</b>首次访问；<b>Capacity（容量）</b>工作集大于总 Cache 容量；<b>Conflict（冲突）</b>容量够但多个块映射到同一组互相驱逐',
+  '写策略经典组合：<b>写回（Write-back）+ 写分配（Write-allocate）</b>；<b>直写（Write-through）+ 非写分配（No-write-allocate）</b>',
+  '朴素转置 <code>B[j][i] = A[i][j]</code> 性能差：读 A 按行（空间局部性好），但写 B <b>按列跳跃</b>（步长 N，空间局部性极差，每写一个元素都可能 miss）',
+  'Part B 固定 Cache 参数：<code>s=5, E=1, b=5</code>（32 组、直接映射、块大小 32 字节 = 8 个 <code>int</code>，总容量 1 KB）'
+ ],
+ pits:[
+  '<code>I</code>（取指）行首<b>没有空格</b>，<code>L/S/M</code> 行首有一个空格；<code>csim</code> 必须忽略 <code>I</code>',
+  '<code>M</code> 操作不是 1 次访问，而是先 Load 再 Store 共 <b>2 次</b>，第二次一定 hit',
+  '32×32 转置（每行 32 int = 4 块，每 8 行映射回同一组）：8×8 分块时，<b>对角线块</b>的 A[i] 与 B[i] 映射到同一组会发生自冲突 → 用 <b>8 个局部变量</b>一次读出 A 的一行再写入 B！',
+  '64×64 转置（每行 64 int = 8 块，<b>每 4 行</b>就映射回同一组！）：直接 8×8 分块内部就会冲突 → 拆成 8×8 外块 + 4×4 子块，巧妙借用 B 的右上 4×4 区域做临时中转'
+ ],
+ deep:[
+  {t:'Part B 三种矩阵尺寸满分策略（s=5, E=1, b=5）',items:['<b>32×32</b>（Miss &lt; 300）：8×8 分块；对角线块用 8 个 <code>int</code> 寄存器变量暂存整行，消除 A/B 同组抖动','<b>64×64</b>（Miss &lt; 1300）：每 4 行冲突一次！先处理 A 上半 4×8，把右上 4×4 暂存到 B 右上 4×4；再逐列搬运并填充 A 左下 4×4，最后处理右下 4×4','<b>61×67</b>（Miss &lt; 2000）：非 2 的幂次，天然错开冲突，直接 16×16 或 17×17 分块即可满分']},
+  {t:'csim.c 数据结构与核心位运算',items:['<code>set_idx = (addr &gt;&gt; b) &amp; ((1ULL &lt;&lt; s) - 1);</code>','<code>tag = addr &gt;&gt; (s + b);</code>','每行存 <code>{ int valid; unsigned long tag; int stamp; }</code>，每次命中/载入更新 <code>stamp = ++clock</code>，淘汰时选组内 <code>stamp</code> 最小的行']}
+ ],
+ snippets:[{title:'32×32 消除对角线冲突的 8×8 分块写法',lang:'c',body:'for (int ii = 0; ii < 32; ii += 8)\n  for (int jj = 0; jj < 32; jj += 8)\n    for (int i = ii; i < ii + 8; i++) {\n      // 一次将 A 的 8 个 int（恰好 1 个 32B Cache 块）读入寄存器\n      int a0 = A[i][jj],   a1 = A[i][jj+1], a2 = A[i][jj+2], a3 = A[i][jj+3];\n      int a4 = A[i][jj+4], a5 = A[i][jj+5], a6 = A[i][jj+6], a7 = A[i][jj+7];\n      B[jj][i] = a0; B[jj+1][i] = a1; B[jj+2][i] = a2; B[jj+3][i] = a3;\n      B[jj+4][i] = a4; B[jj+5][i] = a5; B[jj+6][i] = a6; B[jj+7][i] = a7;\n    }'}],
+ formula:'offset = log<sub>2</sub>B，index = log<sub>2</sub>S，<b>AMAT = T<sub>hit</sub> + MissRate × MissPenalty</b>',
  links:[{t:'官方 Writeup',u:'http://csapp.cs.cmu.edu/3e/cachelab.pdf'},{t:'Arthals 笔记',u:'https://arthals.ink/blog/cache-lab'},{t:'Cache 模拟器 ↓',u:'#cache-widget'}]},
 
-{code:'L6',name:'Shell Lab',en:'Writing Your Own Shell',score:10,count:5,range:'A36–A40',diff:4,
- topics:['tsh 作业控制','信号与竞争','waitpid 回收'],
- summary:'实现 tsh.c 支持作业控制（fg/bg/jobs/kill/nohup）与信号处理。考进程组/终端、SIGCHLD 竞争与屏蔽、handler 回收、waitfg 写法。',
- points:['tsh 不支持变量/通配/管道/PATH 搜索；外部命令写全路径，execve 不搜 PATH','前台作业 <code>setpgid(0,0)</code> 建进程组，<code>tcsetpgrp</code> 交终端','竞争：子进程先退出父后 addjob；<b>fork 前屏蔽 SIGCHLD</b>(并 SIGINT/SIGTSTP)，addjob 后恢复','子进程 <b>setpgid 之后、execve 之前</b>解除屏蔽，不能提前到 setpgid 前','sigchld_handler：<code>waitpid(-1,&st,WNOHANG|WUNTRACED|WCONTINUED)</code> 循环；STOPPED→ST、CONTINUED→BG、EXITED/SIGNALED→删 job','sigint/sigtstp_handler 只读作业表转发信号（课程实现可不屏蔽）','waitfg 轮询 sleep(1)，不要 waitpid（抢回收/永久阻塞）；sigsuspend 需正确初始化屏蔽字','bg 对已停止作业发 SIGCONT；kill 发 SIGTERM；nohup 屏蔽/忽略 SIGHUP'],
- pits:['handler 内只能用<b>异步信号安全</b>函数（write/_exit），不能 printf','waitfg 用 waitpid 会与 handler 抢回收','oldmask 未初始化的 sigsuspend 写法有竞争'],
- snippets:[{title:'fork 屏蔽时序',lang:'c',body:'sigprocmask(SIG_BLOCK, &mask, &prev);   // fork 前屏蔽 SIGCHLD\nif ((pid = fork()) == 0) {\n  setpgid(0, 0);\n  sigprocmask(SIG_SETMASK, &prev, NULL); // execve 前恢复\n  execve(argv[0], argv, envp);\n}\naddjob(pid, ...);\nsigprocmask(SIG_SETMASK, &prev, NULL);   // addjob 后恢复'},{title:'sigchld_handler 回收',lang:'c',body:'while ((pid = waitpid(-1, &status,\n        WNOHANG|WUNTRACED|WCONTINUED)) > 0) {\n  if (WIFSTOPPED(status))        /* -> ST */;\n  else if (WIFCONTINUED(status)) /* -> BG */;\n  else                           /* 删除 job */;\n}'}],
+{code:'L6',name:'Shell Lab',en:'Writing Your Own Shell (tsh)',score:10,count:5,range:'A36–A40',diff:4,
+ topics:['tsh 限制','SIGCHLD 竞态','waitpid 回收','waitfg 与内建命令'],
+ summary:'实现支持前后台作业控制与信号转发的微型 Shell（<code>tsh.c</code>）。LAB 测验极爱考：<code>tsh</code> 与真实 bash 的差异、<code>fork</code> 前后信号屏蔽时序、<code>sigchld_handler</code> 回收标志与 <code>waitfg</code> 正确写法。',
+ points:[
+  '<code>tsh</code> 与真实 Shell 的差异：不支持环境变量展开、不支持通配符、不支持管道（PKU 基础版）、<b>不搜索 <code>PATH</code></b>（<code>execve</code> 需要外部命令全路径，如 <code>/bin/ls</code>）',
+  '进程组隔离：子进程 <code>execve</code> 前必须调 <b><code>setpgid(0, 0)</code></b> 把自己放入独立进程组（PGID = PID），否则按 Ctrl-C 会把 <code>tsh</code> 自己也杀掉！',
+  '<b>避免 SIGCHLD 竞态的标准时序</b>：父进程在 <code>fork()</code> <b>之前</b>屏蔽 <code>SIGCHLD</code>（以及 <code>SIGINT</code>、<code>SIGTSTP</code>）；子进程在 <b><code>setpgid(0,0)</code> 之后、<code>execve</code> 之前</b>恢复屏蔽；父进程在 <code>addjob()</code> <b>之后</b>才恢复屏蔽',
+  '<code>sigchld_handler</code> 必须用 <b><code>while ((pid = waitpid(-1, &amp;status, WNOHANG | WUNTRACED | WCONTINUED)) &gt; 0)</code></b> 循环回收（因为信号<b>不排队</b>，多个子进程同时退出可能只递送一个 SIGCHLD！）',
+  '状态宏对应作业状态：<code>WIFEXITED</code> / <code>WIFSIGNALED</code> → <code>deletejob</code>；<code>WIFSTOPPED</code> → 状态改 <code>ST</code>；<code>WIFCONTINUED</code> → 状态改 <code>BG</code>',
+  '<code>waitfg(pid)</code> 绝不能调用 <code>waitpid</code>（会与 <code>sigchld_handler</code> 抢回收，或死锁阻塞）！应使用 <code>sigsuspend</code> 原子等待或 <code>while (fgpid(jobs) == pid) sleep(1)</code>',
+  '内建命令（不 fork，在 shell 进程内直接执行）：<code>quit</code>、<code>jobs</code>、<code>bg &lt;job&gt;</code>（发 <code>SIGCONT</code> 到整个进程组 <code>-pgid</code> 并改 <code>BG</code>）、<code>fg &lt;job&gt;</code>（发 <code>SIGCONT</code> 改 <code>FG</code> 并 <code>waitfg</code>）、<code>kill</code>（发 <code>SIGTERM</code>）、<code>nohup</code>（忽略 <code>SIGHUP</code>）',
+  '<code>sigint_handler</code> / <code>sigtstp_handler</code>：找到当前前台作业 <code>pid = fgpid(jobs)</code>，用 <b><code>kill(-pid, SIGINT/SIGTSTP)</code></b> 发给整个前台进程组（注意负号！）'
+ ],
+ pits:[
+  '信号处理函数内必须<b>保存并恢复 <code>errno</code></b>，且只能调用<b>异步信号安全（async-signal-safe）</b>函数（如 <code>write</code>、<code>_exit</code>、<code>waitpid</code>、<code>kill</code>），严禁调用 <code>printf</code> / <code>malloc</code> / <code>exit</code>',
+  '子进程解除信号屏蔽必须在 <code>setpgid(0, 0)</code> <b>之后</b>、<code>execve</code> <b>之前</b>（若不解除，新程序会继承被屏蔽的信号掩码！）',
+  '<code>kill(-pid, sig)</code> 的负号表示发给进程组 <code>pid</code> 中的所有进程；漏掉负号就只发给单个进程，杀不死子孙进程',
+  '<code>sigsuspend(&amp;prev)</code> 的参数 <code>prev</code> 必须是<b>已正确初始化</b>的旧屏蔽字，否则会引发永久阻塞或竞态',
+  '<code>waitpid</code> 漏写 <code>WNOHANG</code> 会导致 handler 阻塞卡死；漏写 <code>WUNTRACED</code> 收不到 Ctrl-Z 暂停事件'
+ ],
+ deep:[
+  {t:'waitpid 选项标志与状态解析宏',items:['<code>WNOHANG</code>：若无已退出/暂停子进程则立即返回 0，不阻塞','<code>WUNTRACED</code>：同时报告被信号暂停（stopped）的子进程','<code>WCONTINUED</code>：同时报告收到 <code>SIGCONT</code> 恢复运行的子进程','<code>WIFEXITED(st)</code> / <code>WEXITSTATUS(st)</code>：正常退出及退出码','<code>WIFSIGNALED(st)</code> / <code>WTERMSIG(st)</code>：被未捕获信号终止及信号编号','<code>WIFSTOPPED(st)</code> / <code>WSTOPSIG(st)</code>：被信号暂停及信号编号']},
+  {t:'为什么必须用 sigsuspend 而不是 pause()？',items:['如果写成 <code>sigprocmask(UNBLOCK); pause();</code>，在两条语句的间隙里 <code>SIGCHLD</code> 可能已经到达并处理完毕，随后 <code>pause()</code> 会<b>永远睡死</b>！','<code>sigsuspend(&amp;prev)</code> 把「临时恢复掩码 + 挂起等待信号 + 醒来恢复原掩码」合并为一个<b>原子操作</b>，彻底消除间隙竞态']}
+ ],
+ snippets:[{title:'Shell Lab 两大黄金模板（fork 屏蔽 + sigchld_handler）',lang:'c',body:'// 1. eval 中的 fork 与信号屏蔽时序\nsigprocmask(SIG_BLOCK, &mask_all, &prev);   // fork 前屏蔽\nif ((pid = fork()) == 0) {\n  setpgid(0, 0);                            // 独立进程组\n  sigprocmask(SIG_SETMASK, &prev, NULL);    // execve 前解除屏蔽\n  execve(argv[0], argv, environ);\n  _exit(127);\n}\naddjob(jobs, pid, state, cmdline);          // 安全写入作业表\nsigprocmask(SIG_SETMASK, &prev, NULL);      // addjob 后恢复\n\n// 2. sigchld_handler 循环回收\nvoid sigchld_handler(int sig) {\n  int olderrno = errno;\n  pid_t pid; int status;\n  while ((pid = waitpid(-1, &status, WNOHANG | WUNTRACED | WCONTINUED)) > 0) {\n    if (WIFEXITED(status) || WIFSIGNALED(status)) deletejob(jobs, pid);\n    else if (WIFSTOPPED(status))   getjobpid(jobs, pid)->state = ST;\n    else if (WIFCONTINUED(status)) getjobpid(jobs, pid)->state = BG;\n  }\n  errno = olderrno;\n}'}],
+ formula:'fork 前屏蔽 → 子 <b>setpgid → 解屏蔽 → execve</b>；父 <b>addjob → 解屏蔽</b>；回收必用 <b>while + waitpid</b>',
  links:[{t:'官方 Writeup',u:'http://csapp.cs.cmu.edu/3e/shlab.pdf'},{t:'Arthals 笔记',u:'https://arthals.ink/blog/tsh-lab'}]},
 
-{code:'L7',name:'Malloc Lab',en:'Dynamic Memory Allocator',score:10,count:5,range:'A41–A45',diff:5,
- topics:['块格式 / 对齐','空闲链表','合并与评分'],
- summary:'实现 mm.c 动态内存分配器（mm_init/malloc/free/realloc）。考 16 字节对齐、mem_sbrk 扩堆、头/脚部边界标记、查找策略与合并、利用率与吞吐取舍。',
- points:['返回块 <b>16 字节对齐</b>；只能 mem_sbrk 扩堆，禁 libc malloc/free、sbrk、mmap','堆 ≤ 2^32 字节 → 指针可用 32 位，缩小头部/指针','块 = 头部(size|alloc) + 载荷 + 可选脚部；空闲块载荷放 prev/next','查找：首次适配(快/碎片多)、下一次适配、最佳适配(慢/利用率高)','合并：立即(free 时)或延迟；边界标记让合并 O(1)','realloc 搬家自动释放旧块；free(NULL) 合法；calloc 清零'],
- pits:['最佳适配并不「最快」，空间与吞吐存在取舍','realloc(ptr,0) 等价释放','返回指针对齐是 16 字节，不是 8 字节'],
- snippets:[{title:'块格式',lang:'text',body:'[ 头部 size|alloc ][ 载荷 / prev,next ][ 脚部 size ]\n  ^ 分配位 1=已分配 0=空闲        ^ 边界标记: O(1) 找前块\n\n利用率 = Σ有效载荷 / 堆大小\n吞吐   = 操作数 / 时间'}],
- formula:'<b>利用率 = 有效载荷 / 堆大小</b> ；吞吐 = 操作数 / 时间 ；返回指针 16 字节对齐',
+{code:'L7',name:'Malloc Lab',en:'Dynamic Memory Allocator (mm.c)',score:10,count:5,range:'A41–A45',diff:5,
+ topics:['16 字节对齐','32 位偏移优化','空闲链表与合并','利用率 vs 吞吐量'],
+ summary:'从零实现高性能动态内存分配器（<code>mm_init</code> / <code>malloc</code> / <code>free</code> / <code>realloc</code> / <code>calloc</code>）。PKU 64 位版本的核心考点：<b>16 字节对齐</b>、只能用 <code>mem_sbrk</code>、<b>堆 ≤ 2^32 B 可用 32 位偏移</b>、边界标记合并与适配策略权衡。',
+ points:[
+  '返回给用户的有效载荷指针必须满足 <b>16 字节对齐</b>（x86-64 ABI 与 SSE 要求，不是 8 字节！）',
+  '只能通过框架提供的 <b><code>mem_sbrk</code></b> 扩展堆；严禁调用 libc 的 <code>malloc/free/realloc/calloc/sbrk/brk/mmap</code>',
+  '<b>PKU 64 位环境特殊优化</b>：Writeup 保证了堆的最大尺寸不超过 <b><code>2^32</code> 字节（4 GB）</b>！因此空闲链表的 <code>prev/next</code> 指针可用 <b>4 字节（32 位相对偏移）</b>代替 8 字节指针，极大缩小最小块尺寸、提升空间利用率',
+  '块布局：头部 Header（4B，存 <code>size | prev_alloc | alloc</code>）+ 有效载荷（空闲块此处放 <code>prev/next</code>）+ 脚部 Footer（4B，边界标记，使向前合并为 <code>O(1)</code>）',
+  '<b>去脚部优化（Footer Elimination）</b>：已分配块不需要脚部！把当前块的分配位记在下一块头部的 <code>prev_alloc</code> 位里，省下 4B 内部碎片',
+  '空闲链表演进：<b>隐式链表</b>（线性扫全堆 <code>O(N)</code>，吞吐极低）→ <b>显式链表</b>（只扫空闲块，LIFO 插入 <code>O(1)</code>）→ <b>分离空闲链表（Segregated Free Lists）</b>（按 2 的幂次分桶，兼顾高吞吐与近似 Best-fit 利用率）',
+  '查找策略权衡：<b>First-fit</b>（快但堆前部易积小碎片）、<b>Next-fit</b>（极快但利用率较差）、<b>Best-fit</b>（利用率高但最慢，绝不是最快！）',
+  '标准函数语义：<code>free(NULL)</code> 合法且无操作；<code>calloc(n, sz)</code> 分配并<b>清零</b>；<code>realloc(NULL, sz)</code> 等价 <code>malloc(sz)</code>；<code>realloc(ptr, 0)</code> 等价 <code>free(ptr)</code>；<code>realloc</code> 搬家后<b>自动释放旧块</b>'
+ ],
+ pits:[
+  '返回指针对齐要求是 <b>16 字节</b>，不是 8 字节（老版 32 位 CS:APP 才是 8 字节）',
+  '「最佳适配（Best-fit）速度最快」是错误说法！Best-fit 需要遍历完找最小适配块，吞吐量最慢，但空间利用率高',
+  '合并有 4 种情况（前后块分配状态组合），序言块（Prologue）和结尾块（Epilogue，size=0, alloc=1）用来消除堆首尾边界特判',
+  '立即合并（free 时马上合并）可能对反复 alloc/free 造成抖动，但实现简单；延迟合并（分配失败时再扫）在某些场景吞吐更高',
+  '<code>realloc</code> 扩大时如果原地后继块恰好空闲且合并后够大，可直接原地扩展避免 <code>memcpy</code>'
+ ],
+ deep:[
+  {t:'空闲块合并 4 种情况与边界标记',items:['<b>Case 1（前忙后忙）</b>：直接把当前块标空闲，插入空闲链表','<b>Case 2（前忙后闲）</b>：从空闲链表摘下后块，合并大小，插入空闲链表','<b>Case 3（前闲后忙）</b>：靠前块 Footer O(1) 找到前块头，摘下前块，合并大小，重新插入','<b>Case 4（前闲后闲）</b>：同时摘下前后块，三块合一，插入空闲链表']},
+  {t:'内部碎片 vs 外部碎片',items:['<b>内部碎片</b>：已分配块比用户请求大（来自 Header/Footer 开销、16B 对齐填充、最小块限制、不分割剩余小块）','<b>外部碎片</b>：所有空闲块总和够大，但分散不连续，无法满足单次大请求（依赖合并与适配策略缓解）']}
+ ],
+ snippets:[{title:'去脚部优化 + 32 位偏移分离链表块布局',lang:'text',body:'已分配块（无 Footer，省 4 字节）：\n[ Header (4B): size | prev_alloc | 1 ][ Payload (16B 对齐) ... ]\n\n空闲块（最小 16B，利用堆 <= 4GB 用 4B 偏移存 prev/next）：\n[ Header (4B): size | prev_alloc | 0 ][ prev_off (4B) ][ next_off (4B) ][ Footer (4B) ]\n\n地址转换：ptr = heap_base + offset32 ;  offset32 = (uint32_t)(ptr - heap_base)'}],
+ formula:'利用率 = <b>Σ有效载荷 / 堆峰值大小</b> ；吞吐 = 操作数 / 时间 ；返回指针 <b>16 字节对齐</b>',
  links:[{t:'官方 Writeup',u:'http://csapp.cs.cmu.edu/3e/malloclab.pdf'},{t:'Arthals 笔记',u:'https://arthals.ink/blog/malloc-lab'}]},
 
-{code:'L8',name:'Proxy Lab',en:'Concurrent HTTP Proxy',score:10,count:5,range:'A46–A50',diff:4,
- topics:['地址 / TCP-UDP','套接字与 DNS','并发代理'],
- summary:'实现并发 HTTP 代理（可选缓存）。考 IPv4/IPv6 与子网、TCP/UDP 区别、getaddrinfo/freeaddrinfo、套接字流程、并发模型与线程安全。',
- points:['IPv4 <b>32 位</b>、IPv6 <b>128 位</b>；/24 可用主机 2^8-2 = <b>254</b>','私有段 10/8、172.16/12、192.168/16；10.x 同时是有类 A','TCP 面向连接可靠字节流有拥塞控制；UDP 无连接不可靠保留消息边界；TCP 不支持广播','DNS 一域名可多 A/AAAA，也可无地址记录(只 MX/TXT)','getaddrinfo 正向、getnameinfo 反向；返回链表必须 <code>freeaddrinfo</code> 整体释放','服务器 getaddrinfo→socket→setsockopt(SO_REUSEADDR)→bind→listen→accept；客户端 …→connect','代理：accept→解析请求→连目标→转发请求/响应；rio 处理短计数、忽略 SIGPIPE','并发：多进程/多线程/select；多线程共享地址空间需加锁保护缓存'],
- pits:['「TCP 一定比 UDP 快」不成立','只 free 单个 addrinfo 结点错，要 freeaddrinfo','缓存需线程安全'],
- snippets:[{title:'套接字与释放',lang:'c',body:'getaddrinfo(host, port, &hints, &res);\n// socket / bind / listen / accept  (server)\n// socket / connect                (client)\n// rio_readn / rio_writen 处理短计数\nfreeaddrinfo(res);   // 整体释放链表'}],
- formula:'可用主机数 = <b>2^(32-前缀) - 2</b> ；IPv4 32 位 / IPv6 128 位',
- links:[{t:'官方 Writeup',u:'http://csapp.cs.cmu.edu/3e/proxylab.pdf'},{t:'Arthals 笔记',u:'https://arthals.ink/blog/proxy-lab'}]}
+{code:'L8',name:'Proxy Lab',en:'Concurrent HTTP Proxy & Networking',score:10,count:5,range:'A46–A50',diff:4,
+ topics:['IPv4 / IPv6 / CIDR','TCP vs UDP','Socket 与 DNS','并发与缓存锁'],
+ summary:'构建支持多线程并发与 LRU 缓存的 HTTP/1.0 代理服务器。LAB 测验重点考查：IPv4/IPv6 位宽与 CIDR 子网计算、私有地址段、TCP/UDP 对比、DNS 与 <code>getaddrinfo/freeaddrinfo</code>、Socket 流程及线程安全缓存。',
+ points:[
+  '地址位宽：IPv4 <b>32 位</b>，IPv6 <b>128 位</b>；CIDR <code>/k</code> 子网可用主机数 = <b><code>2^(32 - k) - 2</code></b>（减去全 0 网络号与全 1 广播地址），故 <code>/24</code> 为 <b>254</b>',
+  '三大 RFC 1918 私有地址段：<code>10.0.0.0/8</code>（同时属于有类 A 类，如北大无线网 <code>10.7.74.125</code>）、<code>172.16.0.0/12</code>（B 类）、<code>192.168.0.0/16</code>（C 类）',
+  '<b>TCP vs UDP</b>：TCP 面向连接、可靠、<b>字节流</b>（无消息边界）、有流量控制与拥塞控制、<b>不支持广播/组播</b>；UDP 无连接、不可靠、<b>保留消息边界</b>、开销低、支持广播/组播',
+  'DNS 解析：一个域名可对应多个 A/AAAA 记录（负载均衡），也可没有 A 记录（只有 MX/TXT/CNAME）',
+  '<code>getaddrinfo</code>（主机名+端口→addrinfo 链表，协议无关、线程安全）与 <code>getnameinfo</code>（反向）；返回的链表<b>必须用 <code>freeaddrinfo(res)</code> 整体释放</b>，不能只 <code>free(res)</code>',
+  'Socket 流程：服务器 <code>getaddrinfo → socket → setsockopt(SO_REUSEADDR) → bind → listen → accept</code>；客户端 <code>getaddrinfo → socket → connect</code>',
+  '代理转发要点：收到客户端请求后改写为 <code>HTTP/1.0</code>，强制带 <code>Connection: close</code> 和 <code>Proxy-Connection: close</code>；必须用 <b>RIO 包</b>（<code>rio_readn/rio_writen/rio_readlineb</code>）处理短计数（short count）',
+  '健壮性与并发：主函数必须 <b><code>signal(SIGPIPE, SIG_IGN)</code></b>（否则向已断开的客户端写数据直接杀进程！）；多线程模型中每个工作线程须 <code>pthread_detach(pthread_self())</code> 防内存泄漏；共享 LRU 缓存必须用<b>读者-写者锁</b>保护'
+ ],
+ pits:[
+  '「TCP 传输一定比 UDP 快」或「TCP 支持广播」均错！TCP 握手/确认/拥塞控制开销更大，且点对点不支持广播',
+  '对 <code>getaddrinfo</code> 返回结果只调用 <code>free()</code> 会导致链表节点内存泄漏，必须调 <code>freeaddrinfo()</code>',
+  '<code>pthread_create</code> 传 <code>connfd</code> 时不能传栈上同一个局部变量地址 <code>&amp;connfd</code>（竞态！），应 <code>malloc(sizeof(int))</code> 独立传参并在子线程里 <code>free</code>',
+  '向已关闭的 socket 写数据第一次返回 <code>-1</code>（<code>EPIPE</code>），第二次内核会发 <code>SIGPIPE</code>，默认行为直接终止整个代理进程！',
+  '多进程并发服务器：父进程 <code>accept</code> 后关 <code>connfd</code>，子进程先关 <code>listenfd</code>，避免描述符泄漏'
+ ],
+ deep:[
+  {t:'HTTP/1.0 代理请求头改写规范',items:['浏览器发给代理：<code>GET http://www.cmu.edu:80/hub/index.html HTTP/1.1</code>','代理发给源站：<code>GET /hub/index.html HTTP/1.0</code>（去掉协议与主机名，降级 1.0）','必带 4 个头：<code>Host</code>、<code>User-Agent</code>、<code>Connection: close</code>、<code>Proxy-Connection: close</code>','其他客户端自定义请求头原样转发']},
+  {t:'LRU 缓存读者-写者同步（第一类读者优先）',items:['多个读缓存线程可并发进入，写缓存（插入/淘汰）须独占锁 <code>w</code>','维护 <code>readcnt</code> 与保护它的互斥锁 <code>mutex</code>：第 1 个读者 <code>P(w)</code>，最后 1 个读者 <code>V(w)</code>','Proxy Lab 限制：总缓存 ≤ 1 MiB（<code>1049000</code> B），单对象 ≤ 100 KiB（<code>102400</code> B）']}
+ ],
+ snippets:[{title:'并发 HTTP 代理骨架（防竞态 + 防 SIGPIPE）',lang:'c',body:'int main(int argc, char **argv) {\n  signal(SIGPIPE, SIG_IGN);                  // 防止对端断开导致进程崩溃\n  int listenfd = Open_listenfd(argv[1]);     // socket + SO_REUSEADDR + bind + listen\n  while (1) {\n    int *connfdp = Malloc(sizeof(int));      // 独立堆内存传参，避免竞态！\n    *connfdp = Accept(listenfd, (SA *)&addr, &len);\n    pthread_t tid;\n    Pthread_create(&tid, NULL, thread_worker, connfdp);\n  }\n}\nvoid *thread_worker(void *vargp) {\n  int connfd = *((int *)vargp);\n  Pthread_detach(pthread_self());            // 自动回收线程资源\n  Free(vargp);\n  doit(connfd);                              // RIO 读请求 -> 查缓存/转发 -> 回写\n  Close(connfd);\n  return NULL;\n}'}],
+ formula:'可用主机数 = <b>2<sup>(32 - 前缀)</sup> - 2</b> ；IPv4 = <b>32 位</b> / IPv6 = <b>128 位</b> ；<code>/24</code> → <b>254</b>',
+ links:[{t:'官方 Writeup',u:'http://csapp.cs.cmu.edu/3e/proxylab.pdf'},{t:'Arthals 笔记',u:'https://arthals.ink/blog/proxy-lab'},{t:'CIDR 速算器 ↓',u:'#calc-widget'}]}
 ];
 
-const FORMULAS=[
-{hue:'L1',t:'补码与溢出',eq:'Tmin = -2<sup>w-1</sup> ，Tmax = 2<sup>w-1</sup>-1<br>取负 = <b>~x + 1</b><br>乘2溢出 = <b>(x ^ (x<<1)) >> 31</b>',p:'符号位异或判断乘 2 是否变号；饱和时按符号选 Tmin/Tmax。'},
-{hue:'L1',t:'IEEE-754 单精度',eq:'值 = (-1)<sup>s</sup> × 1.M × 2<sup>E-127</sup><br>非规格化 = (-1)<sup>s</sup> × 0.M × 2<sup>-126</sup><br>阶码 0 = 非规格化，255 = ∞ / NaN',p:'1 位符号 + 8 位阶码(偏置127) + 23 位尾数；规格化阶码 1–254。'},
-{hue:'L5',t:'Cache 地址与 AMAT',eq:'offset = log<sub>2</sub>B ，index = log<sub>2</sub>S<br>tag = m - offset - index<br><b>AMAT = 命中时间 + 不命中率 × 不命中惩罚</b>',p:'地址从低位到高位：block offset | set index | tag。'},
-{hue:'L5',t:'3C 不命中与写策略',eq:'冷启(首次) / 容量(工作集>缓存) / 冲突(同组互淘汰)<br>写回 + 写分配 常见组合<br>M = L + S（两次访问）',p:'I 取指忽略；写回脏块淘汰才写内存，直写每次都写。'},
-{hue:'L7',t:'Malloc 评分',eq:'利用率 = Σ有效载荷 / 堆大小<br>吞吐 = 操作数 / 时间<br>返回指针 <b>16 字节对齐</b>',p:'空间与吞吐取舍；最佳适配利用率高但慢。'},
-{hue:'L4',t:'Arch 评分',eq:'<b>c = cpe + 2·ac</b><br>ac 权重为 2',p:'加流水级降 ac 可能升 cpe；缩短关键信号降 ac 基本不升 cpe。'},
-{hue:'L8',t:'子网与协议',eq:'可用主机 = <b>2^(32-前缀) - 2</b><br>IPv4 32 位 / IPv6 128 位<br>/24 → 254',p:'减 2 去掉网络号与广播地址；TCP 不支持广播。'}
-];
-
-const CARDS=[
-{m:'L0',q:'chmod 755 表示什么权限？',a:'所有者 rwx、组 r-x、其他 r-x（r=4 w=2 x=1）。'},
-{m:'L0',q:'scp 与 ssh 指定端口的参数有何不同？',a:'scp 用大写 -P，ssh 用小写 -p。'},
-{m:'L0',q:'make 未指定目标时执行哪条规则？',a:'第一条规则；按依赖图决定更新哪些目标，而非按书写顺序全跑。'},
-{m:'L0',q:'「删空目录只能用 rmdir」对吗？',a:'错。rm -d 也能删空目录，rm -r 递归删除。'},
-{m:'L0',q:'ldd / nm / readelf 各看什么？',a:'ldd 动态库依赖、nm 符号表、readelf ELF 结构。'},
-{m:'L1',q:'Data Lab 允许哪些运算？',a:'仅 ! ~ & ^ | + << >>，常数限 0x00–0xff，禁比较与分支。'},
-{m:'L1',q:'satMul2 的溢出判据？',a:'(x ^ (x<<1)) >> 31，乘 2 前后符号位不同即溢出。'},
-{m:'L1',q:'单精度浮点的偏置与规格化阶码范围？',a:'偏置 127，规格化阶码 1–254。'},
-{m:'L1',q:'非规格化数有什么特征？',a:'阶码为 0，无隐含前导 1，真值 (-1)^s·0.M·2^-126。'},
-{m:'L1',q:'float_half 阶码 1→0 时要做什么？',a:'补回隐含前导 1（frac +0x400000），并向偶数舍入。'},
-{m:'L2',q:'gdb 断点如何实现？',a:'把指令首字节换成 INT3(0xCC)，触发陷阱后调试器恢复原字节并回退 %rip。'},
-{m:'L2',q:'ni 与 si 的区别？',a:'ni 单步不进入函数，si 单步进入函数。'},
-{m:'L2',q:'p/x $rdi 与 x/x $rdi 的区别？',a:'前者打印寄存器的值，后者把 rdi 当地址查看内存。'},
-{m:'L2',q:'栈金丝雀取自哪里？',a:'%fs:0x28，函数返回前比较，不同则 __stack_chk_fail。'},
-{m:'L2',q:'phase_2 的递推式？',a:'a[i] = 2*a[i-1] - 1，由 lea -0x1(%rdx,%rdx,1) 实现。'},
-{m:'L3',q:'getbuf 缓冲区到返回地址的偏移？',a:'0x38 + 8 = 0x40，即 56 字节填充 + 8 字节返回地址。'},
-{m:'L3',q:'哪个 target 必须用 ROP？',a:'rtarget，它开启 ASLR + NX，栈不可执行且地址随机。'},
-{m:'L3',q:'真正阻止栈上执行代码的是？',a:'NX（不可执行位），不是金丝雀。'},
-{m:'L3',q:'touch3 的参数是什么？',a:'cookie 的字符串地址；strncmp(...,9) 会比较结尾 00。'},
-{m:'L3',q:'为何有时要多插一个 ret gadget？',a:'调整 %rsp 到 16 字节对齐，避免 SSE 指令段错误。'},
-{m:'L4',q:'iopq 需要改哪三处 HCL？',a:'dstE（写 rB）、aluA（valC 立即数）、alufun（ifun）。'},
-{m:'L4',q:'解决数据冒险靠什么？',a:'前递 / stall，不是「增加寄存器」。'},
-{m:'L4',q:'load-use 冒险如何处理？',a:'无法只靠前递，必须停顿一拍。'},
-{m:'L4',q:'Part C 的评分公式？',a:'c = cpe + 2·ac，ac 权重更大。'},
-{m:'L5',q:'trace 中 M 操作如何计？',a:'读后写，按 L + S 两次访问；可能 2 hit 或 1 miss 后 1 hit。'},
-{m:'L5',q:'cache 地址分哪三段？',a:'tag | set index | block offset（高位到低位）。'},
-{m:'L5',q:'3C 不命中是哪三种？',a:'冷启（义务）、容量、冲突。'},
-{m:'L5',q:'哪个 trace 操作被忽略？',a:'I（取指），不参与命中统计。'},
-{m:'L5',q:'64×64 转置为何更难？',a:'同组冲突更严重，需 8×8 块、对角线块用局部变量暂存。'},
-{m:'L6',q:'如何避免 SIGCHLD 竞争？',a:'fork 前屏蔽 SIGCHLD（并 SIGINT/SIGTSTP），addjob 后恢复。'},
-{m:'L6',q:'子进程何时解除信号屏蔽？',a:'setpgid 之后、execve 之前，不能提前到 setpgid 前。'},
-{m:'L6',q:'waitfg 为何不用 waitpid？',a:'会与 handler 抢回收、可能永久阻塞；用 sleep(1) 轮询。'},
-{m:'L6',q:'bg 命令的作用？',a:'对已停止的后台作业发 SIGCONT 使其继续。'},
-{m:'L6',q:'handler 内能用 printf 吗？',a:'不能，只能用异步信号安全函数如 write、_exit。'},
-{m:'L7',q:'分配器返回指针对齐要求？',a:'16 字节对齐。'},
-{m:'L7',q:'边界标记（头+脚）的作用？',a:'让前后块定位与合并都是 O(1)。'},
-{m:'L7',q:'最佳适配的特点？',a:'利用率高但慢，并非最快；空间与吞吐存在取舍。'},
-{m:'L7',q:'realloc 搬家后旧块怎么办？',a:'自动释放旧块，调用者只需使用新指针。'},
-{m:'L8',q:'IPv4 与 IPv6 各多少位？',a:'IPv4 32 位，IPv6 128 位。'},
-{m:'L8',q:'/24 子网可用主机数？',a:'2^8 - 2 = 254（去掉网络号与广播地址）。'},
-{m:'L8',q:'addrinfo 链表如何释放？',a:'用 freeaddrinfo 整体释放，不能只 free 单个结点。'},
-{m:'L8',q:'TCP 支持广播吗？',a:'不支持；TCP 面向连接、可靠字节流。'}
-];
-
-const CHECKLIST=[
-{m:'L0',items:['默写 chmod 数值与 rwx 对应','区分 scp -P 与 ssh -p','说清 make 默认目标与模式规则','会用 objdump -d 与 -s -j .rodata']},
-{m:'L1',items:['手写 satMul2 溢出判据','推导 bitParity 折叠','拆解单精度浮点位并做 float_half','记住合法运算与常数限制']},
-{m:'L2',items:['解释 INT3 断点机制','用 gdb 读 phase_2 递推','看懂跳转表三条指令','说明金丝雀检测流程']},
-{m:'L3',items:['画出 getbuf 栈帧与 payload 布局','区分 CI 与 ROP 适用 target','说明 NX/金丝雀/ASLR 各自作用','处理 16 字节对齐']},
-{m:'L4',items:['写出 iopq 的三处 HCL','区分前递与 load-use stall','推导 c=cpe+2ac 取舍','优化 ncopy 消除停顿']},
-{m:'L5',items:['手算地址 tag/index/offset','模拟 L/S/M 命中与淘汰','解释 3C 不命中','写出分块转置并说明 64×64 技巧']},
-{m:'L6',items:['画出 fork 屏蔽时序','写 sigchld_handler 回收循环','说明 waitfg 正确写法','区分 fg/bg/jobs/kill/nohup']},
-{m:'L7',items:['画出块格式与对齐','比较三种查找策略','说明立即/延迟合并','记住 realloc/free/calloc 语义']},
-{m:'L8',items:['计算子网可用主机数','比较 TCP 与 UDP','写套接字服务器/客户端流程','说明并发模型与缓存线程安全']}
-];
-
-const COMMANDS=[
-{c:'gdb',cmd:'break / b',d:'下断点（函数名或 *地址）；断点首字节被换成 INT3(0xCC)'},
-{c:'gdb',cmd:'run / r',d:'运行程序，可带参数'},
-{c:'gdb',cmd:'nexti / ni',d:'单步一条指令，不进入函数'},
-{c:'gdb',cmd:'stepi / si',d:'单步一条指令，进入函数'},
-{c:'gdb',cmd:'continue / c',d:'继续运行到下一个断点'},
-{c:'gdb',cmd:'info registers',d:'查看通用寄存器、rip、eflags'},
-{c:'gdb',cmd:'p/x $rdi',d:'以十六进制打印寄存器的值'},
-{c:'gdb',cmd:'x/8xw $rdx',d:'把寄存器当地址，查看 8 个字（内存）'},
-{c:'gdb',cmd:'disassemble',d:'反汇编当前函数'},
-{c:'gdb',cmd:'backtrace / bt',d:'查看调用栈'},
-{c:'gdb',cmd:'watch expr',d:'监视表达式，值改变时停下'},
-{c:'gdb',cmd:'jump *addr',d:'跳到指定地址（可用来跳过函数）'},
-{c:'gdb',cmd:'finish',d:'运行到当前函数返回'},
-{c:'gcc',cmd:'gcc -Og -g',d:'保留调试信息的优化，适合 bomb/attack'},
-{c:'gcc',cmd:'gcc -S',d:'编译成汇编 .s'},
-{c:'gcc',cmd:'gcc -c foo.s',d:'汇编成目标文件 .o'},
-{c:'gcc',cmd:'gcc -O0 / -O2',d:'关闭 / 提高优化；反汇编与源码不一定一一对应'},
-{c:'objdump',cmd:'objdump -d',d:'反汇编代码段'},
-{c:'objdump',cmd:'objdump -t',d:'查看符号表'},
-{c:'objdump',cmd:'objdump -s -j .rodata',d:'查看只读数据（常量、字符串）'},
-{c:'objdump',cmd:'objdump -x',d:'查看 ELF 全部头信息'},
-{c:'make',cmd:'make',d:'未指定目标时执行第一条规则'},
-{c:'make',cmd:'make target',d:'构建指定目标，按依赖图更新'},
-{c:'make',cmd:'%.o: %.c',d:'模式规则，% 匹配词干'},
-{c:'make',cmd:'make clean',d:'清理产物（约定的伪目标）'},
-{c:'linux',cmd:'ls -alh',d:'列出全部(含隐藏)、长格式、易读大小'},
-{c:'linux',cmd:'cd -',d:'回到上一次所在目录'},
-{c:'linux',cmd:'chmod 755',d:'rwxr-xr-x；r=4 w=2 x=1'},
-{c:'linux',cmd:'rm -r / -d',d:'递归删除 / 删空目录'},
-{c:'linux',cmd:'grep -rn',d:'递归搜索并显示行号'},
-{c:'linux',cmd:'ps / kill',d:'查看进程 / 发送信号（默认 SIGTERM）'},
-{c:'linux',cmd:'jobs / fg / bg',d:'列作业 / 转前台 / 后台继续（发 SIGCONT）'},
-{c:'linux',cmd:'nohup',d:'忽略 SIGHUP，终端关闭后继续运行'},
-{c:'linux',cmd:'tar -xvf',d:'解包 handout.tar'},
-{c:'ssh',cmd:'ssh -p 2222',d:'指定端口（小写 -p）'},
-{c:'ssh',cmd:'scp -P 2222',d:'指定端口（大写 -P），源在前目标在后'},
-{c:'ssh',cmd:'ssh-keygen',d:'生成 id_rsa(私) / id_rsa.pub(公)'},
-{c:'ssh',cmd:'ssh-copy-id',d:'把公钥追加到服务器 authorized_keys'},
-{c:'tool',cmd:'valgrind --tool=lackey --trace-mem=yes',d:'生成 L/S/M/I 内存访问轨迹（Cache Lab）'},
-{c:'tool',cmd:'valgrind --leak-check=full',d:'检测内存泄漏（Malloc Lab）'},
-{c:'tool',cmd:'hex2raw',d:'十六进制文本转字节（Attack Lab），改输入不必重编译'},
-{c:'tool',cmd:'ldd',d:'查看共享库依赖'},
-{c:'tool',cmd:'nm',d:'查看符号表'},
-{c:'tool',cmd:'readelf',d:'查看 ELF 结构'},
-{c:'tool',cmd:'strings',d:'扫出二进制中的可打印常量串'},
-{c:'tool',cmd:'xxd / hexdump',d:'以十六进制查看文件字节'}
-];
-
-const RESOURCES=[
-{g:'官方 · CMU CS:APP',items:[
- {t:'CS:APP 官方 Lab 总览',d:'8 个 Lab 的官方说明、handout 与 writeup 入口。',u:'http://csapp.cs.cmu.edu/3e/labs.html'},
- {t:'CS:APP 教材官网',d:'《Computer Systems: A Programmer’s Perspective》配套资源。',u:'http://csapp.cs.cmu.edu/'},
- {t:'官方勘误表',d:'ch1–12 与附录的 errata，引用结论前先核对。',u:'http://csapp.cs.cmu.edu/3e/errata.html'},
- {t:'CMU 15-213 课表',d:'原版课程进度与 Lab 安排，对照复习节奏。',u:'https://www.cs.cmu.edu/~213/schedule.html'}
+/* ================= COMPARISON MATRIX DATA ================= */
+const COMPARISONS=[
+{tag:'L0',hue:'var(--L0)',title:'易混命令与工具分工',head:['对象','核心区别 / 必背细节'],rows:[
+  ['<code>ssh -p</code> vs <code>scp -P</code>','ssh 端口<b>小写 -p</b>；scp 端口<b>大写 -P</b>'],
+  ['<code>rm -d</code> vs <code>rmdir</code>','两者都能删空目录；删非空目录用 <code>rm -r</code>'],
+  ['<code>objdump -d</code> vs <code>-s -j</code>','<code>-d</code> 反汇编指令；<code>-s -j .rodata</code> 看只读常量字节'],
+  ['<code>ldd</code> / <code>nm</code> / <code>readelf</code>','ldd 查共享库依赖；nm 看符号表；readelf 看 ELF 全结构']
 ]},
-{g:'官方 Writeup（PDF）',items:[
- {t:'Data Lab',d:'受限 C 实现逻辑/补码/浮点函数。',u:'http://csapp.cs.cmu.edu/3e/datalab.pdf'},
- {t:'Bomb Lab',d:'反汇编 + 逆向专属炸弹，求 6 个字符串。',u:'http://csapp.cs.cmu.edu/3e/bomblab.pdf'},
- {t:'Attack Lab',d:'x86-64 缓冲区溢出，CI 与 ROP。',u:'http://csapp.cs.cmu.edu/3e/attacklab.pdf'},
- {t:'Architecture Lab',d:'改函数与处理器设计以最小化 CPE。',u:'http://csapp.cs.cmu.edu/3e/archlab.pdf'},
- {t:'Cache Lab',d:'缓存模拟器 + 矩阵转置优化。',u:'http://csapp.cs.cmu.edu/3e/cachelab.pdf'},
- {t:'Shell Lab',d:'带作业控制的 Unix shell，进程与信号。',u:'http://csapp.cs.cmu.edu/3e/shlab.pdf'},
- {t:'Malloc Lab',d:'malloc/free/realloc，时空权衡。',u:'http://csapp.cs.cmu.edu/3e/malloclab.pdf'},
- {t:'Proxy Lab',d:'并发缓存 Web 代理，网络/字节序/同步。',u:'http://csapp.cs.cmu.edu/3e/proxylab.pdf'}
+{tag:'L2 / L3',hue:'var(--L3)',title:'Attack Lab 三大防御与 Target 矩阵',head:['机制 / 目标','作用原理与绕过方式'],rows:[
+  ['<b>Stack Canary</b>','<code>%fs:0x28</code> 随机值放栈帧高位，返回前比对，防覆写返回地址（<code>starget</code>）'],
+  ['<b>NX（不可执行栈）</b>','硬件页表标记栈不可执行，<b>真正阻止栈上跑注入代码</b>（<code>rtarget</code>）'],
+  ['<b>ASLR</b>','随机化栈/堆/共享库加载地址，防硬编码跳转地址（<code>rtarget</code>）'],
+  ['<b>CI vs ROP</b>','<code>ctarget</code> 无随机化可 CI；<code>rtarget</code> 有 ASLR+NX 必须 ROP']
 ]},
-{g:'笔记与 Writeup',items:[
- {t:'Arthals · ICS Lab 系列',d:'PKU 专属：8 篇 Lab 博客，含 PKU 函数集与踩坑（Data/Bomb/Attack/Arch/Cache/Tsh/Malloc/Proxy）。',u:'https://arthals.ink/blog/data-lab'},
- {t:'Hansimov · CS:APP 中文',d:'中文九实验总览与章节笔记。',u:'https://hansimov.gitbook.io/csapp/labs/labs-overview'},
- {t:'小土刀 · CS:APP Lab',d:'只给提示不给答案的解题引导。',u:'https://wdxtub.com/csapp/thick-csapp-lab-0/2016/04/16/'},
- {t:'CSAPP-3e-Solutions',d:'英文全 Lab 解答，Docker/x64 构建。',u:'https://github.com/DreamAndDead/CSAPP-3e-Solutions'}
+{tag:'L2',hue:'var(--L2)',title:'GDB 查看命令精准区分',head:['命令','含义（极易混！）'],rows:[
+  ['<code>p/x $rdi</code>','打印寄存器 <code>%rdi</code> <b>里面存的值</b>'],
+  ['<code>x/s $rdi</code>','把 <code>%rdi</code> 的值当<b>内存地址</b>，打印该处的字符串'],
+  ['<code>ni</code> vs <code>si</code>','<code>ni</code> 跳过函数调用（不进入）；<code>si</code> 步入函数内部'],
+  ['<code>break *addr</code>','首字节改 <code>INT3 (0xCC)</code> 暂停，<b>不会</b>跳过函数']
 ]},
-{g:'PKU 课程仓库（学生整理 · 非官方）',items:[
- {t:'PKU ICS 2025 秋 Lab',d:'8 个文件夹各含 README + 官方 PDF + 初始 tar，最贴近当前学期。',u:'https://github.com/Staaaaaaaaar/PKU-ICS-2025Fall-Lab'},
- {t:'PKU ICS 2023 秋',d:'8 Lab + 期中/期末复习细节 + 往年题（本素材库上游）。',u:'https://github.com/zhuozhiyongde/Introduction-to-Computer-System-2023Fall-PKU'},
- {t:'CS-icez · 满分代码',d:'PKU 2022 秋 data/arch/cache/malloc 满分实现。',u:'https://github.com/CS-icez/introduction-to-computer-systems'},
- {t:'北大计算机教学实验中心',d:'官方背景：负责 CMU 引进《计算机系统导论》实验平台运维。',u:'https://center.pku.edu.cn/sysjs/'}
+{tag:'L4 / L5',hue:'var(--L5)',title:'Cache 写策略与 3C 不命中',head:['分类','行为与常见搭配'],rows:[
+  ['<b>Write-back + Write-alloc</b>','写命中只改 Cache 并标脏，淘汰才写回；写不命中先载入块再写（主流）'],
+  ['<b>Write-through + No-alloc</b>','写命中同时写 Cache 和内存；写不命中直接写内存不进 Cache'],
+  ['<b>3C 不命中</b>','冷启（首次访问）/ 容量（工作集 &gt; 缓存）/ 冲突（同组互逐）'],
+  ['<b>Trace <code>I/L/S/M</code></b>','<code>I</code> 忽略；<code>L/S</code> 各 1 次；<code>M</code> = L+S 共 <b>2 次</b>']
 ]},
-{g:'工具速查',items:[
- {t:'GNU GDB 官方文档',d:'断点、寄存器、内存查看的权威用法。',u:'https://sourceware.org/gdb/documentation/'},
- {t:'GDB Cheat Sheet (PDF)',d:'一页速查：x/Nfu、info registers、disas。',u:'https://darkdust.net/files/GDB%20Cheat%20Sheet.pdf'},
- {t:'100-gdb-tips',d:'中文 GDB 技巧集。',u:'https://github.com/hellogcc/100-gdb-tips'}
+{tag:'L6',hue:'var(--L6)',title:'Shell Lab 信号与回收机制',head:['函数 / 选项','正确用法与禁区'],rows:[
+  ['<code>waitpid</code> 标志','<code>WNOHANG | WUNTRACED | WCONTINUED</code> + <b>while 循环</b>'],
+  ['<code>waitfg</code>','用 <code>sigsuspend</code> 或 <code>sleep</code> 轮询；<b>禁调 waitpid</b>'],
+  ['<code>kill(-pid, sig)</code>','<b>负号</b>发给整个进程组；正号只发给单个进程'],
+  ['异步信号安全','Handler 内只用 <code>write/_exit/waitpid</code>；<b>禁 printf/malloc</b>']
 ]},
-{g:'本站 · 刷题与速查',items:[
- {t:'50 题全卷刷题台',d:'2025 LAB 真题，自动判分 + 逐题解析 + 进度保存。',u:'./practice/',internal:true},
- {t:'公式与判据速查',d:'溢出 / 浮点 / Cache / Malloc / 架构 / 子网。',u:'#formulas',internal:true},
- {t:'命令速查（可搜索）',d:'gdb / gcc / objdump / make / Linux / SSH。',u:'#cmd-widget',internal:true},
- {t:'自测闪卡',d:'42 张考点卡，翻面自测、本地记录掌握度。',u:'#flashcards',internal:true}
+{tag:'L7 / L8',hue:'var(--L8)',title:'Malloc 策略与 TCP / UDP 对比',head:['对比项','关键结论'],rows:[
+  ['First / Next / Best-fit','First 快/前部碎片；Next 更快/利用率差；Best 利用率高/<b>最慢</b>'],
+  ['Malloc 64 位对齐与偏移','返回指针 <b>16B 对齐</b>；堆 ≤ 2<sup>32</sup>B 可用 <b>32 位偏移</b>'],
+  ['<b>TCP</b>','面向连接、可靠字节流、有拥塞控制、<b>不支持广播</b>'],
+  ['<b>UDP</b>','无连接、不可靠、<b>保留消息边界</b>、支持广播/组播']
 ]}
 ];
 
-/* ================= RENDER: map + dossiers ================= */
-function diffDots(n,hue){let s='<span class="diff">难度 ';for(let i=0;i<5;i++)s+='<i class="'+(i<n?'on':'')+'"></i>';return s+'</span>';}
-function ring(pct,hue){const r=15,c=2*Math.PI*r,off=c*(1-pct);
- return '<svg class="ring" viewBox="0 0 38 38"><circle cx="19" cy="19" r="'+r+'" fill="none" stroke="#223047" stroke-width="4"/><circle cx="19" cy="19" r="'+r+'" fill="none" stroke="'+hue+'" stroke-width="4" stroke-linecap="round" stroke-dasharray="'+c+'" stroke-dashoffset="'+off+'" transform="rotate(-90 19 19)"/><text x="19" y="22" text-anchor="middle" font-size="9" font-family="monospace" fill="#93a4bd">'+Math.round(pct*100)+'</text></svg>';}
+/* ================= FORMULAS DATA (10 CARDS) ================= */
+const FORMULAS=[
+{hue:'L1',t:'补码与溢出判据',eq:'Tmin = -2<sup>w-1</sup> ，Tmax = 2<sup>w-1</sup>-1<br>取负 = <b>~x + 1</b> ，判等 = <b>!(x ^ y)</b><br>乘 2 溢出 = <b>(x ^ (x&lt;&lt;1)) &gt;&gt; 31</b>',p:'饱和乘 2：溢出时正数→Tmax，负数→Tmin；sat = (x>>31) ^ 0x7FFFFFFF。'},
+{hue:'L1',t:'IEEE-754 单精度浮点',eq:'规格化 = (-1)<sup>s</sup> × 1.M × 2<sup>E-127</sup>（1≤E≤254）<br>非规格化 = (-1)<sup>s</sup> × 0.M × 2<sup>-126</sup>（E=0）<br>向偶数舍入(右移1位)：<b>(frac &amp; 3) == 3</b> 进位',p:'1 位符号 + 8 位阶码(偏置 127) + 23 位尾数；E=255 时 M=0 为 ±∞，M≠0 为 NaN。'},
+{hue:'L0',t:'Linux 权限八进制',eq:'<b>r = 4 ，w = 2 ，x = 1</b><br>755 = rwxr-xr-x ，644 = rw-r--r--<br>600 = rw-------（SSH 私钥必须）',p:'三位依次对应：所有者(u) / 所属组(g) / 其他人(o)。'},
+{hue:'L3',t:'Attack Lab 栈帧与对齐',eq:'getbuf 帧 = <b>0x38 (56B) + 8B (ret) = 0x40</b><br>call 前 <b>%rsp % 16 == 0</b><br>进函数时 <b>%rsp % 16 == 8</b>',p:'ROP 链破坏 16B 对齐导致 SSE 指令段错误时，多插一个 ret gadget 即可。'},
+{hue:'L4',t:'Arch Lab 评分与流水线惩罚',eq:'PKU Part C：<b>c = cpe + 2·ac</b><br>Load-Use 停顿 = <b>1 拍</b><br>分支预测错 = <b>2 拍</b> ，ret = <b>3 拍</b>',p:'ac 权重是 cpe 的 2 倍；优先缩短关键路径降 ac，配合循环展开消 Load-Use。'},
+{hue:'L5',t:'Cache 地址切分与 AMAT',eq:'b = log<sub>2</sub>B ，s = log<sub>2</sub>S ，t = m - s - b<br>set = (addr &gt;&gt; b) &amp; ((1&lt;&lt;s)-1)<br><b>AMAT = T<sub>hit</sub> + MissRate × MissPenalty</b>',p:'低位到高位依次为：block offset | set index | tag。'},
+{hue:'L5',t:'Cache Lab Part B 固定参数',eq:'s = 5 (S=32 组) ，E = 1 (直接映射)<br>b = 5 (B=32B = <b>8 个 int</b>)<br>总容量 = 32 × 32B = <b>1 KB</b>',p:'32×32 每 8 行同组冲突；64×64 每 4 行同组冲突！'},
+{hue:'L7',t:'Malloc 性能与对齐',eq:'利用率 = Σ有效载荷 / 堆峰值大小<br>吞吐量 = 操作数 / 时间<br>返回指针 <b>16 字节对齐</b> ，堆 ≤ <b>2<sup>32</sup> B</b>',p:'利用堆 ≤ 4GB 可用 32 位偏移代替 64 位指针，已分配块可省去 Footer。'},
+{hue:'L8',t:'CIDR 子网与私网地址',eq:'可用主机 = <b>2<sup>(32 - 前缀)</sup> - 2</b><br>/24 → 254 ，/16 → 65534<br>私网：10/8 ，172.16/12 ，192.168/16',p:'减 2 去掉网络地址与广播地址；IPv4 32 位，IPv6 128 位。'},
+{hue:'L8',t:'Proxy Lab 缓存与并发上限',eq:'MAX_CACHE_SIZE = <b>1 MiB</b> (1049000 B)<br>MAX_OBJECT_SIZE = <b>100 KiB</b> (102400 B)<br>必加：<b>signal(SIGPIPE, SIG_IGN)</b>',p:'工作线程必须 pthread_detach，传 connfd 用 malloc 避竞态。'}
+];
 
-const ckState=store.get('icslab.checklist',{});
-function groupProgress(m){const g=CHECKLIST.find(x=>x.m===m);let done=0;g.items.forEach((_,i)=>{if(ckState[m+'-'+i])done++;});return done/g.items.length;}
+/* ================= 72 FLASHCARDS (8 PER MODULE) ================= */
+const CARDS=[
+// L0 (8)
+{m:'L0',q:'chmod 755 file.py 对应哪三组权限？',a:'所有者 rwx(7)、所属组 r-x(5)、其他人 r-x(5)（r=4, w=2, x=1）。'},
+{m:'L0',q:'scp 和 ssh 指定非默认端口的参数有何区别？',a:'scp 用大写 -P（如 scp -P 2222），ssh 用小写 -p（如 ssh -p 2222）。'},
+{m:'L0',q:'cd -、cd ~、cd .. 分别切换到哪里？',a:'cd - 回到上一次所在目录；cd ~ 回到用户主目录；cd .. 回到父目录。'},
+{m:'L0',q:'「删除空目录只能用 rmdir」这句话对吗？',a:'错！rm -d 也可以删除空目录，rm -r 则递归删除非空目录。'},
+{m:'L0',q:'ssh-keygen 生成的公钥和私钥分别应存放在哪里？',a:'私钥留本地（权限 600，绝不上传）；公钥 .pub 追加到远端服务器的 ~/.ssh/authorized_keys。'},
+{m:'L0',q:'Makefile 中 %.o: %.c 的 % 是什么？未指定目标执行哪条？',a:'% 是模式规则的词干（stem）通配符；未指定目标时默认执行文件中的第一条规则，按依赖图重建。'},
+{m:'L0',q:'binutils 中 ldd / nm / readelf / objdump -d 各自看什么？',a:'ldd 查动态库依赖；nm 看符号表；readelf 看 ELF 头/节/符号；objdump -d 反汇编代码段。'},
+{m:'L0',q:'反汇编结果与高级语言源码是否一一对应？为什么？',a:'不保证一一对应：编译器优化（内联、循环展开、指令重排）、变长指令、数据与代码混杂都会打破对应。'},
+// L1 (8)
+{m:'L1',q:'Data Lab 整数题合法的 8 个运算符和常数限制是什么？',a:'仅允许 ! ~ & ^ | + << >>；常数限 0x00–0xFF；禁止减乘除、比较运算符与分支循环。'},
+{m:'L1',q:'satMul2(x) 如何用位运算判断是否溢出？',a:'(x ^ (x << 1)) >> 31。乘 2 前后符号位改变即溢出（结果为全 1，否则全 0）。'},
+{m:'L1',q:'bitParity(x) 判断 0 的个数是否为奇数，为何可直接异或折叠？',a:'32 位中 0 与 1 的个数之和为偶数 32，奇偶性完全相同；逐次右移 16/8/4/2/1 位异或折叠后取 x & 1。'},
+{m:'L1',q:'如何合法构造 0xAAAAAAAA（oddBits）而不违反 0x00–0xFF 限制？',a:'先用 a = 0xAA | (0xAA << 8) 拼出 16 位，再 return a | (a << 16)。'},
+{m:'L1',q:'IEEE-754 单精度浮点的位划分、偏置和规格化阶码范围？',a:'1 位符号 + 8 位阶码（偏置 127）+ 23 位尾数；规格化阶码为 1–254。'},
+{m:'L1',q:'单精度非规格化数的阶码与真值公式是什么？',a:'阶码全 0（E=0），无隐含前导 1，真值为 (-1)^s × 0.M × 2^(-126)。'},
+{m:'L1',q:'float_half 在 exp == 1 或 exp == 0 时如何处理舍入？',a:'右移 1 位（exp==1 时把 0x00FFFFFF 一起右移自然补入隐含 1），当且仅当最低两位 (uf & 3) == 3 时进位 +1（向偶数舍入）。'},
+{m:'L1',q:'byteSwap(x, n, m) 中第 n 字节的右移位数怎么算？',a:'n << 3（即 n × 8），禁止用乘法所以左移 3 位。'},
+// L2 (8)
+{m:'L2',q:'GDB 软件断点在底层是如何实现的？',a:'把目标指令首字节替换为 INT3 (0xCC)，执行触发陷阱交权给 GDB；恢复时写回原字节并将 %rip 回退 1。'},
+{m:'L2',q:'GDB 中 p/x $rdi 与 x/x $rdi 有何本质区别？',a:'p/x $rdi 打印寄存器自身的值；x/x $rdi 把 $rdi 当作内存地址去查看该地址处的内存内容。'},
+{m:'L2',q:'GDB 中 ni、si、finish 分别做什么？',a:'ni 单步一条指令不进函数；si 单步一条指令进入函数；finish 运行到当前函数返回。'},
+{m:'L2',q:'在 Bomb Lab 中能否用 LD_PRELOAD 替换 strings_not_equal 拆弹？',a:'不能！strings_not_equal 是编译进 bomb 本体的内部函数，不是 libc 共享库函数。'},
+{m:'L2',q:'x86-64 前 6 个整型参数依次放在哪 6 个寄存器？',a:'%rdi、%rsi、%rdx、%rcx、%r8、%r9；返回值放在 %rax。'},
+{m:'L2',q:'Bomb Lab phase_3 跳转表为何用 movslq (%rdx,%rax,4), %rax？',a:'表里存的是 32 位有符号相对偏移，movslq 符号扩展到 64 位后再与表基址 %rdx 相加，最后 jmp *%rax。'},
+{m:'L2',q:'汇编中 lea -0x1(%rdx,%rdx,1), %eax 计算什么？会改条件码吗？',a:'计算 2*%rdx - 1；lea 只做算术不访存，且不修改任何条件码（ZF/SF/OF/CF）。'},
+{m:'L2',q:'栈保护金丝雀（Canary）从哪里读取？被篡改后调用什么？',a:'从 %fs:0x28 读取并存入栈帧，函数返回前异或/相减比对，不等则调用 __stack_chk_fail。'},
+// L3 (8)
+{m:'L3',q:'Attack Lab 中 hex2raw 的作用是什么？改输入需要重编译吗？',a:'把十六进制文本转为原始二进制字节流；修改攻击输入只需重跑 hex2raw，无需重新编译。'},
+{m:'L3',q:'getbuf 中 sub $0x38, %rsp，call 完成后其栈帧总大小是多少？',a:'0x38 (56B) + call 压入的 8B 返回地址 = 0x40 (64 字节)。'},
+{m:'L3',q:'ctarget、starget、rtarget 三者的防御机制有何不同？',a:'ctarget 无 ASLR/NX/Canary（可 CI）；starget 有 Canary；rtarget 有 ASLR + NX（必须 ROP）。'},
+{m:'L3',q:'真正阻止在栈上执行注入代码的防御机制是金丝雀还是 NX？',a:'NX（不可执行栈位）！金丝雀是检测返回地址是否被覆写，ASLR 是随机化内存地址。'},
+{m:'L3',q:'touch2 和 touch3 对 %rdi 参数的要求有何区别？',a:'touch2 传 32 位整型 cookie 值；touch3 传 cookie 十六进制 ASCII 字符串的首地址（strncmp 比较 9 字节含 \\0）。'},
+{m:'L3',q:'为什么 touch3 的 cookie 字符串不能放在 getbuf 缓冲区内？',a:'touch3 调用 hexmatch 时会开辟新栈帧，压栈会覆盖掉 getbuf 低地址缓冲区里的字符串；应放在返回地址之上。'},
+{m:'L3',q:'为什么构造 ROP 链时有时需要多插一个 ret gadget？',a:'调整 %rsp 满足 x86-64 ABI 的 16 字节对齐要求，避免后续函数内的 SSE 指令（如 movaps）触发段错误。'},
+{m:'L3',q:'ROP 攻击为何能绕过 NX（不可执行栈）？',a:'ROP 不在栈上执行代码，而是在栈上放已有代码段中以 ret(0xc3) 结尾的 gadget 地址，逐段拼出所需逻辑。'},
+// L4 (8)
+{m:'L4',q:'在 SEQ 的 HCL 中实现 iopq V, rB 需要修改哪三处核心信号？',a:'dstE（写回 rB）、aluA（选立即数 valC）、alufun（由 ifun 决定）；srcA/aluB 无需改（rB 默认走 aluB）。'},
+{m:'L4',q:'Arch Lab Part B 处理器架构是如何一步步演进的？',a:'SEQ → pipe_s1 → pipe_s2 → pipe_s3 → pipe_s4 → pipe_std（带分支预测与前递的标准五级流水线）。'},
+{m:'L4',q:'「增加寄存器可以解决流水线数据冒险」对吗？正确手段是什么？',a:'错！解决数据冒险靠数据前递（Forwarding）和暂停/插气泡（Stall/Bubble）。'},
+{m:'L4',q:'什么是 Load-Use 冒险？pipe_std 如何处理？',a:'mrmovq/popq 后紧跟使用其读出结果的指令；数据在 M 阶段末才就绪，无法只靠前递，必须停顿 1 拍（F/D stall, E bubble）。'},
+{m:'L4',q:'pipe_std 对条件跳转的默认预测策略是什么？预测错代价几拍？',a:'静态预测总是跳转（Predict Taken）；预测错误在 E 阶段发现，冲刷 2 条指令（损失 2 个周期）。'},
+{m:'L4',q:'PKU Arch Lab Part C 的综合评分公式是什么？',a:'c = cpe + 2·ac（ac 架构成本权重是 cpe 的 2 倍，优先缩短关键路径降 ac 收益最大）。'},
+{m:'L4',q:'ncopy.ys 中如何用软件调度消除 Load-Use 停顿？',a:'循环展开后，把两条独立的 mrmovq 连续写在一起（或在 mrmovq 与使用指令间插入无关的 iaddq），填满 1 拍空隙。'},
+{m:'L4',q:'指令条数更少的 ncopy.ys 是否一定 CPE 更低？',a:'不一定！关键看流水线气泡（Load-Use 停顿、分支预测失败冲刷），展开往往增加代码量但大幅降低 CPE。'},
+// L5 (8)
+{m:'L5',q:'Cache Lab 中 valgrind 的主要用途是什么？',a:'用 valgrind --tool=lackey --trace-mem=yes 捕获程序运行时的内存访问轨迹（trace），供 csim 模拟。'},
+{m:'L5',q:'Valgrind trace 中的 I、L、S、M 四种操作各如何计次？',a:'I（取指）直接忽略；L（读）与 S（写）各计 1 次；M（修改）= L + S 计 2 次（第二次必 hit）。'},
+{m:'L5',q:'csim.c 推荐使用哪个 C 库函数解析 -s -E -b -t 命令行参数？',a:'getopt(argc, argv, "hvs:E:b:t:")。'},
+{m:'L5',q:'给定 (s, E, b)，如何从 64 位地址 addr 中提取 set index 和 tag？',a:'set = (addr >> b) & ((1ULL << s) - 1)；tag = addr >> (s + b)。'},
+{m:'L5',q:'什么是 3C Cache 不命中？',a:'Compulsory（冷启/首次访问）、Capacity（工作集超总容量）、Conflict（同组映射互相驱逐）。'},
+{m:'L5',q:'写回（Write-back）与直写（Write-through）通常各配哪种写不命中策略？',a:'写回通常配写分配（Write-allocate）；直写通常配非写分配（No-write-allocate）。'},
+{m:'L5',q:'朴素转置 B[j][i] = A[i][j] 为何 miss 极多？',a:'写 B 时按列跳跃访问（步长 N），空间局部性极差，每次写入都可能触发 Cache Miss。'},
+{m:'L5',q:'Cache Lab Part B（s=5,E=1,b=5）中 32×32 对角线块为何自冲突？如何解？',a:'每 8 行映射回同一组，对角线块 A 与 B 同组抖动；用 8 个局部变量一次读出 A 的一整行再写 B 即可消除。'},
+// L6 (8)
+{m:'L6',q:'tsh 与真实 Linux shell 相比不支持哪些特性？',a:'不支持变量展开、通配符、PATH 路径搜索（execve 需全路径）等。'},
+{m:'L6',q:'为何要在 fork 之前屏蔽 SIGCHLD？何时解除？',a:'防止子进程在父进程 addjob 之前就退出导致 deletejob 先执行；父进程在 addjob 后解除，子进程在 setpgid 后、execve 前解除。'},
+{m:'L6',q:'子进程为何必须在 execve 之前调用 setpgid(0, 0)？',a:'将子进程放入独立进程组，避免用户在终端按 Ctrl-C/Ctrl-Z 时把 tsh 自身也终止或暂停。'},
+{m:'L6',q:'sigchld_handler 为何必须用 while 循环调用 waitpid？',a:'Unix 标准信号不排队，多个子进程同时退出可能只递送一个 SIGCHLD，必须用 while + WNOHANG 一次收净。'},
+{m:'L6',q:'waitpid(-1, &status, WNOHANG | WUNTRACED | WCONTINUED) 各标志含义？',a:'WNOHANG 非阻塞；WUNTRACED 捕获暂停子进程；WCONTINUED 捕获 SIGCONT 恢复的子进程。'},
+{m:'L6',q:'waitfg 为何不能直接调用 waitpid 等待前台作业？',a:'会与 sigchld_handler 争抢回收同一子进程，甚至导致永久阻塞；应用 sigsuspend 或 sleep 轮询。'},
+{m:'L6',q:'为什么信号处理函数内不能调用 printf 或 malloc？必须保存什么？',a:'printf/malloc 不是异步信号安全的（可能死锁或破坏堆）；只能用 write/_exit 等，且入口/出口须保存和恢复 errno。'},
+{m:'L6',q:'bg、kill、nohup 三个内建命令的核心动作是什么？',a:'bg 向已停止作业发 SIGCONT；kill 发 SIGTERM；nohup 忽略 SIGHUP 信号。'},
+// L7 (8)
+{m:'L7',q:'Malloc Lab 返回的指针必须满足多少字节对齐？',a:'16 字节对齐（64 位 x86-64 环境，不是 8 字节）。'},
+{m:'L7',q:'Malloc Lab 中允许调用哪些函数扩堆？哪些库函数被禁止？',a:'只能调用框架提供的 mem_sbrk 扩堆；严禁调用 libc 的 malloc/free/realloc/calloc/sbrk/mmap。'},
+{m:'L7',q:'64 位 Malloc Lab 中为何可以用 32 位（4 字节）存空闲链表指针？',a:'Writeup 保证堆最大不超过 2^32 字节（4 GB），因此可用相对 heap_base 的 32 位偏移代替 64 位指针。'},
+{m:'L7',q:'边界标记（Header + Footer）的作用是什么？如何优化掉已分配块的 Footer？',a:'Footer 让向前合并为 O(1)；把前块分配状态存入当前块 Header 的 prev_alloc 位即可去掉已分配块的 Footer。'},
+{m:'L7',q:'First-fit、Next-fit、Best-fit 三种查找策略在速度与利用率上如何对比？',a:'Next-fit 最快但利用率差；First-fit 较快但前部易积碎片；Best-fit 利用率高但最慢。'},
+{m:'L7',q:'内部碎片与外部碎片有何区别？',a:'内部碎片是已分配块大于请求（对齐/头部/最小块）；外部碎片是总空闲够大但分散放不下大块请求。'},
+{m:'L7',q:'free(NULL)、realloc(ptr, 0)、realloc 搬家后的语义是什么？',a:'free(NULL) 合法无操作；realloc(ptr, 0) 等价释放；realloc 搬家后自动释放旧块。'},
+{m:'L7',q:'Malloc Lab 综合评分看哪两个核心指标？',a:'空间利用率（Σ有效载荷 / 堆峰值大小）与吞吐量（每秒操作数），二者常需权衡。'},
+// L8 (8)
+{m:'L8',q:'IPv4 和 IPv6 的地址长度分别是多少位？',a:'IPv4 为 32 位，IPv6 为 128 位。'},
+{m:'L8',q:'192.168.1.100/24 子网中可用主机地址有多少个？',a:'2^(32-24) - 2 = 254 个（去掉全 0 网络地址和全 1 广播地址）。'},
+{m:'L8',q:'10.7.74.125 属于哪类地址？三大私有网段是什么？',a:'属于私有地址（10.0.0.0/8）且同时是有类 A 类；三大私网为 10/8、172.16/12、192.168/16。'},
+{m:'L8',q:'TCP 和 UDP 在连接性、消息边界、广播支持上有何区别？',a:'TCP 面向连接、可靠字节流（无边界）、不支持广播；UDP 无连接、不可靠、保留消息边界、支持广播。'},
+{m:'L8',q:'getaddrinfo 返回的链表应如何释放？能直接 free(res) 吗？',a:'必须调用 freeaddrinfo(res) 整体释放；直接 free(res) 只释首节点会内存泄漏。'},
+{m:'L8',q:'TCP 服务器建立监听的完整系统调用顺序是什么？',a:'getaddrinfo → socket → setsockopt(SO_REUSEADDR) → bind → listen → accept。'},
+{m:'L8',q:'Proxy Lab 中为何必须在 main 开头调用 signal(SIGPIPE, SIG_IGN)？',a:'若客户端提前断开，代理向其 socket 写入会触发 SIGPIPE，默认行为直接终止整个代理进程。'},
+{m:'L8',q:'多线程代理中，如何安全地把 connfd 传给新线程并避免资源泄漏？',a:'为每个连接 malloc(sizeof(int)) 独立存 connfd 传参（子线程里 free），并调用 pthread_detach(pthread_self())。'}
+];
 
-function renderMap(){
- const map=$('#map');map.innerHTML='';
- MODULES.forEach(m=>{
-  const a=el('a','mcard reveal');a.href='#mod-'+m.code;a.style.setProperty('--hue',HUES[m.code]);
-  a.innerHTML='<div class="top"><span class="code">'+m.code+'</span><h3>'+m.name+'</h3>'+ring(groupProgress(m.code),HUES[m.code])+'</div>'
-   +'<div class="en">'+m.en+'</div>'
-   +'<div class="meta"><span><b>'+m.count+'</b> 题</span><span><b>'+m.score+'</b> 分</span><span>'+m.range+'</span></div>'
-   +'<div class="topics">'+m.topics.map(t=>'<span>'+t+'</span>').join('')+'</div>'
-   +diffDots(m.diff,HUES[m.code]);
-  map.appendChild(a);
- });
-}
-function renderDossiers(){
- const wrap=$('#dossiers');wrap.innerHTML='';
- MODULES.forEach(m=>{
-  const d=el('article','dossier reveal');d.id='mod-'+m.code;d.style.setProperty('--hue',HUES[m.code]);
-  let html='<div class="d-head"><span class="code">'+m.code+'</span><h3>'+m.name+'</h3><span class="en">'+m.en+'</span></div>'
-   +'<div class="d-meta"><span><b>'+m.score+'</b> 分</span><span><b>'+m.count+'</b> 题</span><span>真题 '+m.range+'</span><span>难度 '+m.diff+'/5</span></div>'
-   +'<p class="d-summary">'+m.summary+'</p>'
-   +'<div class="d-cols"><div class="d-col points"><h4>◈ 核心考点</h4><ul>'+m.points.map(p=>'<li>'+p+'</li>').join('')+'</ul></div>'
-   +'<div class="d-col pits"><h4>⚠ 易错陷阱</h4><ul>'+m.pits.map(p=>'<li>'+p+'</li>').join('')+'</ul></div></div>';
-  m.snippets.forEach(c=>{html+='<details class="code"><summary>'+c.title+' · '+c.lang+'</summary><pre><code></code></pre></details>';});
-  if(m.formula)html+='<div class="d-formula">'+m.formula+'</div>';
-  html+='<div class="d-links">'+m.links.map(l=>'<a href="'+l.u+'"'+(l.u.startsWith('http')?' target="_blank" rel="noopener"':'')+'>'+l.t+' ↗</a>').join('')+'</div>';
-  d.innerHTML=html;
-  // fill code via textContent (safe escaping)
-  const codes=$$('details.code code',d);m.snippets.forEach((c,i)=>{codes[i].textContent=c.body;});
-  wrap.appendChild(d);
- });
-}
-function renderFormulas(){
- const w=$('#fcards');w.innerHTML='';
- FORMULAS.forEach(f=>{const c=el('div','fcard reveal');c.style.setProperty('--hue',HUES[f.hue]);
-  c.innerHTML='<h4>'+f.t+'</h4><div class="eq">'+f.eq+'</div><p>'+f.p+'</p>';w.appendChild(c);});
-}
+/* ================= CHECKLIST (45 ITEMS) ================= */
+const CHECKLIST=[
+{m:'L0',items:['默写 chmod 755/644/600 与 rwx 对应','分清 scp -P（大写）与 ssh -p（小写）','说清 Makefile 默认目标、依赖图、%.o:%.c 与自动变量','区分 objdump / readelf / nm / ldd / strings 用途','记住 SSH 公私钥存放位置与权限要求']},
+{m:'L1',items:['熟记 Data Lab 8 个合法运算符与 0x00–0xFF 限制','手写 satMul2 溢出判据与 bitParity 折叠','掌握 IEEE-754 单精度四类编码与偏置 127','推导 float_half 规格化→非规格化与向偶数舍入','掌握 byteSwap 位移与拼装 32 位大掩码技巧']},
+{m:'L2',items:['讲清 GDB 软件断点 INT3 (0xCC) 替换与 %rip 回退','区分 p/x $reg 与 x/x $reg、ni 与 si','背熟 x86-64 前 6 个参数寄存器与调用约定','看懂 phase_2 递推与 phase_3 跳转表 movslq 逻辑','说清 %fs:0x28 栈金丝雀检测流程']},
+{m:'L3',items:['算出 getbuf 栈帧 0x38 + 8 = 0x40 与 payload 布局','精准区分 Canary / NX / ASLR 三大防御各自作用','区分 ctarget / starget / rtarget 适用攻击手段','理解 touch3 传字符串地址、strncmp 9 字节与栈覆盖陷阱','掌握 16 字节对齐与补 ret gadget 的原理']},
+{m:'L4',items:['写出 iopq V, rB 的三处 HCL（dstE/aluA/alufun）','理清 SEQ→pipe_s1..s4→pipe_std 演进与六阶段','区分前递与 Load-Use 必停 1 拍、错预测 2 拍、ret 3 拍','理解 PKU 评分 c = cpe + 2·ac 及降 ac 优先策略','掌握 ncopy 循环展开与交错调度消 Load-Use']},
+{m:'L5',items:['手算 64 位地址的 tag / set index / block offset','记住 Trace 中 I 忽略、M = L+S 两次访问与 getopt 用法','分清 3C 不命中与写回/写分配、直写/非写分配','理解朴素转置写 B 按列跳导致局部性差','说清 32×32 局部变量消对角冲突与 64×64 子块技巧']},
+{m:'L6',items:['说清 tsh 与真实 shell 的差异（不搜 PATH 等）','画出 fork 前屏蔽 → 子 setpgid 后解屏蔽 → 父 addjob 后解屏蔽','手写 sigchld_handler 的 while + waitpid 回收循环','讲清 waitfg 为何禁 waitpid 及 sigsuspend 原子性','熟记异步信号安全限制、errno 保护与 kill(-pid, sig)']},
+{m:'L7',items:['记住 16 字节对齐、仅用 mem_sbrk 与堆 ≤ 2^32 B 32 位偏移','画出 Header/Footer 与去脚部优化的块布局','掌握四种合并情况与序言/结尾块作用','比较 First/Next/Best-fit 与隐式/显式/分离链表','熟记 free(NULL)、calloc、realloc 搬家与 0 字节语义']},
+{m:'L8',items:['速算任意 CIDR 子网可用主机数 2^(32-k)-2','熟记三大私网段（10/8, 172.16/12, 192.168/16）','全面对比 TCP 与 UDP（连接/边界/可靠/广播）','默写 Socket 服务器与客户端流程及 freeaddrinfo','说清 SIGPIPE 忽略、malloc 传 connfd 与读写锁缓存']}
+];
+
+/* ================= 52 COMMANDS ================= */
+const COMMANDS=[
+// gdb
+{c:'gdb',cmd:'break / b func | *addr',d:'下断点；底层把指令首字节换成 INT3 (0xCC)'},
+{c:'gdb',cmd:'run / r [args] < file',d:'运行程序，可重定向输入文件（如 ctarget -q < raw）'},
+{c:'gdb',cmd:'nexti / ni',d:'单步执行一条汇编指令，不进入函数内部'},
+{c:'gdb',cmd:'stepi / si',d:'单步执行一条汇编指令，进入函数内部'},
+{c:'gdb',cmd:'finish',d:'运行直到当前函数返回，并打印返回值'},
+{c:'gdb',cmd:'continue / c',d:'继续运行到下一个断点'},
+{c:'gdb',cmd:'info registers / i r',d:'查看所有通用寄存器、%rip 与 eflags'},
+{c:'gdb',cmd:'p/x $rdi',d:'以十六进制打印寄存器自身的值（不解引用内存）'},
+{c:'gdb',cmd:'x/s $rdi',d:'把 $rdi 当内存地址，按字符串查看内存'},
+{c:'gdb',cmd:'x/8xw $rdx',d:'把 $rdx 当地址，查看 8 个 4 字节字（看跳转表神器）'},
+{c:'gdb',cmd:'x/8gx $rsp',d:'查看栈顶 8 个 8 字节十六进制值（看栈帧/返回地址）'},
+{c:'gdb',cmd:'disassemble / disas fn',d:'反汇编指定函数'},
+{c:'gdb',cmd:'layout asm / layout reg',d:'TUI 分屏实时看汇编与寄存器变化'},
+{c:'gdb',cmd:'jump *addr / set $rip=...',d:'强行跳转执行位置（可跳过 explode_bomb）'},
+// gcc
+{c:'gcc',cmd:'gcc -E foo.c -o foo.i',d:'仅执行预处理（展开宏与 #include）'},
+{c:'gcc',cmd:'gcc -S -Og foo.c',d:'编译生成汇编代码 .s（-Og 适合调试的优化级）'},
+{c:'gcc',cmd:'gcc -c foo.s -o foo.o',d:'仅汇编为可重定位目标文件 .o，不链接'},
+{c:'gcc',cmd:'gcc -g -Wall -Wextra',d:'生成调试信息并开启常用编译警告'},
+{c:'gcc',cmd:'gcc -fno-stack-protector',d:'关闭栈金丝雀保护（Attack Lab ctarget）'},
+{c:'gcc',cmd:'gcc -z execstack',d:'允许栈执行（关闭 NX 位）'},
+// objdump / binutils
+{c:'binutils',cmd:'objdump -d prog',d:'反汇编所有可执行代码节（.text）'},
+{c:'binutils',cmd:'objdump -s -j .rodata f',d:'查看只读数据段（常量字符串、跳转表）'},
+{c:'binutils',cmd:'readelf -h / -S / -s f',d:'查看 ELF 文件头 / 节头表 / 符号表'},
+{c:'binutils',cmd:'nm prog.o',d:'查看目标文件或可执行文件的符号表（T/D/B/U）'},
+{c:'binutils',cmd:'ldd ./prog',d:'查看可执行文件依赖的动态共享库（.so）'},
+{c:'binutils',cmd:'strings ./bomb',d:'提取二进制文件中的可打印字符串'},
+{c:'binutils',cmd:'file ./prog',d:'识别文件类型、架构、动态/静态链接与是否 strip'},
+// make
+{c:'make',cmd:'make [target]',d:'按依赖图与时间戳构建；不带参数执行第一条规则'},
+{c:'make',cmd:'%.o: %.c',d:'模式规则，% 匹配相同词干'},
+{c:'make',cmd:'$@ / $< / $^',d:'自动变量：目标文件 / 第一个依赖 / 所有依赖'},
+{c:'make',cmd:'.PHONY: clean all',d:'声明伪目标，避免与同名文件冲突'},
+// linux
+{c:'linux',cmd:'ls -laht',d:'显示所有含隐藏文件(-a)、长格式(-l)、易读(-h)、按时间(-t)'},
+{c:'linux',cmd:'cd - / cd ~ / cd ..',d:'切回上一目录 / 主目录 / 父目录'},
+{c:'linux',cmd:'chmod 755 file',d:'设置权限 rwxr-xr-x（r=4 w=2 x=1）'},
+{c:'linux',cmd:'rm -d dir / rm -rf dir',d:'rm -d 删空目录（与 rmdir 同）；rm -rf 强制递归删'},
+{c:'linux',cmd:'ps aux / kill -9 pid',d:'查看进程；发送 SIGKILL 强制终止进程'},
+{c:'linux',cmd:'grep -rn "pat" .',d:'递归搜索文本并显示行号'},
+{c:'linux',cmd:'tar -czvf a.tar.gz dir',d:'打包并 gzip 压缩；解压用 -xzvf'},
+// ssh
+{c:'ssh',cmd:'ssh-keygen -t ed25519',d:'生成公私钥对；私钥留本地(600)，公钥放远端 authorized_keys'},
+{c:'ssh',cmd:'ssh -p 2222 user@host',d:'指定非默认端口登录（ssh 用小写 -p）'},
+{c:'ssh',cmd:'scp -P 2222 src u@h:dst',d:'远程拷贝文件（scp 端口用大写 -P！目录加 -r）'},
+// lab tools
+{c:'tool',cmd:'./hex2raw < h.txt | ./ctarget -q',d:'Attack Lab：十六进制转字节并喂给 ctarget（-q 离线）'},
+{c:'tool',cmd:'valgrind --tool=lackey --trace-mem=yes',d:'Cache Lab：生成程序内存访问 trace 文件'},
+{c:'tool',cmd:'getopt(argc, argv, "hvs:E:b:t:")',d:'Cache Lab：解析命令行短选项与参数（optarg）'},
+{c:'tool',cmd:'./target/debug/ysim --arch ...',d:'Arch Lab (PKU Rust)：运行架构模拟与关键路径分析'},
+{c:'tool',cmd:'setpgid(0, 0)',d:'Shell Lab：子进程建独立进程组，隔离终端信号'},
+{c:'tool',cmd:'sigprocmask(SIG_BLOCK, &m, &p)',d:'Shell Lab：阻塞信号防 fork/addjob 竞态'},
+{c:'tool',cmd:'waitpid(-1,&s,WNOHANG|WUNTRACED|WCONTINUED)',d:'Shell Lab：非阻塞循环回收退出/暂停/恢复的子进程'},
+{c:'tool',cmd:'sigsuspend(&prev)',d:'Shell Lab：原子恢复屏蔽字并等待信号，避免 pause 竞态'},
+{c:'tool',cmd:'mem_sbrk(incr)',d:'Malloc Lab：唯一合法扩堆接口（禁 libc malloc/sbrk）'},
+{c:'tool',cmd:'getaddrinfo / freeaddrinfo',d:'Proxy Lab：协议无关 DNS 解析与链表整体释放'},
+{c:'tool',cmd:'signal(SIGPIPE, SIG_IGN)',d:'Proxy Lab：忽略管道破裂信号，防对端关闭写崩代理'}
+];
 
 /* ================= RESOURCES ================= */
-function renderResources(){
- const w=$('#resgroups');w.innerHTML='';
- RESOURCES.forEach(g=>{
-  const sec=el('div','res-group reveal');sec.appendChild(el('h4',null,g.g));
-  const grid=el('div','res-grid');
-  g.items.forEach(it=>{
-   const a=el('a','res');a.href=it.u;if(!it.internal){a.target='_blank';a.rel='noopener';}
-   a.innerHTML='<div class="t">'+it.t+(it.internal?'':' <span class="ext">↗</span>')+'</div><div class="d">'+it.d+'</div><div class="u">'+it.u+'</div>';
-   grid.appendChild(a);
+const RESOURCES=[
+{g:'站内直达',items:[
+  {t:'LAB 测验刷题台（50 题全卷）',d:'2025 LAB 测验 50 道单选自动判分、逐题解析、单题模式与快捷键',u:'./practice/',internal:true},
+  {t:'期末考试刷题台（224 题）',d:'2025 期末全卷 + 历年期末 + 精选阶段/期中真题，全学期一站刷',u:'../final/',internal:true},
+  {t:'Stage 2 默写台（FEDMW / 控制信号）',d:'Arch Lab 与流水线控制信号、编码速记默写工具',u:'../stage2/memorize.html',internal:true},
+  {t:'ICS 题库总首页',d:'返回四场考试总入口',u:'../',internal:true}
+]},
+{g:'PKU 学长高分笔记（Arthals）',items:[
+  {t:'Data Lab 笔记',d:'逐题位运算推导与浮点边界拆解',u:'https://arthals.ink/blog/data-lab'},
+  {t:'Bomb Lab 笔记',d:'6 关汇编逐行注释与 GDB 实战',u:'https://arthals.ink/blog/bomb-lab'},
+  {t:'Attack Lab 笔记（PKU 6 关）',d:'含 starget 金丝雀绕过与 ROP Gadget 构造',u:'https://arthals.ink/blog/attack-lab'},
+  {t:'Arch Lab 笔记',d:'Y86-64 / HCL / ncopy 协同优化详解',u:'https://arthals.ink/blog/arch-lab'},
+  {t:'Cache Lab 笔记',d:'csim 实现与 32/64/61×67 满分转置推导',u:'https://arthals.ink/blog/cache-lab'},
+  {t:'Shell Lab (tsh) 笔记',d:'信号竞态、回收循环与作业控制避坑',u:'https://arthals.ink/blog/tsh-lab'},
+  {t:'Malloc Lab 笔记',d:'分离链表 + 去脚部 + 32 位偏移满分设计',u:'https://arthals.ink/blog/malloc-lab'},
+  {t:'Proxy Lab 笔记',d:'多线程并发代理与读写锁 LRU 缓存',u:'https://arthals.ink/blog/proxy-lab'}
+]},
+{g:'CS:APP 官方 Writeup',items:[
+  {t:'CS:APP 3e Labs 官方主页',d:'CMU 原版全部 Lab 简介与配套材料',u:'http://csapp.cs.cmu.edu/3e/labs.html'},
+  {t:'GDB Quick Reference PDF',d:'单页高频 GDB 命令速查卡片',u:'https://darkdust.net/files/GDB%20Cheat%20Sheet.pdf'}
+]}
+];
+
+/* ================= RENDER MAP & DOSSIERS ================= */
+const ckState=store.get('icslab.checklist',{});
+function groupProgress(code){
+  const g=CHECKLIST.find(x=>x.m===code);if(!g)return 0;
+  let d=0;g.items.forEach((_,i)=>{if(ckState[code+'-'+i])d++;});
+  return g.items.length?d/g.items.length:0;
+}
+function ring(pct,hue){
+  const r=15,c=2*Math.PI*r,off=c*(1-pct);
+  return '<svg class="ring" viewBox="0 0 38 38"><circle cx="19" cy="19" r="'+r+'" fill="none" stroke="var(--line)" stroke-width="3.2"/>'+
+    '<circle cx="19" cy="19" r="'+r+'" fill="none" stroke="'+hue+'" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="'+c.toFixed(1)+'" stroke-dashoffset="'+off.toFixed(1)+'" transform="rotate(-90 19 19)"/>'+
+    '<text x="19" y="22.5" text-anchor="middle" font-size="9.5" font-family="var(--mono)" font-weight="700" fill="var(--ink)">'+Math.round(pct*100)+'%</text></svg>';
+}
+
+function renderMap(){
+  const w=$('#map');w.innerHTML='';
+  MODULES.forEach(m=>{
+    const a=el('a','mcard reveal');a.href='#mod-'+m.code;a.style.setProperty('--hue',HUES[m.code]);
+    let dots='';for(let i=1;i<=5;i++)dots+='<i class="'+(i<=m.diff?'on':'')+'"></i>';
+    a.innerHTML=
+      '<div class="top"><span class="code">'+m.code+'</span><h3>'+m.name+'</h3>'+ring(groupProgress(m.code),HUES[m.code])+'</div>'+
+      '<div class="en">'+m.en+'</div>'+
+      '<div class="meta"><span><b>'+m.score+'</b> 分</span><span><b>'+m.count+'</b> 题</span><span>'+m.range+'</span></div>'+
+      '<div class="topics">'+m.topics.map(t=>'<span>'+t+'</span>').join('')+'</div>'+
+      '<div class="diff">难度 '+dots+'</div>';
+    w.appendChild(a);
   });
-  sec.appendChild(grid);w.appendChild(sec);
- });
+}
+
+let activeMod='all';
+function renderModBar(){
+  const bar=$('#modBar');bar.innerHTML='';
+  const allBtn=el('button','mod-tab'+(activeMod==='all'?' on':''),'全部模块 (L0–L8)');
+  allBtn.addEventListener('click',()=>{activeMod='all';renderModBar();filterDossiers();});
+  bar.appendChild(allBtn);
+  MODULES.forEach(m=>{
+    const b=el('button','mod-tab'+(activeMod===m.code?' on':''),m.code+' · '+m.name.split(' ')[0]);
+    b.addEventListener('click',()=>{activeMod=m.code;renderModBar();filterDossiers();});
+    bar.appendChild(b);
+  });
+}
+function filterDossiers(){
+  $$('#dossiers .dossier').forEach(d=>{
+    d.hidden=(activeMod!=='all' && d.dataset.code!==activeMod);
+  });
+}
+
+function renderDossiers(){
+  const w=$('#dossiers');w.innerHTML='';
+  MODULES.forEach(m=>{
+    const box=el('article','dossier reveal');box.id='mod-'+m.code;box.dataset.code=m.code;box.style.setProperty('--hue',HUES[m.code]);
+    const deepHtml=(m.deep||[]).length
+      ? '<div class="deep-grid">'+m.deep.map(d=>'<div class="deep-card"><h5>📘 '+d.t+'</h5><ul>'+d.items.map(it=>'<li>'+it+'</li>').join('')+'</ul></div>').join('')+'</div>'
+      : '';
+    const snipHtml=(m.snippets||[]).map(s=>'<details class="code"><summary>代码 / 布局模板 · '+s.title+'</summary><pre><code>'+s.body.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</code></pre></details>').join('');
+    const fmlHtml=m.formula?'<div class="d-formula">📐 '+m.formula+'</div>':'';
+    const lnkHtml=(m.links||[]).map(l=>{
+      const ext=l.u.startsWith('http');
+      return '<a href="'+l.u+'"'+(ext?' target="_blank" rel="noopener"':'')+'>'+l.t+(ext?' ↗':'')+'</a>';
+    }).join('');
+    box.innerHTML=
+      '<div class="d-head"><span class="code">'+m.code+'</span><h3>'+m.name+'</h3><span class="en">'+m.en+'</span></div>'+
+      '<div class="d-meta"><span>分值 <b>'+m.score+' 分</b></span><span>题量 <b>'+m.count+' 题</b></span><span>对应真题 <b>'+m.range+'</b></span></div>'+
+      '<p class="d-summary">'+m.summary+'</p>'+
+      '<div class="d-cols">'+
+        '<div class="d-col points"><h4>✦ 核心考点</h4><ul>'+m.points.map(p=>'<li>'+p+'</li>').join('')+'</ul></div>'+
+        '<div class="d-col pits"><h4>⚠ 高频陷阱（干扰项来源）</h4><ul>'+m.pits.map(p=>'<li>'+p+'</li>').join('')+'</ul></div>'+
+      '</div>'+
+      deepHtml+snipHtml+fmlHtml+
+      '<div class="d-links">'+lnkHtml+'</div>';
+    w.appendChild(box);
+  });
+}
+
+function renderComparisons(){
+  const w=$('#cmpgrid');w.innerHTML='';
+  COMPARISONS.forEach(c=>{
+    const card=el('div','cmp-card reveal');
+    card.innerHTML=
+      '<h3><span class="badge" style="background:'+c.hue+'">'+c.tag+'</span>'+c.title+'</h3>'+
+      '<table class="cmp-table"><thead><tr><th>'+c.head[0]+'</th><th>'+c.head[1]+'</th></tr></thead><tbody>'+
+      c.rows.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('')+
+      '</tbody></table>';
+    w.appendChild(card);
+  });
+}
+
+function renderFormulas(){
+  const w=$('#fcards');w.innerHTML='';
+  FORMULAS.forEach(f=>{
+    const d=el('div','fcard reveal');d.style.setProperty('--hue',HUES[f.hue]);
+    d.innerHTML='<h4>'+f.hue+' · '+f.t+'</h4><div class="eq">'+f.eq+'</div><p>'+f.p+'</p>';
+    w.appendChild(d);
+  });
+}
+
+function renderResources(){
+  const w=$('#resgroups');w.innerHTML='';
+  RESOURCES.forEach(g=>{
+    const sec=el('div','res-group reveal');sec.innerHTML='<h4>'+g.g+'</h4>';
+    const grid=el('div','res-grid');
+    g.items.forEach(it=>{
+      const a=el('a','res');a.href=it.u;if(!it.internal){a.target='_blank';a.rel='noopener';}
+      a.innerHTML='<div class="t">'+it.t+(it.internal?'':' <span class="ext">↗</span>')+'</div><div class="d">'+it.d+'</div><div class="u">'+it.u+'</div>';
+      grid.appendChild(a);
+    });
+    sec.appendChild(grid);w.appendChild(sec);
+  });
 }
 
 /* ================= CHECKLIST ================= */
 function renderChecklist(){
- const w=$('#ckgroups');w.innerHTML='';
- CHECKLIST.forEach(g=>{
-  const box=el('div','ck-group reveal');box.style.setProperty('--hue',HUES[g.m]);
-  const mod=MODULES.find(m=>m.code===g.m);
-  box.innerHTML='<h4><span style="font-family:var(--mono)">'+g.m+'</span> '+mod.name+'<span class="n" data-n="'+g.m+'"></span></h4>';
-  g.items.forEach((txt,i)=>{
-   const id=g.m+'-'+i;const lab=el('label','ck-item'+(ckState[id]?' done':''));
-   const cb=el('input');cb.type='checkbox';cb.checked=!!ckState[id];cb.dataset.id=id;
-   cb.addEventListener('change',()=>{ckState[id]=cb.checked;store.set('icslab.checklist',ckState);lab.classList.toggle('done',cb.checked);updateProgress();});
-   lab.appendChild(cb);lab.appendChild(el('span',null,txt));box.appendChild(lab);
+  const w=$('#ckgroups');w.innerHTML='';
+  CHECKLIST.forEach(g=>{
+    const box=el('div','ck-group reveal');box.style.setProperty('--hue',HUES[g.m]);
+    const mod=MODULES.find(m=>m.code===g.m);
+    box.innerHTML='<h4><span class="mono">'+g.m+'</span> '+mod.name+'<span class="n" data-n="'+g.m+'"></span></h4>';
+    g.items.forEach((txt,i)=>{
+      const id=g.m+'-'+i;const lab=el('label','ck-item'+(ckState[id]?' done':''));
+      const cb=el('input');cb.type='checkbox';cb.checked=!!ckState[id];cb.dataset.id=id;
+      cb.addEventListener('change',()=>{ckState[id]=cb.checked;store.set('icslab.checklist',ckState);lab.classList.toggle('done',cb.checked);updateProgress();});
+      lab.appendChild(cb);lab.appendChild(el('span',null,txt));box.appendChild(lab);
+    });
+    w.appendChild(box);
   });
-  w.appendChild(box);
- });
- updateProgress();
+  updateProgress();
 }
 function updateProgress(){
- let total=0,done=0;
- CHECKLIST.forEach(g=>{let gd=0;g.items.forEach((_,i)=>{total++;if(ckState[g.m+'-'+i]){done++;gd++;}});
-  const n=$('[data-n="'+g.m+'"]');if(n)n.textContent=gd+'/'+g.items.length;});
- const pct=total?done/total:0;
- $('#ck-pct').textContent=Math.round(pct*100)+'%';$('#ck-bar').style.width=(pct*100)+'%';
- $('#ck-count').textContent=done+' / '+total;$('#stat-done').textContent=Math.round(pct*100)+'%';
- // refresh map rings
- $$('#map .mcard').forEach((card,i)=>{const m=MODULES[i];const svg=$('.ring',card);if(svg)svg.outerHTML=ring(groupProgress(m.code),HUES[m.code]);});
+  let total=0,done=0;
+  CHECKLIST.forEach(g=>{let gd=0;g.items.forEach((_,i)=>{total++;if(ckState[g.m+'-'+i]){done++;gd++;}});
+    const n=$('[data-n="'+g.m+'"]');if(n)n.textContent=gd+'/'+g.items.length;});
+  const pct=total?done/total:0, pctStr=Math.round(pct*100)+'%';
+  $('#ck-pct').textContent=pctStr;$('#ck-bar').style.width=(pct*100)+'%';
+  $('#ck-count').textContent=done+' / '+total;$('#stat-done').textContent=pctStr;$('#hq-ck').textContent=pctStr;
+  $$('#map .mcard').forEach((card,i)=>{const m=MODULES[i];const svg=$('.ring',card);if(svg)svg.outerHTML=ring(groupProgress(m.code),HUES[m.code]);});
 }
 $('#ck-reset').addEventListener('click',()=>{Object.keys(ckState).forEach(k=>delete ckState[k]);store.set('icslab.checklist',ckState);
- $$('#ckgroups input').forEach(cb=>{cb.checked=false;cb.closest('.ck-item').classList.remove('done');});updateProgress();});
+  $$('#ckgroups input').forEach(cb=>{cb.checked=false;cb.closest('.ck-item').classList.remove('done');});updateProgress();});
 
 /* ================= FLASHCARDS ================= */
 const cardState=store.get('icslab.cards',{});
 let deck=CARDS.map((c,i)=>({...c,id:i})),fcPos=0,fcFlip=false;
-function buildFilter(){const sel=$('#fc-filter');MODULES.forEach(m=>{const o=el('option',null,m.code+' · '+m.name);o.value=m.code;sel.appendChild(o);});}
+function buildFilter(){const sel=$('#fc-filter');MODULES.forEach(m=>{const o=el('option',null,m.code+' · '+m.name+' (8 张)');o.value=m.code;sel.appendChild(o);});}
 function applyFilter(){const f=$('#fc-filter').value;deck=CARDS.map((c,i)=>({...c,id:i})).filter(c=>f==='all'||c.m===f);fcPos=0;fcFlip=false;renderCard();}
 function renderCard(){
- if(!deck.length)return;const c=deck[fcPos];const hue=HUES[c.m];
- $('#fc').classList.toggle('flip',fcFlip);
- ['#fc-m','#fc-m2'].forEach(s=>{const n=$(s);n.textContent=c.m;n.style.background=hue;});
- $('#fc-q').textContent=c.q;$('#fc-a').textContent=c.a;
- $('#fc-idx').textContent=(fcPos+1)+' / '+deck.length;
- const known=Object.values(cardState).filter(v=>v==='known').length;
- $('#fc-known').textContent='掌握 '+known;$('#stat-cards').textContent=known;
- $('#fc-bar').style.width=(CARDS.length?known/CARDS.length*100:0)+'%';
- const st=cardState[c.id];const badge=$('#fc-status');
- if(st){badge.hidden=false;badge.className='status '+st;badge.textContent=st==='known'?'✓ 已掌握':'↻ 待复习';}else badge.hidden=true;
+  if(!deck.length)return;const c=deck[fcPos];const hue=HUES[c.m];
+  $('#fc').classList.toggle('flip',fcFlip);
+  ['#fc-m','#fc-m2'].forEach(s=>{const n=$(s);n.textContent=c.m;n.style.background=hue;});
+  $('#fc-q').textContent=c.q;$('#fc-a').textContent=c.a;
+  $('#fc-idx').textContent=(fcPos+1)+' / '+deck.length;
+  const known=Object.values(cardState).filter(v=>v==='known').length;
+  $('#fc-known').textContent='掌握 '+known;$('#stat-cards').textContent=known;$('#hq-fc').textContent=known+' / '+CARDS.length;
+  $('#fc-bar').style.width=(CARDS.length?known/CARDS.length*100:0)+'%';
+  const st=cardState[c.id];const badge=$('#fc-status');
+  if(st){badge.hidden=false;badge.className='status '+st;badge.textContent=st==='known'?'✓ 已掌握':'↻ 待复习';}else badge.hidden=true;
 }
 function fcMove(d){fcPos=(fcPos+d+deck.length)%deck.length;fcFlip=false;renderCard();}
 function fcMark(v){const c=deck[fcPos];cardState[c.id]=v;store.set('icslab.cards',cardState);renderCard();}
@@ -964,69 +1544,108 @@ $('#fc-review-btn').addEventListener('click',()=>fcMark('review'));
 $('#fc-shuffle').addEventListener('click',()=>{for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}fcPos=0;fcFlip=false;renderCard();});
 $('#fc-filter').addEventListener('change',applyFilter);
 document.addEventListener('keydown',e=>{
- if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
- const sec=$('#flashcards');const r=sec.getBoundingClientRect();
- if(r.top>window.innerHeight||r.bottom<0)return;
- if(e.key==='ArrowRight'){fcMove(1);e.preventDefault();}
- else if(e.key==='ArrowLeft'){fcMove(-1);e.preventDefault();}
- else if(e.key===' '){fcFlip=!fcFlip;renderCard();e.preventDefault();}
+  if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  const sec=$('#flashcards');const r=sec.getBoundingClientRect();
+  if(r.top>window.innerHeight||r.bottom<0)return;
+  if(e.key==='ArrowRight'){fcMove(1);e.preventDefault();}
+  else if(e.key==='ArrowLeft'){fcMove(-1);e.preventDefault();}
+  else if(e.key===' '){fcFlip=!fcFlip;renderCard();e.preventDefault();}
 });
 
 /* ================= COMMAND SEARCH ================= */
 let cmdCat='all';
 function renderCmdChips(){
- const cats=['all',...new Set(COMMANDS.map(c=>c.c))];const w=$('#cmdchips');w.innerHTML='';
- const names={all:'全部',gdb:'gdb',gcc:'gcc',objdump:'objdump',make:'make',linux:'linux',ssh:'ssh',tool:'工具'};
- cats.forEach(c=>{const b=el('button','chip'+(c===cmdCat?' on':''),names[c]||c);b.dataset.c=c;
-  b.addEventListener('click',()=>{cmdCat=c;renderCmdChips();renderCmds();});w.appendChild(b);});
+  const cats=['all',...new Set(COMMANDS.map(c=>c.c))];const w=$('#cmdchips');w.innerHTML='';
+  const names={all:'全部',gdb:'gdb',gcc:'gcc',binutils:'binutils',make:'make',linux:'linux',ssh:'ssh',tool:'LAB 工具/API'};
+  cats.forEach(c=>{const b=el('button','chip'+(c===cmdCat?' on':''),names[c]||c);b.dataset.c=c;
+    b.addEventListener('click',()=>{cmdCat=c;renderCmdChips();renderCmds();});w.appendChild(b);});
 }
 function renderCmds(){
- const q=$('#cmdq').value.trim().toLowerCase();const body=$('#cmdbody');body.innerHTML='';
- const rows=COMMANDS.filter(c=>(cmdCat==='all'||c.c===cmdCat)&&(!q||c.cmd.toLowerCase().includes(q)||c.d.toLowerCase().includes(q)||c.c.includes(q)));
- rows.forEach(c=>{const tr=el('tr');tr.innerHTML='<td class="cmd"></td><td class="cat">'+c.c+'</td><td></td>';
-  $('.cmd',tr).textContent=c.cmd;tr.children[2].textContent=c.d;body.appendChild(tr);});
- $('#cmdempty').hidden=rows.length>0;
+  const q=$('#cmdq').value.trim().toLowerCase();const body=$('#cmdbody');body.innerHTML='';
+  const rows=COMMANDS.filter(c=>(cmdCat==='all'||c.c===cmdCat)&&(!q||c.cmd.toLowerCase().includes(q)||c.d.toLowerCase().includes(q)||c.c.includes(q)));
+  rows.forEach(c=>{const tr=el('tr');tr.innerHTML='<td class="cmd"></td><td class="cat">'+c.c+'</td><td></td>';
+    $('.cmd',tr).textContent=c.cmd;tr.children[2].textContent=c.d;body.appendChild(tr);});
+  $('#cmdempty').hidden=rows.length>0;
 }
 $('#cmdq').addEventListener('input',renderCmds);
+
+/* ================= CIDR & CHMOD CALCULATOR ================= */
+function parseIPv4(str){
+  const parts=str.trim().split('.');if(parts.length!==4)return null;
+  let n=0;for(const p of parts){if(!/^\d+$/.test(p))return null;const v=+p;if(v<0||v>255)return null;n=((n<<8)|v)>>>0;}
+  return n;
+}
+function fmtIPv4(n){return [(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255].join('.');}
+function renderCidr(){
+  const ip=parseIPv4($('#cidrIp').value), pre=Math.max(0,Math.min(32,parseInt($('#cidrPre').value,10)||0));
+  const out=$('#cidrOut');out.innerHTML='';
+  if(ip==null){out.innerHTML='<div class="fcell"><div class="k">提示</div><div class="v warn">IPv4 格式无效</div></div>';return;}
+  const mask=pre===0?0:((0xFFFFFFFF<<(32-pre))>>>0);
+  const net=(ip&mask)>>>0, bcast=(net|(~mask>>>0))>>>0;
+  const hosts=pre>=31?(pre===32?1:2):Math.pow(2,32-pre)-2;
+  const a=(ip>>>24)&255, b=(ip>>>16)&255;
+  let cls=a<128?'A 类':a<192?'B 类':a<224?'C 类':a<240?'D 类(组播)':'E 类';
+  let priv=(a===10)||(a===172&&b>=16&&b<=31)||(a===192&&b===168)?'私有地址':'公网/特殊';
+  [['子网掩码',fmtIPv4(mask),''],['网络号',fmtIPv4(net),'blue'],['广播地址',fmtIPv4(bcast),''],['可用主机数',hosts.toLocaleString(),'teal'],['类别 / 性质',cls+' · '+priv,'warn']]
+  .forEach(([k,v,c])=>{const d=el('div','fcell');d.innerHTML='<div class="k">'+k+'</div><div class="v '+c+'">'+v+'</div>';out.appendChild(d);});
+}
+$('#cidrIp').addEventListener('input',renderCidr);
+$('#cidrPre').addEventListener('input',renderCidr);
+
+const permBits=[[1,1,1],[1,0,1],[1,0,1]]; // default 755
+function renderPerm(){
+  const g=$('#permGrid');g.innerHTML='';
+  const roles=['所有者 (u)','所属组 (g)','其他人 (o)'];
+  const flags=[['r (4)',0],['w (2)',1],['x (1)',2]];
+  roles.forEach((rn,ri)=>{
+    const col=el('div','perm-col');col.innerHTML='<b>'+rn+'</b>';
+    flags.forEach(([fn,fi])=>{
+      const lab=el('label');const cb=el('input');cb.type='checkbox';cb.checked=!!permBits[ri][fi];
+      cb.addEventListener('change',()=>{permBits[ri][fi]=cb.checked?1:0;updatePermOut();});
+      lab.appendChild(cb);lab.appendChild(document.createTextNode(fn));col.appendChild(lab);
+    });
+    g.appendChild(col);
+  });
+  updatePermOut();
+}
+function updatePermOut(){
+  const oct=permBits.map(r=>r[0]*4+r[1]*2+r[2]).join('');
+  const sym=permBits.map(r=>(r[0]?'r':'-')+(r[1]?'w':'-')+(r[2]?'x':'-')).join('');
+  $('#permOut').innerHTML=
+    '<div class="fcell"><div class="k">chmod 命令</div><div class="v blue">chmod '+oct+' file</div></div>'+
+    '<div class="fcell"><div class="k">ls -l 符号表示</div><div class="v teal">-'+sym+'</div></div>';
+}
 
 /* ================= FLOAT CONVERTER ================= */
 let fMode='hex';
 const fbuf=new ArrayBuffer(4),fview=new DataView(fbuf);
 function parseInput(){
- const raw=$('#finput').value.trim();
- if(fMode==='hex'){const h=raw.replace(/^0x/i,'');if(!/^[0-9a-fA-F]{1,8}$/.test(h))return null;return parseInt(h,16)>>>0;}
- const v=parseFloat(raw);if(!isFinite(v)&&raw.toLowerCase()!=='nan'&&raw.toLowerCase()!=='inf'&&raw.toLowerCase()!=='-inf')return null;
- fview.setFloat32(0,v,false);return fview.getUint32(0,false);
+  const raw=$('#finput').value.trim();
+  if(fMode==='hex'){const h=raw.replace(/^0x/i,'');if(!/^[0-9a-fA-F]{1,8}$/.test(h))return null;return parseInt(h,16)>>>0;}
+  const v=parseFloat(raw);if(!isFinite(v)&&raw.toLowerCase()!=='nan'&&raw.toLowerCase()!=='inf'&&raw.toLowerCase()!=='-inf')return null;
+  fview.setFloat32(0,v,false);return fview.getUint32(0,false);
 }
 function renderFloat(){
- const u=parseInput();const bits=$('#fbits'),grid=$('#fgrid');bits.innerHTML='';grid.innerHTML='';
- if(u==null){grid.innerHTML='<div class="fcell"><div class="k">提示</div><div class="v warn">输入无效</div></div>';return;}
- const s=(u>>>31)&1,exp=(u>>>23)&0xff,frac=u&0x7fffff;
- for(let i=31;i>=0;i--){const b=(u>>>i)&1;const cls=i===31?'s':(i>=23?'e':'f');
-  const d=el('div','bit '+cls+(b?' one':''),String(b));d.title='bit '+i+(i===31?' (符号)':i>=23?' (阶码)':' (尾数)');bits.appendChild(d);}
- let kind,val,expStr;
- if(exp===255){kind=frac?'NaN（非数）':(s?'-∞':'+∞');val=frac?'NaN':(s?'-Infinity':'Infinity');expStr='255（全 1）';}
- else if(exp===0){kind=frac?'非规格化数':(s?'-0':'+0');val=(s?-1:1)*(frac/8388608)*Math.pow(2,-126);expStr='0 → 实际 -126';}
- else{kind='规格化数';val=(s?-1:1)*(1+frac/8388608)*Math.pow(2,exp-127);expStr=exp+' → '+(exp-127);}
- const cells=[
-  ['符号 s',s?'1（负）':'0（正）',''],
-  ['阶码 E',exp+'（0x'+exp.toString(16).padStart(2,'0')+'）','blue'],
-  ['尾数 M',frac+'（0x'+frac.toString(16).padStart(6,'0')+'）',''],
-  ['实际指数',expStr,'blue'],
-  ['类别',kind,'warn'],
-  ['真值',typeof val==='number'?val.toPrecision(9):val,'teal'],
-  ['十六进制','0x'+u.toString(16).padStart(8,'0'),''],
-  ['二进制',u.toString(2).padStart(32,'0'),'']
- ];
- cells.forEach(([k,v,c])=>{const d=el('div','fcell');d.innerHTML='<div class="k">'+k+'</div>';const vv=el('div','v '+c,v);d.appendChild(vv);grid.appendChild(d);});
+  const u=parseInput();const bits=$('#fbits'),grid=$('#fgrid');bits.innerHTML='';grid.innerHTML='';
+  if(u==null){grid.innerHTML='<div class="fcell"><div class="k">提示</div><div class="v warn">输入无效</div></div>';return;}
+  const s=(u>>>31)&1,exp=(u>>>23)&0xff,frac=u&0x7fffff;
+  for(let i=31;i>=0;i--){const b=(u>>>i)&1;const cls=i===31?'s':(i>=23?'e':'f');
+    const d=el('div','bit '+cls+(b?' one':''),String(b));d.title='bit '+i+(i===31?' (符号)':i>=23?' (阶码)':' (尾数)');bits.appendChild(d);}
+  let kind,val,expStr;
+  if(exp===255){kind=frac?'NaN（非数）':(s?'-∞':'+∞');val=frac?'NaN':(s?'-Infinity':'Infinity');expStr='255（全 1）';}
+  else if(exp===0){kind=frac?'非规格化数':(s?'-0':'+0');val=(s?-1:1)*(frac/8388608)*Math.pow(2,-126);expStr='0 → 实际 -126';}
+  else{kind='规格化数';val=(s?-1:1)*(1+frac/8388608)*Math.pow(2,exp-127);expStr=exp+' → '+(exp-127);}
+  [['符号 s',s?'1（负）':'0（正）',''],['阶码 E',exp+'（0x'+exp.toString(16).padStart(2,'0')+'）','blue'],
+   ['尾数 M',frac+'（0x'+frac.toString(16).padStart(6,'0')+'）',''],['实际指数',expStr,'blue'],
+   ['类别',kind,'warn'],['真值',typeof val==='number'?val.toPrecision(9):val,'teal'],
+   ['十六进制','0x'+u.toString(16).padStart(8,'0'),''],['二进制',u.toString(2).padStart(32,'0'),'']]
+  .forEach(([k,v,c])=>{const d=el('div','fcell');d.innerHTML='<div class="k">'+k+'</div>';d.appendChild(el('div','v '+c,v));grid.appendChild(d);});
 }
 $('#finput').addEventListener('input',renderFloat);
 $('#fpreset').addEventListener('change',e=>{if(e.target.value){fMode='hex';syncFMode();$('#finput').value=e.target.value;renderFloat();}});
-$('#fmode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fMode=b.dataset.m;syncFMode();
- $('#finput').value=fMode==='hex'?'0x3f800000':'1.0';renderFloat();});
+$('#fmode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fMode=b.dataset.m;syncFMode();$('#finput').value=fMode==='hex'?'0x3f800000':'1.0';renderFloat();});
 function syncFMode(){$$('#fmode button').forEach(b=>b.classList.toggle('on',b.dataset.m===fMode));$('#flabel').textContent=fMode==='hex'?'数值（0x…）':'数值（十进制小数）';}
-$('#fcopy').addEventListener('click',()=>{const u=parseInput();if(u==null)return;const txt=u.toString(2).padStart(32,'0');
- navigator.clipboard&&navigator.clipboard.writeText(txt);const b=$('#fcopy');b.textContent='已复制 ✓';setTimeout(()=>b.textContent='复制 bits',1200);});
+$('#fcopy').addEventListener('click',()=>{const u=parseInput();if(u==null)return;navigator.clipboard&&navigator.clipboard.writeText(u.toString(2).padStart(32,'0'));const b=$('#fcopy');b.textContent='已复制 ✓';setTimeout(()=>b.textContent='复制 bits',1200);});
 
 /* ================= CACHE SIMULATOR ================= */
 const POW2=[1,2,4,8,16,32,64];
@@ -1034,131 +1653,98 @@ let CS=4,CE=1,CB=16,WP='wb',WA='wa';
 let cache=[],trace=[],tPos=0,hits=0,misses=0,evicts=0,lruClock=0,lastSet=-1,lastLine=-1,lastResult='';
 const saved=store.get('icslab.cache',null);
 function log2(n){return Math.round(Math.log2(n));}
-function initCache(){cache=[];for(let s=0;s<CS;s++){const set=[];for(let e=0;e<CE;e++)set.push({valid:false,tag:0,dirty:false,lru:0});cache.push(set);}
- hits=misses=evicts=tPos=lruClock=0;lastSet=lastLine=-1;lastResult='';}
-function parseTrace(){
- const out=[];$('#trace').value.split('\n').forEach(line=>{
-  const m=line.match(/^\s*([LSMI])\s+(0x[0-9a-fA-F]+|[0-9a-fA-F]+)\s*(?:,\s*\d+)?\s*$/);
-  if(m)out.push({op:m[1].toUpperCase(),addr:parseInt(m[2],16)>>>0});
- });return out;
-}
+function initCache(){cache=[];for(let s=0;s<CS;s++){const set=[];for(let e=0;e<CE;e++)set.push({valid:false,tag:0,dirty:false,lru:0});cache.push(set);}hits=misses=evicts=tPos=lruClock=0;lastSet=lastLine=-1;lastResult='';}
+function parseTrace(){const out=[];$('#trace').value.split('\n').forEach(line=>{const m=line.match(/^\s*([LSMI])\s+(0x[0-9a-fA-F]+|[0-9a-fA-F]+)\s*(?:,\s*\d+)?\s*$/);if(m)out.push({op:m[1].toUpperCase(),addr:parseInt(m[2],16)>>>0});});return out;}
 function accessOne(addr,op,isWrite){
- const off=log2(CB),idx=log2(CS);
- const setIndex=(addr>>>off)&(CS-1);const tag=addr>>>(off+idx);
- const set=cache[setIndex];let line=-1;
- for(let e=0;e<CE;e++)if(set[e].valid&&set[e].tag===tag){line=e;break;}
- let result,evicted=false;
- if(line>=0){result='hit';hits++;set[line].lru=++lruClock;if(isWrite&&WP==='wb')set[line].dirty=true;}
- else{
-  result='miss';misses++;
-  if(isWrite&&WA==='nw'){ // no-write-allocate: do not load block
-   lastSet=setIndex;lastLine=-1;lastResult=result;return {result,setIndex,line:-1,tag,evicted:false};
+  const off=log2(CB),idx=log2(CS),setIndex=(addr>>>off)&(CS-1),tag=addr>>>(off+idx),set=cache[setIndex];
+  let line=-1;for(let e=0;e<CE;e++)if(set[e].valid&&set[e].tag===tag){line=e;break;}
+  let result,evicted=false;
+  if(line>=0){result='hit';hits++;set[line].lru=++lruClock;if(isWrite&&WP==='wb')set[line].dirty=true;}
+  else{
+    result='miss';misses++;
+    if(isWrite&&WA==='nw'){lastSet=setIndex;lastLine=-1;lastResult=result;return {result,setIndex,line:-1,tag,evicted:false};}
+    let victim=-1;for(let e=0;e<CE;e++)if(!set[e].valid){victim=e;break;}
+    if(victim<0){victim=0;let min=Infinity;for(let e=0;e<CE;e++)if(set[e].lru<min){min=set[e].lru;victim=e;}evicts++;evicted=true;}
+    set[victim]={valid:true,tag,dirty:isWrite&&WP==='wb',lru:++lruClock};line=victim;
   }
-  let victim=-1;for(let e=0;e<CE;e++)if(!set[e].valid){victim=e;break;}
-  if(victim<0){victim=0;let min=Infinity;for(let e=0;e<CE;e++)if(set[e].lru<min){min=set[e].lru;victim=e;}
-   if(set[victim].valid&&set[victim].dirty&&WP==='wb'){evicts++;evicted=true;}}
-  set[victim]={valid:true,tag,dirty:isWrite&&WP==='wb',lru:++lruClock};line=victim;
- }
- lastSet=setIndex;lastLine=line;lastResult=result;
- return {result,setIndex,line,tag,evicted};
+  lastSet=setIndex;lastLine=line;lastResult=result;return {result,setIndex,line,tag,evicted};
 }
 function processAccess(a){
- if(a.op==='I'){pushLog('i','I '+hex(a.addr)+'  → 忽略（取指）');return;}
- const ops=a.op==='M'?[['L',false],['S',true]]:[[a.op,a.op==='S']];
- ops.forEach(([op,w])=>{
-  const r=accessOne(a.addr,op,w);
-  let cls=r.result==='hit'?'h':'m';
-  let txt=op+' '+hex(a.addr)+'  set='+r.setIndex+' tag=0x'+r.tag.toString(16)+'  → '+(r.result==='hit'?'命中 H':'不命中 M');
-  if(r.evicted)txt+='  +淘汰(写回)';
-  pushLog(cls,txt);
- });
+  if(a.op==='I'){pushLog('i','I '+hex(a.addr)+'  → 忽略（取指）');return;}
+  const ops=a.op==='M'?[['L',false],['S',true]]:[[a.op,a.op==='S']];
+  ops.forEach(([op,w])=>{
+    const r=accessOne(a.addr,op,w);
+    let txt=op+' '+hex(a.addr)+'  set='+r.setIndex+' tag=0x'+r.tag.toString(16)+'  → '+(r.result==='hit'?'命中 H':'不命中 M')+(r.evicted?'  +淘汰':'');
+    pushLog(r.result==='hit'?'h':'m',txt);
+  });
 }
 function hex(a){return '0x'+a.toString(16);}
-function pushLog(cls,txt){const log=$('#clog');const d=el('div',cls,txt);log.appendChild(d);log.scrollTop=log.scrollHeight;
- while(log.children.length>300)log.removeChild(log.firstChild);}
+function pushLog(cls,txt){const log=$('#clog');log.appendChild(el('div',cls,txt));log.scrollTop=log.scrollHeight;while(log.children.length>300)log.removeChild(log.firstChild);}
 function renderCacheGrid(){
- const g=$('#cachegrid');g.innerHTML='';
- for(let s=0;s<CS;s++){const row=el('div','crow'+(s===lastSet?' active':''));row.appendChild(el('span','sidx','set '+s));
-  for(let e=0;e<CE;e++){const ln=cache[s][e];const d=el('div','line');
-   if(ln.valid)d.classList.add('valid');if(ln.dirty)d.classList.add('dirty');
-   if(s===lastSet&&e===lastLine&&lastResult)d.classList.add(lastResult==='hit'?'hit':'miss');
-   d.innerHTML='<span class="tg">'+(ln.valid?'0x'+ln.tag.toString(16):'—')+'</span><span class="lru">'+(ln.valid?'lru '+ln.lru:'empty')+'</span>';
-   row.appendChild(d);}
-  g.appendChild(row);}
+  const g=$('#cachegrid');g.innerHTML='';
+  for(let s=0;s<CS;s++){const row=el('div','crow'+(s===lastSet?' active':''));row.appendChild(el('span','sidx','set '+s));
+    for(let e=0;e<CE;e++){const ln=cache[s][e];const d=el('div','line');
+      if(ln.valid)d.classList.add('valid');if(ln.dirty)d.classList.add('dirty');
+      if(s===lastSet&&e===lastLine&&lastResult)d.classList.add(lastResult==='hit'?'hit':'miss');
+      d.innerHTML='<span class="tg">'+(ln.valid?'0x'+ln.tag.toString(16):'—')+'</span><span class="lru">'+(ln.valid?'lru '+ln.lru:'empty')+'</span>';
+      row.appendChild(d);}
+    g.appendChild(row);}
 }
 function renderAddrBreak(){
- const w=$('#addrbreak');w.innerHTML='';
- const a=trace[tPos-1]||trace[tPos];if(!a){w.innerHTML='<span style="color:var(--faint);font-family:var(--mono);font-size:12px">// 运行后显示当前地址的 tag | index | offset 拆解</span>';return;}
- const off=log2(CB),idx=log2(CS),tagBits=32-off-idx;const addr=a.addr;
- const groups=[['tag',tagBits,addr>>>(off+idx),'tag'],['index',idx,(addr>>>off)&(CS-1),'idx'],['offset',off,addr&(CB-1),'off']];
- groups.forEach(([name,bits,val,cls])=>{
-  const g=el('div','grp '+cls);const cells=el('div','cells');
-  for(let i=bits-1;i>=0;i--){const b=(val>>>i)&1;cells.appendChild(el('div','c'+(b?' one':''),String(b)));}
-  g.appendChild(cells);g.appendChild(el('div','lbl',name+' ('+bits+')'));w.appendChild(g);
- });
+  const w=$('#addrbreak');w.innerHTML='';
+  const a=trace[tPos-1]||trace[tPos];if(!a){w.innerHTML='<span style="color:var(--faint);font-family:var(--mono);font-size:12px">// 运行后显示当前地址的 tag | index | offset 拆解</span>';return;}
+  const off=log2(CB),idx=log2(CS),tagBits=32-off-idx,addr=a.addr;
+  [['tag',tagBits,addr>>>(off+idx),'tag'],['index',idx,(addr>>>off)&(CS-1),'idx'],['offset',off,addr&(CB-1),'off']].forEach(([name,bits,val,cls])=>{
+    const g=el('div','grp '+cls),cells=el('div','cells');
+    for(let i=bits-1;i>=0;i--){const b=(val>>>i)&1;cells.appendChild(el('div','c'+(b?' one':''),String(b)));}
+    g.appendChild(cells);g.appendChild(el('div','lbl',name+' ('+bits+')'));w.appendChild(g);
+  });
 }
-function renderStats(){
- $('#st-hit').textContent=hits;$('#st-miss').textContent=misses;$('#st-ev').textContent=evicts;
- const tot=hits+misses;$('#st-rate').textContent=tot?Math.round(hits/tot*100)+'%':'—';
- $('#st-prog').textContent=tPos+'/'+trace.length;
-}
+function renderStats(){$('#st-hit').textContent=hits;$('#st-miss').textContent=misses;$('#st-ev').textContent=evicts;const tot=hits+misses;$('#st-rate').textContent=tot?Math.round(hits/tot*100)+'%':'—';$('#st-prog').textContent=tPos+'/'+trace.length;}
 function refreshSim(){renderCacheGrid();renderAddrBreak();renderStats();}
 function resetSim(){initCache();trace=parseTrace();$('#clog').innerHTML='<div class="i">// 已重置。点「运行」或「单步」开始。</div>';refreshSim();}
-function runAll(){if(tPos>=trace.length){resetSim();}while(tPos<trace.length){processAccess(trace[tPos]);tPos++;}refreshSim();}
-function stepOne(){if(tPos>=trace.length){resetSim();}if(tPos<trace.length){processAccess(trace[tPos]);tPos++;refreshSim();}}
-function syncLabels(){CS=POW2[+$('#cs').value];CE=POW2[+$('#ce').value];CB=POW2[+$('#cb').value];
- $('#sval').textContent=CS;$('#eval').textContent=CE;$('#bval').textContent=CB;
- store.set('icslab.cache',{s:+$('#cs').value,e:+$('#ce').value,b:+$('#cb').value,wp:WP,wa:WA,trace:$('#trace').value});}
+function runAll(){if(tPos>=trace.length)resetSim();while(tPos<trace.length){processAccess(trace[tPos]);tPos++;}refreshSim();}
+function stepOne(){if(tPos>=trace.length)resetSim();if(tPos<trace.length){processAccess(trace[tPos]);tPos++;refreshSim();}}
+function syncLabels(){CS=POW2[+$('#cs').value];CE=POW2[+$('#ce').value];CB=POW2[+$('#cb').value];$('#sval').textContent=CS;$('#eval').textContent=CE;$('#bval').textContent=CB;store.set('icslab.cache',{s:+$('#cs').value,e:+$('#ce').value,b:+$('#cb').value,wp:WP,wa:WA,trace:$('#trace').value});}
 ['cs','ce','cb'].forEach(id=>$('#'+id).addEventListener('input',()=>{syncLabels();resetSim();}));
 $('#wp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;WP=b.dataset.v;$$('#wp button').forEach(x=>x.classList.toggle('on',x===b));syncLabels();resetSim();});
 $('#wa').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;WA=b.dataset.v;$$('#wa button').forEach(x=>x.classList.toggle('on',x===b));syncLabels();resetSim();});
 $('#trace').addEventListener('change',()=>{syncLabels();resetSim();});
-$('#crun').addEventListener('click',runAll);
-$('#cstep').addEventListener('click',stepOne);
-$('#creset').addEventListener('click',resetSim);
+$('#crun').addEventListener('click',runAll);$('#cstep').addEventListener('click',stepOne);$('#creset').addEventListener('click',resetSim);
 $('#crand').addEventListener('click',()=>{const ops=['L','S','M'];let lines=[];for(let i=0;i<14;i++){const op=ops[Math.floor(Math.random()*3)];const addr=(Math.floor(Math.random()*64)*CB+Math.floor(Math.random()*4)*256)>>>0;lines.push(' '+op+' '+addr.toString(16)+',1');}$('#trace').value=lines.join('\n');syncLabels();resetSim();});
-const PRESETS={
- seq:' L 0,1\n L 10,1\n L 20,1\n L 30,1\n S 40,1\n L 50,1\n L 60,1\n L 70,1',
- conflict:' L 0,1\n L 100,1\n L 200,1\n L 300,1\n L 0,1\n L 100,1\n L 200,1\n L 0,1',
- transpose:' L 0,1\n L 40,1\n L 80,1\n L c0,1\n S 0,1\n S 4,1\n S 8,1\n S c,1',
- loop:' L 10,1\n L 14,1\n L 18,1\n L 1c,1\n L 10,1\n L 14,1\n L 18,1\n L 1c,1'
-};
+const PRESETS={seq:' L 0,1\n L 10,1\n L 20,1\n L 30,1\n S 40,1\n L 50,1\n L 60,1\n L 70,1',conflict:' L 0,1\n L 100,1\n L 200,1\n L 300,1\n L 0,1\n L 100,1\n L 200,1\n L 0,1',transpose:' L 0,1\n L 40,1\n L 80,1\n L c0,1\n S 0,1\n S 4,1\n S 8,1\n S c,1',loop:' L 10,1\n L 14,1\n L 18,1\n L 1c,1\n L 10,1\n L 14,1\n L 18,1\n L 1c,1'};
 $('#tpreset').addEventListener('change',e=>{if(PRESETS[e.target.value]){$('#trace').value=PRESETS[e.target.value];syncLabels();resetSim();}});
-function restoreSim(){
- if(saved){$('#cs').value=saved.s;$('#ce').value=saved.e;$('#cb').value=saved.b;WP=saved.wp||'wb';WA=saved.wa||'wa';if(saved.trace)$('#trace').value=saved.trace;
-  $$('#wp button').forEach(x=>x.classList.toggle('on',x.dataset.v===WP));$$('#wa button').forEach(x=>x.classList.toggle('on',x.dataset.v===WA));}
- syncLabels();initCache();trace=parseTrace();refreshSim();
-}
+function restoreSim(){if(saved){$('#cs').value=saved.s;$('#ce').value=saved.e;$('#cb').value=saved.b;WP=saved.wp||'wb';WA=saved.wa||'wa';if(saved.trace)$('#trace').value=saved.trace;$$('#wp button').forEach(x=>x.classList.toggle('on',x.dataset.v===WP));$$('#wa button').forEach(x=>x.classList.toggle('on',x.dataset.v===WA));}syncLabels();initCache();trace=parseTrace();refreshSim();}
 
 /* ================= COUNTDOWN / NAV / REVEAL ================= */
 const TARGET=new Date('2026-12-24T13:00:00+08:00').getTime();
 function tick(){
- let diff=TARGET-Date.now();const nav=$('#navcd');
- if(diff<=0){['d','h','m','s'].forEach(k=>$('#cd-'+k).textContent='0');nav.textContent='已结束';return;}
- const d=Math.floor(diff/86400000);diff-=d*86400000;const h=Math.floor(diff/3600000);diff-=h*3600000;const m=Math.floor(diff/60000);diff-=m*60000;const s=Math.floor(diff/1000);
- $('#cd-d').textContent=d;$('#cd-h').textContent=String(h).padStart(2,'0');$('#cd-m').textContent=String(m).padStart(2,'0');$('#cd-s').textContent=String(s).padStart(2,'0');
- nav.textContent=d+' 天 '+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
+  let diff=TARGET-Date.now();const nav=$('#navcd');
+  if(diff<=0){['d','h','m','s'].forEach(k=>$('#cd-'+k).textContent='0');nav.textContent='已结束';return;}
+  const d=Math.floor(diff/86400000);diff-=d*86400000;const h=Math.floor(diff/3600000);diff-=h*3600000;const m=Math.floor(diff/60000);diff-=m*60000;const s=Math.floor(diff/1000);
+  $('#cd-d').textContent=d;$('#cd-h').textContent=String(h).padStart(2,'0');$('#cd-m').textContent=String(m).padStart(2,'0');$('#cd-s').textContent=String(s).padStart(2,'0');
+  nav.textContent=d+' 天 '+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
 }
 setInterval(tick,1000);tick();
 
-const navLinks=$$('#navlinks a');const secs=navLinks.map(a=>$(a.getAttribute('href')));
+const navLinks=$$('#navlinks a'),secs=navLinks.map(a=>$(a.getAttribute('href')));
 function onScroll(){
- const st=window.scrollY;const h=document.documentElement.scrollHeight-window.innerHeight;
- $('#progress').style.width=(h>0?st/h*100:0)+'%';
- $('#totop').classList.toggle('show',st>600);
- let cur=-1;secs.forEach((s,i)=>{if(s&&s.getBoundingClientRect().top<=120)cur=i;});
- navLinks.forEach((a,i)=>a.classList.toggle('active',i===cur));
+  const st=window.scrollY,h=document.documentElement.scrollHeight-window.innerHeight;
+  $('#progress').style.width=(h>0?st/h*100:0)+'%';
+  $('#totop').classList.toggle('show',st>600);
+  let cur=-1;secs.forEach((s,i)=>{if(s&&s.getBoundingClientRect().top<=130)cur=i;});
+  navLinks.forEach((a,i)=>a.classList.toggle('active',i===cur));
 }
 window.addEventListener('scroll',onScroll,{passive:true});
 $('#totop').addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
 
-const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}}),{threshold:.08});
-function observeReveals(){$$('.reveal').forEach((n,i)=>{n.style.transitionDelay=(Math.min(i,6)*40)+'ms';io.observe(n);});}
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}}),{threshold:.05});
+function observeReveals(){$$('.reveal').forEach((n,i)=>{n.style.transitionDelay=(Math.min(i,5)*35)+'ms';io.observe(n);});}
 
 /* ================= INIT ================= */
-renderMap();renderDossiers();renderFormulas();renderResources();renderChecklist();
+renderMap();renderModBar();renderDossiers();renderComparisons();renderFormulas();renderResources();renderChecklist();
 buildFilter();renderCard();renderCmdChips();renderCmds();
-syncFMode();renderFloat();restoreSim();
+renderCidr();renderPerm();syncFMode();renderFloat();restoreSim();
 observeReveals();onScroll();
 </script>
 </body>
