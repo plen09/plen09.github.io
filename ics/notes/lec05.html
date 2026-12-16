@@ -13,6 +13,20 @@
   }catch(e){}
 })();
 </script>
+<script>
+window.MathJax = {
+  tex: {
+    inlineMath: [['\\(', '\\)'], ['$', '$']],
+    displayMath: [['\\[', '\\]'], ['$$', '$$']],
+    processEscapes: true
+  },
+  options: {
+    skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+  },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="./vendor/mathjax/tex-svg.js"></script>
 <style>
 :root{
   --bg:#f5f7fb; --bg2:#edf1f8; --panel:#ffffff; --panel2:#f8fafd;
@@ -58,6 +72,8 @@ code,pre,.mono{font-family:var(--mono)}
 code{background:var(--code-bg); border:1px solid var(--line); padding:1px 5px; border-radius:5px; font-size:12.6px; color:var(--primary2)}
 pre{margin:10px 0; background:var(--code-bg); border:1px solid var(--line); border-radius:11px; padding:12px 14px; overflow-x:auto}
 pre code{background:none; border:0; padding:0; color:var(--code-ink); font-size:12.7px; line-height:1.65; white-space:pre}
+mjx-container{max-width:100%; overflow-x:auto; overflow-y:hidden}
+mjx-container[display="true"]{margin:10px 0 !important}
 button{font-family:inherit; cursor:pointer}
 h1,h2,h3,h4{margin:0; line-height:1.3; font-weight:800; letter-spacing:-.015em}
 *{scrollbar-width:thin; scrollbar-color:var(--line2) transparent}
@@ -562,7 +578,7 @@ addl %ecx, %eax</code></pre></div>
 <p>汇编空：(4) <code>%rbp</code>；(5) <code>cltq</code>；(6) <code>%rax</code>；(7) <code>0x10</code>；(8) <code>%rdi</code>；(9) <code>-0x1</code>；(10) <code>-0x18(%rbp)</code>；(11) <code>ret</code>。</p>
 <p>(12) <code>&quot;SCIEVOLI&quot;</code>；(13) <code>3</code>。</p>
 <blockquote><p>该函数把字符串首尾字符交换后递归处理中间部分，最终实现<strong>字符串反转</strong>；<code>&quot;ILOVEICS&quot;</code>（8 字符）反转得 <code>&quot;SCIEVOLI&quot;</code>。</p></blockquote>
-<blockquote><p>原卷亦给出：string 为 <code>&quot;ICS2024&quot;</code>（7 字符）时，递归深度为 <span class="mono">\lceil 7/2 \rceil = 3</span>。</p></blockquote></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2023 期中 · C18</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>已知 sizeof 操作返回 unsigned 类型，在某按字节编址、大端法存储的机器上运行下面代码，得到的输出为：</p>
+<blockquote><p>原卷亦给出：string 为 <code>&quot;ICS2024&quot;</code>（7 字符）时，递归深度为 \(\lceil 7/2 \rceil = 3\)。</p></blockquote></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2023 期中 · C18</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>已知 sizeof 操作返回 unsigned 类型，在某按字节编址、大端法存储的机器上运行下面代码，得到的输出为：</p>
 <div class="code-block lang-c"><div class="code-lang">C</div><pre><code>char s[16] = &quot;I love ICS2023!&quot;;
 for (int i = sizeof(s); i - sizeof(char) &gt;= 0; i -= sizeof(char)) {
     printf(&quot;%c&quot;, s[i - 1]);
@@ -577,7 +593,7 @@ for (int i = sizeof(s); i - sizeof(char) &gt;= 0; i -= sizeof(char)) {
 </div>
 
 <footer>
-  <div>Note 05 · 机器级编程：控制 · 更新于 <time data-updated>2026-12-17 00:19</time>（UTC+8） · Powered by Sept, 2026.</div>
+  <div>Note 05 · 机器级编程：控制 · 更新于 <time data-updated>2026-12-17 00:25</time>（UTC+8） · Powered by Sept, 2026.</div>
   <div><a href="../">← ICS 首页</a> · <a href="./index.html">23 讲导航</a> · <a href="../final/">期末刷题台</a> · <a href="../lab/">LAB 中枢</a></div>
 </footer>
 

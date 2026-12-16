@@ -13,6 +13,20 @@
   }catch(e){}
 })();
 </script>
+<script>
+window.MathJax = {
+  tex: {
+    inlineMath: [['\\(', '\\)'], ['$', '$']],
+    displayMath: [['\\[', '\\]'], ['$$', '$$']],
+    processEscapes: true
+  },
+  options: {
+    skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+  },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script defer src="./vendor/mathjax/tex-svg.js"></script>
 <style>
 :root{
   --bg:#f5f7fb; --bg2:#edf1f8; --panel:#ffffff; --panel2:#f8fafd;
@@ -58,6 +72,8 @@ code,pre,.mono{font-family:var(--mono)}
 code{background:var(--code-bg); border:1px solid var(--line); padding:1px 5px; border-radius:5px; font-size:12.6px; color:var(--primary2)}
 pre{margin:10px 0; background:var(--code-bg); border:1px solid var(--line); border-radius:11px; padding:12px 14px; overflow-x:auto}
 pre code{background:none; border:0; padding:0; color:var(--code-ink); font-size:12.7px; line-height:1.65; white-space:pre}
+mjx-container{max-width:100%; overflow-x:auto; overflow-y:hidden}
+mjx-container[display="true"]{margin:10px 0 !important}
 button{font-family:inherit; cursor:pointer}
 h1,h2,h3,h4{margin:0; line-height:1.3; font-weight:800; letter-spacing:-.015em}
 *{scrollbar-width:thin; scrollbar-color:var(--line2) transparent}
@@ -419,9 +435,9 @@ footer a{color:var(--muted); font-weight:600}
     <section class="sec-card" id="sec-exams" style="--hue:#0369a1"><h2>北大历年真题精选（展示 6 / 共收录 58 题）</h2><p class="sec-sum">以下题目直接取自本站真题库（优先展示 2025 / 2024 期末与阶段测验）。想刷全套 58 题请前往 <a href="../stage1/"><b>对应刷题台 →</b></a></p><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 期末 · A2 (3 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>对任意非负 <code>int x</code>，执行下面的转换：</p>
 <div class="code-block lang-c"><div class="code-lang">C</div><pre><code>float f = (float)x;
 int y = (int)f;</code></pre></div>
-<p>（注：<code>float</code> 的有效精度为 24 位；<span class="mono">2<sup>24</sup>=16777216</span>）下列说法哪些正确？</p>
+<p>（注：<code>float</code> 的有效精度为 24 位；\(2^{24}=16777216\)）下列说法哪些正确？</p>
 <ol><li>若 0 ≤ x ≤ 16777216，则一定有 <code>y == x</code></li><li>若 <code>x == 16777217</code>，则一定有 <code>y == 16777216</code></li><li>对任意 <code>x</code>，一定有 <code>y == x</code></li><li>存在某个 <code>x</code> 使得 <code>y &gt; x</code></li><li>若 <code>x</code> 为偶数，则一定有 <code>y == x</code></li></ol>
-<hr></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><strong>ABD</strong>。float 只有 24 位有效精度，<span class="mono">2<sup>24</sup></span> 之后相邻可表示整数间隔变大，16777217 会向上舍入到 16777216（也可能向下舍入到更小的值，所以存在 <code>y &gt; x</code> 的情况要看具体舍入方向）；偶数并不保证能精确表示（如 16777218 之后间隔已到 4）。</p></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 期末 · A4 (3 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>在 x86-64 常见对齐规则下，给定：</p>
+<hr></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><strong>ABD</strong>。float 只有 24 位有效精度，\(2^{24}\) 之后相邻可表示整数间隔变大，16777217 会向上舍入到 16777216（也可能向下舍入到更小的值，所以存在 <code>y &gt; x</code> 的情况要看具体舍入方向）；偶数并不保证能精确表示（如 16777218 之后间隔已到 4）。</p></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 期末 · A4 (3 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>在 x86-64 常见对齐规则下，给定：</p>
 <div class="code-block lang-c"><div class="code-lang">C</div><pre><code>struct S {
    char   c;
    int    i;
@@ -431,7 +447,7 @@ int y = (int)f;</code></pre></div>
 <p>下列说法哪些正确？</p>
 <ol><li><code>offsetof(struct S, i) == 4</code></li><li><code>offsetof(struct S, s) == 8</code></li><li><code>offsetof(struct S, d) == 10</code></li><li><code>sizeof(struct S) == 24</code></li><li>若改为字段顺序 <code>double d; int i; short s; char c;</code>，该结构体大小应该会变为 16</li></ol>
 <hr></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><strong>ABDE</strong>。<code>c</code> 在 0，<code>i</code> 要对齐 4 所以放在 4，<code>s</code> 放在 8，<code>d</code> 要对齐 8 所以填充到 16，总大小 8+16=24。把最大的 <code>double</code> 提到最前面，填充被吃掉，大小降到 16。</p></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 第一次阶段测验 · C1 (每空 1 分，共 10 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>在 IEEE 754 标准中，单精度浮点数（C 语言的 32 位 <code>float</code>）的编码结构要点为：符号位（1-bit）、阶码（8-bit）、尾数（23-bit）。据此问：</p>
-<ol><li>正无穷的编码为（用十六进制表示）：____</li><li>将编码 <code>0xA1100000</code> 对应到表达式 <span class="mono">v=(-1)<sup>s</sup> × M × 2<sup>E</sup></span>，则 s = ____，M = ____，E = ____（均用十进制表示）</li></ol></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><ol><li><code>0x7F800000</code>；2) <code>s = 1</code>，<code>M = 1.125</code>，<code>E = -61</code></li></ol>
+<ol><li>正无穷的编码为（用十六进制表示）：____</li><li>将编码 <code>0xA1100000</code> 对应到表达式 \(v=(-1)^s \times M \times 2^E\)，则 s = ____，M = ____，E = ____（均用十进制表示）</li></ol></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><ol><li><code>0x7F800000</code>；2) <code>s = 1</code>，<code>M = 1.125</code>，<code>E = -61</code></li></ol>
 <p><code>0xA1100000</code> → <code>1010 0001 0001 0000 …</code>；<code>exp = 0100 0010₂ = 66</code>，<code>E = 66 − 127 = -61</code>，<code>frac = 001000…₂ = 1/8</code>，<code>M = 1.125</code>。</p></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 第一次阶段测验 · C2 (每空 1 分，共 10 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>按照「向偶数舍入」的规则，将下面的二进制数保留小数点后三位：</p>
 <ul><li><code>101.111100 → ____</code></li><li><code>101.100100 → ____</code></li></ul></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><code>110.000</code>；<code>101.100</code></p>
 <p>均为恰好居中，按「向偶数舍入」：<code>101.111|100</code> 末位为 1（奇）→ 进位得 <code>110.000</code>；<code>101.100|100</code> 末位为 0（偶）→ 保持 <code>101.100</code>。</p></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 第一次阶段测验 · C6 (每空 2 分，共 20 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>考虑下面的 C 语言代码和对应的汇编语言代码：</p>
@@ -476,7 +492,7 @@ int y = (int)f;</code></pre></div>
 </div>
 
 <footer>
-  <div>Note 03 · 浮点数 · 更新于 <time data-updated>2026-12-17 00:19</time>（UTC+8） · Powered by Sept, 2026.</div>
+  <div>Note 03 · 浮点数 · 更新于 <time data-updated>2026-12-17 00:25</time>（UTC+8） · Powered by Sept, 2026.</div>
   <div><a href="../">← ICS 首页</a> · <a href="./index.html">23 讲导航</a> · <a href="../final/">期末刷题台</a> · <a href="../lab/">LAB 中枢</a></div>
 </footer>
 
