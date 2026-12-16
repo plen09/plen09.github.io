@@ -1,0 +1,169 @@
+\chapter{初等数论}\label{ch:number}
+\source{总讲义第 5 章及第 6 章的整数 CRT；HW03 第 1、2、4 题；HW04 第 3 题；23midterm 第 14 题}
+\section{整除、gcd 与 Bézout}
+$a\mid b$ 表示 $b=ak$，$k\in\Z$。在正整数上整除是偏序；
+在所有整数上反对称不成立，因为 $a\mid-a$ 且 $-a\mid a$。
+对 $b>0$，带余除法唯一给出 $a=qb+r,0\le r<b$。
+因此
+\[
+\gcd(a,b)=\gcd(b,a-qb).
+\]
+Euclid 算法用非负余数严格下降保证终止；回代可求 $u,v$。
+
+\begin{theorem}[Bézout]
+若 $(a,b)\ne(0,0)$，则存在整数 $u,v$ 使
+$ua+vb=\gcd(a,b)$。特别，$a,b$ 互素当且仅当 $ua+vb=1$ 有整数解。
+\end{theorem}
+\begin{proof}
+集合 $\{ua+vb:u,v\in\Z,\ ua+vb>0\}$ 非空，取最小值 $d$。
+对 $a$ 除以 $d$，余数仍为 $a,b$ 的整数线性组合，若正就与最小性矛盾，
+故 $d\mid a$；同理 $d\mid b$。任意公因数都整除 $d$，故 $d=\gcd(a,b)$。
+\end{proof}
+推论：若 $\gcd(a,b)=1$ 且 $a\mid bc$，则 $a\mid c$，
+把 $ua+vb=1$ 乘 $c$ 即证。素数 $p\mid ab$ 则 $p\mid a$ 或 $p\mid b$。
+这给出正整数分解为素因子的唯一性，存在性用强归纳。
+
+\begin{example}[扩展 Euclid]
+\problem{自拟}{求 $17^{-1}\pmod{43}$，写出 Euclid 回代并验证结果。}
+\[
+43=2\cdot17+9,\quad17=9+8,\quad9=8+1,
+\qquad1=2\cdot43-5\cdot17.
+\]
+故逆元为 $-5\equiv38\pmod{43}$。检查 $17\cdot38=646=15\cdot43+1$。
+\end{example}
+
+\section{同余与 CRT}
+$a\equiv b\pmod m$ 指 $m\mid(a-b)$，$m\ge1$。
+模 $m$ 的可逆元恰为与 $m$ 互素的剩余类，构成 $\Z_m^\times$。
+线性同余 $ax\equiv b\pmod m$ 有解当且仅当 $d=\gcd(a,m)$ 整除 $b$。
+有解时约成模 $m/d$ 的唯一解，模 $m$ 则有 $d$ 个不同解。
+消去因子 $c$ 一般需同时改变模数：
+\[
+ca\equiv cb\pmod m\iff a\equiv b\pmod{m/\gcd(c,m)}.
+\]
+
+\begin{theorem}[中国剩余定理]
+若 $m_1,\ldots,m_k$ 两两互素，$M=\prod_i m_i$，则
+\[
+\Z_M\cong\prod_i\Z_{m_i},\quad
+[x]_M\mapsto([x]_{m_i})_i.
+\]
+给定 $x\equiv a_i\pmod{m_i}$，取 $M_i=M/m_i$，
+$u_iM_i\equiv1\pmod{m_i}$，解为 $x\equiv\sum_i a_i u_iM_i\pmod M$。
+\end{theorem}
+构造式证明满射；核是同时被所有 $m_i$ 整除的整数，故唯一到模 $M$。
+例如 $x\equiv2\pmod3,x\equiv3\pmod5$，
+$x\equiv2(5\cdot2)+3(3\cdot2)=38\equiv8\pmod{15}$。
+
+\section{Euler、Fermat、Wilson}
+\[
+\varphi(n)=|\Z_n^\times|
+=n\prod_{p\mid n}(1-p^{-1}),\qquad
+\sum_{d\mid n}\varphi(d)=n.
+\]
+乘积式由容斥排除各素因子的倍数；求和式按 $\gcd(k,n)$ 分类。
+CRT 也给出互素时 $\varphi(ab)=\varphi(a)\varphi(b)$。
+\begin{theorem}
+若 $\gcd(a,n)=1$，$a^{\varphi(n)}\equiv1\pmod n$（Euler）。
+素数 $p$ 下 $a^p\equiv a\pmod p$；若 $p\nmid a$，则 $a^{p-1}\equiv1\pmod p$（Fermat）。
+素数 $p$ 下 $(p-1)!\equiv-1\pmod p$（Wilson）。
+\end{theorem}
+\begin{proof}
+乘以可逆元 $a$ 是 $\Z_n^\times$ 的置换，比较所有元素乘积并合法消去得到 Euler；
+取 $n=p$ 得 Fermat，零剩余类单独处理。
+Wilson 将非零剩余类中不是自逆的元素与逆元配对，余下 $1,-1$，
+因 $x^2=1$ 在域中仅有这两根。$p=2$ 单独检查也成立。
+\end{proof}
+
+\begin{warningbox}
+合数模下多项式可能超过次数个根。例如 $x^2=1\pmod8$ 有四个根。
+Fermat 的逆命题不成立，$a^{n-1}\equiv1\pmod n$ 不足以判定 $n$ 为素数。
+指数降模前先确认底数可逆。
+\end{warningbox}
+
+\section{二次剩余、互反律与 RSA}
+奇素数 $p$ 下，非零平方剩余有 $(p-1)/2$ 个，
+因为 $x^2=y^2$ 等价于 $x=\pm y$。
+Legendre 符号 $\left(\frac ap\right)$ 在 $p\mid a$ 时为 $0$，
+非零平方剩余时为 $1$，否则为 $-1$。
+Euler 判别给出
+\[
+\left(\frac ap\right)\equiv a^{(p-1)/2}\pmod p,\qquad
+\left(\frac{ab}p\right)=\left(\frac ap\right)\left(\frac bp\right).
+\]
+判别证明：平方的 $(p-1)/2$ 次幂为 $1$，恰有 $(p-1)/2$ 个平方，
+已耗尽 $x^{(p-1)/2}-1$ 的全部根；
+其他非零元的该次幂平方为 $1$，只能为 $-1$。
+
+二次互反律与补充律（本节列可用结论，完整互反律证明不在此展开）为
+\[
+\left(\frac pq\right)\left(\frac qp\right)
+=(-1)^{(p-1)(q-1)/4},\qquad
+\left(\frac{-1}p\right)=(-1)^{(p-1)/2},\qquad
+\left(\frac2p\right)=(-1)^{(p^2-1)/8},
+\]
+第一式要求 $p,q$ 为不同奇素数。
+例如 $\left(\frac7{11}\right)=-\left(\frac{11}7\right)
+=-\left(\frac47\right)=-1$，所以 $x^2=7$ 在 $\F_{11}$ 无解。
+
+RSA 的代数正确性：取不同素数 $p,q$，$N=pq$，
+选 $\gcd(e,\varphi(N))=1$ 并求 $ed\equiv1\pmod{\varphi(N)}$。
+加密 $c=m^e\bmod N$，解密 $c^d\bmod N$。
+可逆 $m$ 时 Euler 给出 $m^{ed}=m$；
+不可逆 $m$ 可分别模 $p,q$ 检查（为零或用 Fermat），再由 CRT 合并。
+这证明正确性，不证明安全性；实际加密还需要安全填充，
+不要把“分解困难”直接写成“已证明 RSA 安全”。
+
+\section{作业与历年题的证明套路}
+\begin{example}[指数型 gcd，HW03]
+\problem{HW03 第 1 题}{(1) 求 $\gcd(10^6-1,10^{15}-1)$。
+(2) 设自然数 $m,n\ge1$，证明
+$\gcd(2^m-1,2^n-1)=2^{\gcd(m,n)}-1$。以下解答同时给出一般底数推广。}
+对 $a\ge2$、正整数 $m,n$，有
+$\gcd(a^m-1,a^n-1)=a^{\gcd(m,n)}-1$。
+若 $m=qn+r$，模 $a^n-1$ 有 $a^m-1\equiv a^r-1$。
+反复同步执行指数的 Euclid 算法，最后到 $(d,0)$，
+得到 $\gcd(a^d-1,0)=a^d-1$。
+特别 $\gcd(10^6-1,10^{15}-1)=10^3-1=999$。
+\end{example}
+
+\begin{example}[同余精度提升，23midterm]
+\problem{23midterm 第 14 题}{设 $p$ 是素数。证明：
+(1) 如果 $x\equiv y\pmod p$，那么 $x^p\equiv y^p\pmod{p^2}$；
+(2) 如果 $x\equiv y\pmod{p^k}$，$k$ 为正整数，那么对任意正整数 $r$，
+$x^{p^r}\equiv y^{p^r}\pmod{p^{k+r}}$。}
+若 $x\equiv y\pmod{p^k}$，$k\ge1$，则
+$x^p\equiv y^p\pmod{p^{k+1}}$。
+写 $x=y+p^kt$ 并展开；一次项有因子 $p^{k+1}$，
+中间项 $\binom pj$ 在 $1\le j<p$ 时被 $p$ 整除，
+末项有 $p^{kp}$ 且 $kp\ge k+1$。
+迭代 $r$ 次得 $x^{p^r}\equiv y^{p^r}\pmod{p^{k+r}}$。
+\end{example}
+
+\begin{example}[有理逼近指数，HW03]
+\problem{HW03 第 2 题}{对实数 $x$，定义
+\[
+\mu(x)=\inf\left\{\alpha\in\R:
+\left|x-\frac pq\right|\le\frac1{q^\alpha}
+\text{ 仅有有限组互素整数解 }(p,q),\ q>0\right\}.
+\]
+证明：对 $x\in\Q$，$\mu(x)=1$。
+原题提示先证 $\mu(x)\ge1$，再考察误差 $\le q^{-1-\eps}$ 的解个数。}
+设 $x=a/b$，$b>0,\gcd(a,b)=1$。若 $p/q\ne a/b$，
+\[
+\left|\frac ab-\frac pq\right|
+=\frac{|aq-bp|}{bq}\ge\frac1{bq}.
+\]
+因此对任意 $\eps>0$，若误差 $\le q^{-1-\eps}$ 则 $q^\eps\le b$，
+只有有限个分母，每个分母也只有有限个分子。
+反方向取 $p=abk+1,q=b^2k$，两者互素（与 $b$ 及 $k$ 都互素），
+误差为 $1/q$，给出无限多逼近。
+所以作业定义的 $\mu(x)=1$。不能只证明误差下界而遗漏无限构造。
+\end{example}
+
+\section{自测}
+\begin{exercise}
+解 $6x\equiv9\pmod{15}$；计算 $\varphi(45)$。
+\end{exercise}
+\answer 约成 $2x\equiv3\pmod5$，故 $x\equiv4\pmod5$，
+模 $15$ 的三解为 $4,9,14$；$\varphi(45)=45(1-\frac13)(1-\frac15)=24$。

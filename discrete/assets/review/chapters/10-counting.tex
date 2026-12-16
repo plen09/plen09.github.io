@@ -1,0 +1,303 @@
+\chapter{组合计数、生成函数与 Pólya}\label{ch:count}
+\source{总讲义第 9.1--9.11 节，印刷页 71--79；本章自拟小规模例题用于方法核验}
+\section{计数建模与常用恒等式}
+加法原则用于互斥分类；乘法原则用于逐步独立选择。
+若每个目标对象恰被表示 $r$ 次，可以除以 $r$；若重复次数因对象而异，
+则不能机械相除，这正是对称计数需要 Burnside 的原因。
+有序无重复选择为 $n!/(n-k)!$，无序无重复选择为 $\binom nk$。
+\begin{align*}
+\binom nk&=\binom n{n-k},&
+\binom nk&=\binom{n-1}k+\binom{n-1}{k-1},\\
+k\binom nk&=n\binom{n-1}{k-1},&
+\sum_k\binom rk\binom s{n-k}&=\binom{r+s}n,\\
+\sum_{k=0}^n k\binom nk&=n2^{n-1},&
+\sum_{j=0}^m\binom{n+j}n&=\binom{n+m+1}{n+1}.
+\end{align*}
+Vandermonde 恒等式按从两个集合各取多少分类；
+最后一个式子可按所选最大元素分类，或对 Pascal 公式累加。
+多项式系数
+$\binom n{n_1,\ldots,n_r}=n!/\prod_i n_i!$，$\sum_i n_i=n$，
+计数把 $n$ 个不同元素分到规定大小的有标号组。
+
+\section{Balls \& Bins：先问四个问题}
+设 $m$ 球、$n$ 盒，默认盒数给定、允许空盒，除非另说。
+\begin{center}
+\begin{tabular}{lll}
+\toprule & 盒可区分 & 盒不可区分\\\midrule
+球可区分 & $n^m$ & $\sum_{k=0}^n S(m,k)$\\
+球不可区分 & $\binom{m+n-1}{n-1}$ & $\sum_{k=0}^n p_k(m)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+此表默认 $n\ge1$。$S(m,k)$ 是把 $m$ 个不同元素分成 $k$ 个非空无标号块的 Stirling 数：
+\[
+S(m,k)=S(m-1,k-1)+kS(m-1,k),\quad S(0,0)=1.
+\]
+$p_k(m)$ 是把整数 $m$ 分成恰好 $k$ 个正整数之和（忽略次序）的方法数，
+\[
+p_k(m)=p_{k-1}(m-1)+p_k(m-k),\quad p_0(0)=1.
+\]
+按最小部分是否为 $1$ 分类可证第二递推。不允许空盒时：
+\begin{itemize}
+\item 球可区分：盒可区分为 $n!S(m,n)$，盒不可区分为 $S(m,n)$。
+\item 球不可区分：盒可区分为 $\binom{m-1}{n-1}$（$m\ge n$），盒不可区分为 $p_n(m)$。
+\end{itemize}
+注意无标号空盒不产生额外选择。
+
+\paragraph{插板法的变体}
+非负整数解 $\sum_{i=1}^n x_i=m$ 为 $\binom{m+n-1}{n-1}$；
+若 $x_i\ge a_i$，先令 $y_i=x_i-a_i$；
+有上界时配合容斥，或用生成函数 $\prod_i(1+x+\cdots+x^{b_i})$。
+
+\section{容斥与鸽笼}
+若 $A_i$ 是坏事件，则
+\[
+\left|\bigcup_{i=1}^n A_i\right|
+=\sum_{\varnothing\ne I\subseteq[n]}(-1)^{|I|+1}
+\left|\bigcap_{i\in I}A_i\right|.
+\]
+一个元素若属于 $r$ 个事件，总贡献
+$\sum_{j=1}^r(-1)^{j+1}\binom rj=1$，即容斥的证明。
+常用结果为
+\[
+!\,n=n!\sum_{j=0}^n\frac{(-1)^j}{j!},\qquad
+\#([m]\twoheadrightarrow[n])
+=\sum_{j=0}^n(-1)^j\binom nj(n-j)^m=n!S(m,n).
+\]
+错排以“第 $i$ 个位置固定”为坏事件；满射以“第 $i$ 个盒为空”为坏事件。
+
+鸽笼原理：$N$ 个对象放进 $k$ 类，某类至少 $\lceil N/k\rceil$ 个。
+核心往往是\key{设计分类标签}，不是套不等式。
+例如在 $1,\ldots,2n$ 中选 $n+1$ 个数，按奇数部分分到
+$1,3,\ldots,2n-1$ 共 $n$ 类，同类两数之比为 $2$ 的幂，所以一数整除另一数。
+对矩阵 $A\in\F_p^{n\times m}$，若 $2^m>p^n$，
+映射 $\{0,1\}^m\to\F_p^n,\ x\mapsto Ax$ 有碰撞；
+差向量给出非零 $z\in\{-1,0,1\}^m$ 且 $Az=0$。
+
+\section{Catalan 数：反射与递推}
+\[
+C_n=\frac1{n+1}\binom{2n}n,\quad C_0=1,\qquad
+C_{n+1}=\sum_{k=0}^nC_kC_{n-k}.
+\]
+它计数合法括号串、从 $(0,0)$ 到 $(n,n)$ 且保持 $y\le x$ 的格路、
+有 $n$ 个内部节点的有序满二叉树。
+格路共 $\binom{2n}n$ 条，坏路径取首次到 $y=x+1$ 前的片段并交换水平竖直步，
+得到水平步 $n+1$、竖直步 $n-1$ 的路径，且可逆。
+所以坏路径数为 $\binom{2n}{n-1}$，相减得闭式。
+括号串按与第一个左括号配对的位置分为内部与后续两串，得到递推。
+应用时先辨认计数参数是“括号对数”“内部节点数”还是“全部节点数”，避免偏移一位。
+
+\section{普通生成函数 OGF}
+数列 $(a_n)$ 的 OGF 为 $A(x)=\sum_{n\ge0}a_nx^n$，记 $a_n=[x^n]A(x)$。
+视为形式幂级数，不需要先讨论解析收敛，但代入和除法须在形式上有意义。
+\begin{center}
+\begin{tabular}{ll}
+\toprule 数列／操作 & 生成函数\\\midrule
+$a_n=1$；$a_n=\alpha^n$ & $(1-x)^{-1}$；$(1-\alpha x)^{-1}$\\
+$a_n=\binom{n+r-1}{r-1}$ & $(1-x)^{-r}$，$r\ge1$\\
+$\sum_{k=0}^n a_kb_{n-k}$ & $A(x)B(x)$\\
+右移 $r$ 位，前面补零 & $x^rA(x)$\\
+$a_{n+1}$ & $(A(x)-a_0)/x$\\
+$na_n$；$\sum_{k=0}^na_k$ & $xA'(x)$；$A(x)/(1-x)$\\
+只保留偶数次项 & $(A(x)+A(-x))/2$\\\bottomrule
+\end{tabular}
+\end{center}
+卷积来自乘积中次数恰为 $n$ 的项。一般 $a_nb_n$ 的逐项乘积\key{不等于} $A(x)B(x)$。
+
+\begin{example}[从递推到闭式]
+\problem{自拟}{设 $a_0=0,a_1=1$，$n\ge2$ 时 $a_n=a_{n-1}+a_{n-2}$。
+求普通生成函数及 $a_n$ 的闭式。}
+$a_0=0,a_1=1,a_n=a_{n-1}+a_{n-2}$（$n\ge2$）。
+乘 $x^n$ 从 $n=2$ 累加：
+$A-x=xA+x^2A$，故 $A=x/(1-x-x^2)$。
+设 $\alpha,\beta=(1\pm\sqrt5)/2$，分母为 $(1-\alpha x)(1-\beta x)$，
+部分分式给出 $a_n=(\alpha^n-\beta^n)/\sqrt5$。
+最常见错误是求和起点不一致而漏掉 $a_0,a_1$。
+\end{example}
+
+\begin{example}[有限数量与整除限制]
+\problem{自拟}{求非负整数解 $a+2b+c=10$ 的个数，其中 $0\le c\le2$；
+写出计数生成函数并独立核对系数。}
+求非负整数解 $a+2b+c=10$，其中 $0\le c\le2$。
+生成函数为
+$\frac{1+x+x^2}{(1-x)(1-x^2)}$。
+固定 $c$ 后，$b$ 有 $\lfloor(10-c)/2\rfloor+1$ 种，分别为 $6,5,5$，
+故系数为 $16$。生成函数结果可用此直接分类做独立检查。
+\end{example}
+整数分拆的生成函数为 $\prod_{j\ge1}(1-x^j)^{-1}$：
+每个 $j$ 表示部分大小，选择 $0,1,2,\ldots$ 个这样的部分。
+固定系数 $[x^n]$ 仅涉及 $j\le n$，所以无限乘积形式上良定义。
+Catalan 递推给出 $C(x)=1+xC(x)^2$，
+选常数项为 $1$ 的分支，得到 $C(x)=(1-\sqrt{1-4x})/(2x)$。
+
+\section{指数生成函数 EGF}
+带标号对象常用 $\widehat A(x)=\sum_{n\ge0}a_nx^n/n!$。
+若先选 $k$ 个标签构造 $A$ 对象，剩余构造 $B$ 对象，
+则 $c_n=\sum_k\binom nk a_kb_{n-k}$，
+对应 $\widehat C=\widehat A\widehat B$。
+EGF 的乘积不是 OGF 的普通卷积。
+常用 $\widehat A=e^x$ 对应 $a_n=1$，
+$1/(1-x)$ 作为 EGF 则对应 $a_n=n!$。
+
+若一个对象是若干个非空连通部件组成的无序集合，
+且部件 EGF 为 $\widehat B$、$\widehat B(0)=0$，
+则整体 EGF 为 $\exp(\widehat B)$：
+$k$ 个有序部件对应 $\widehat B^k$，去除部件顺序除以 $k!$，再求和。
+例如轮换数 $(n-1)!$ 的 EGF 是
+$\sum_{n\ge1}x^n/n=-\log(1-x)$，
+置换是轮换的无序集合，EGF 为 $\exp(-\log(1-x))=(1-x)^{-1}$，系数确为 $n!$。
+集合分拆 EGF 为 $\exp(e^x-1)$，恰分 $k$ 块为 $(e^x-1)^k/k!$。
+
+\section{Burnside：平均的是不动对象数}
+\begin{theorem}[Burnside 引理]
+有限群 $G$ 作用在有限集合 $\Omega$ 上，轨道数为
+\[
+|\Omega/G|=\frac1{|G|}\sum_{g\in G}|\Fix_\Omega(g)|.
+\]
+\end{theorem}
+\begin{proof}
+双计数 $S=\{(g,\omega):g\omega=\omega\}$ 得
+$|S|=\sum_g|\Fix(g)|=\sum_\omega|\Stab(\omega)|$。
+每个轨道 $O$ 的贡献为
+$|O|\cdot|G|/|O|=|G|$，故总数为轨道数乘 $|G|$。
+\end{proof}
+\begin{warningbox}
+只有自由作用（所有稳定子平凡）时才能用 $|\Omega|/|G|$。
+染色问题中 $\Omega$ 是\key{所有合法染色的集合}，
+不是几何位置集 $X$。$\Fix_\Omega(g)$ 计数整个染色在变换下不变，
+即同一轮换内同色，不是只数“没被移动的位置”。
+若限制相邻异色、用色数量等，还须计入这些限制，不能直接套 $c^{\text{轮换数}}$。
+\end{warningbox}
+
+\section{Pólya 与轮换指数}
+设 $G$ 作用在 $n$ 个位置 $X$ 上，颜色集有 $c$ 种且颜色本身有名称、不被置换。
+作用在染色 $f:X\to C$ 上定义为 $(g\cdot f)(x)=f(g^{-1}x)$。
+若 $g$ 在位置上的不交轮换数为 $k(g)$（含长度 $1$ 的轮换），
+则固定染色要求每个轮换同色，因此
+\[
+|\Fix(g)|=c^{k(g)},\qquad
+\#\text{不同染色}=\frac1{|G|}\sum_{g\in G}c^{k(g)}.
+\]
+进一步令 $a_i(g)$ 为长度 $i$ 的轮换个数：
+\[
+k(g)=\sum_i a_i(g),\quad n=\sum_i ia_i(g),\quad
+Z_G(z_1,\ldots,z_n)=\frac1{|G|}\sum_{g\in G}\prod_i z_i^{a_i(g)}.
+\]
+同一个抽象群作用在顶点、边、面上得到的轮换指数不同。
+染色总数代 $z_i=c$；若需记录各颜色用量，代
+$z_i=u_1^i+\cdots+u_c^i$，
+最后取 $u_1^{m_1}\cdots u_c^{m_c}$ 系数。
+
+\begin{example}[正方形顶点，允许旋转和反射]
+\problem{讲义 §9.10 四珠染色题及推广}{用两种有名称颜色染四珠项链，允许旋转、翻转，
+问不同染色方法数。进一步求一般 $c$ 色的计数及轮换指数；
+二色时再求恰两红两蓝的方法数。后两问为本讲义补充。}
+$D_4$ 的位置轮换分类如下。
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule 类型 & 个数 & 轮换型 & 固定染色数\\\midrule
+恒等 & $1$ & $1^4$ & $c^4$\\
+$\pm90^\circ$ & $2$ & $4$ & $c$\\
+$180^\circ$ & $1$ & $2^2$ & $c^2$\\
+过相对顶点的反射 & $2$ & $1^2\,2$ & $c^3$\\
+过相对边中点的反射 & $2$ & $2^2$ & $c^2$\\\bottomrule
+\end{tabular}
+\end{center}
+因此
+\[
+Z_{D_4}=\tfrac18(z_1^4+2z_4+3z_2^2+2z_1^2z_2),\qquad
+N(c)=\tfrac18(c^4+2c^3+3c^2+2c).
+\]
+$c=2$ 得 $6$；其中恰有两个红点两个蓝点，
+代 $z_i=u^i+v^i$ 取 $u^2v^2$，
+系数为 $(6+0+3\cdot2+2\cdot2)/8=2$，
+分别对应两红相邻和两红相对。
+\end{example}
+
+\section{项链、手链与几何染色}
+长度 $n$，旋转 $r$ 格的轮换数是 $\gcd(n,r)$，
+每个轮换长 $n/\gcd(n,r)$。包括 $r=0$ 时 $\gcd(n,0)=n$。
+只允许旋转的项链数为
+\[
+N_{\mathrm{rot}}(n,c)=\frac1n\sum_{r=0}^{n-1}c^{\gcd(n,r)}
+=\frac1n\sum_{d\mid n}\varphi(d)c^{n/d}.
+\]
+第二式按轮换长度 $d$ 分类，此时恰有 $\varphi(d)$ 个旋转。
+轮换指数为 $Z_{C_n}=\frac1n\sum_{d\mid n}\varphi(d)z_d^{n/d}$。
+
+允许反射的手链要再计 $n$ 个反射：
+\[
+N_{\mathrm{dih}}(n,c)=\frac1{2n}
+\begin{cases}
+\displaystyle\sum_{r=0}^{n-1}c^{\gcd(n,r)}+nc^{(n+1)/2},&n\text{ 奇},\\[2mm]
+\displaystyle\sum_{r=0}^{n-1}c^{\gcd(n,r)}
++\frac n2c^{n/2+1}+\frac n2c^{n/2},&n\text{ 偶}.
+\end{cases}
+\]
+奇数 $n$ 的反射型为 $1\,2^{(n-1)/2}$；
+偶数时一半为 $1^2\,2^{(n-2)/2}$，另一半为 $2^{n/2}$。
+例如 $n=6,c=2$，旋转固定数之和为
+$64+2+4+8+4+2=84$，项链 $14$ 种；
+反射贡献 $3\cdot16+3\cdot8=72$，手链 $(84+72)/12=13$ 种。
+
+\begin{example}[正方体六面染色，只允许空间旋转]
+\problem{自拟}{以 $c$ 种有名称颜色给正方体六个面染色，允许颜色不全用，
+仅整体空间旋转视为相同，不允许镜面反射。求一般计数式及二色时的数值。}
+旋转群阶 $24$，但在六个面上的轮换型不是它在四条体对角线上的轮换型。
+\begin{center}
+\begin{tabular}{lrr}
+\toprule 类型 & 个数 & 六面轮换型\\\midrule
+恒等 & $1$ & $1^6$\\
+对面中心轴 $\pm90^\circ$ & $6$ & $1^2\,4$\\
+对面中心轴 $180^\circ$ & $3$ & $1^2\,2^2$\\
+体对角线轴 $\pm120^\circ$ & $8$ & $3^2$\\
+对棱中点轴 $180^\circ$ & $6$ & $2^3$\\\bottomrule
+\end{tabular}
+\end{center}
+总染色数为 $(c^6+3c^4+12c^3+8c^2)/24$。
+二色时为 $10$。不能把镜面反射加入只允许旋转的题目。
+\end{example}
+
+\section{带权 Pólya 与递归对象}
+若有 $c$ 种有名称颜色外加“不染”状态，用 $x$ 标记未染位置数，
+长度 $i$ 的轮换有 $c+x^i$ 种带权选择，故
+\[
+F(x)=Z_G(c+x,c+x^2,\ldots),\qquad
+[x^m]F(x)=\#\text{恰有 }m\text{ 个未染位置的轨道}.
+\]
+有偶数个未染位置的轨道数为 $(F(1)+F(-1))/2$。
+若每个轮换都从相同对象族 $\mathcal A$ 取一个对象，
+轮换内副本必须一致，则长度 $i$ 的权重替换为 $A(x^i)$，
+\key{不是} $A(x)^i$（后者允许各副本彼此不同）。
+
+例如忽略立体异构、每个节点至多三个无序子树的有根树，
+把空子树也计作一种并令 $R(0)=1$，
+三槽位由 $S_3$ 置换，轮换指数
+$Z_{S_3}=(z_1^3+3z_1z_2+2z_3)/6$，故
+\[
+R(x)=1+\frac x6\bigl(R(x)^3+3R(x)R(x^2)+2R(x^3)\bigr).
+\]
+外面的 $x$ 记录新根，常数 $1$ 为空树；系数可逐次递推，前几项为
+$1+x+x^2+2x^3+4x^4+\cdots$。
+这正是 §9.11 中 Pólya 与生成函数结合的用法，而不是后面的 §9.12 专题。
+
+\begin{methodbox}{Burnside／Pólya 的考场六步}
+1. 定义对象与等价关系；2. 确定群与阶；
+3. 分类元素，检查总数等于群阶；4. 对实际位置求轮换；
+5. 写固定数或带权因子；6. 平均、取系数，检查非负整数性。
+指定颜色用量需提取系数；仅要求每色至少一次可对缺色做容斥。
+\end{methodbox}
+
+\section{自测}
+\begin{exercise}
+用三色给三角形顶点染色，分别只允许旋转和允许全部对称，计数多少？
+\end{exercise}
+\answer 旋转群 $C_3$：$(3^3+2\cdot3)/3=11$。
+全部对称 $D_3=S_3$：再加三个换位，固定数均为 $3^2$，
+得 $(27+6+27)/6=10$。
+\begin{exercise}
+六珠项链只允许旋转，恰好三红三蓝有多少？
+\end{exercise}
+\answer 旋转型中恒等固定 $\binom63=20$，两种步长 $2,4$ 的旋转型为 $3^2$，
+各有 $2$ 个固定染色；步长 $1,5$ 型 $6$、步长 $3$ 型 $2^3$ 都不可能有三个红点。
+故 $(20+2+2)/6=4$。

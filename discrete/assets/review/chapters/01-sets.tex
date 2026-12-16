@@ -1,0 +1,114 @@
+\chapter{集合、基数与序关系}\label{ch:sets}
+\source{总讲义第 1 章；课堂笔记 lec1；HW01 第 6 题；23midterm 第 11 题}
+\section{映射与集合运算}
+对 $f:X\to Y$，单射指 $f(x)=f(x')\Rightarrow x=x'$；满射指每个 $y\in Y$ 有原像；
+双射同时满足两者，因此恰有一个逆函数。像和原像是
+\[
+ f(A)=\{f(x):x\in A\},\qquad f^{-1}(B)=\{x\in X:f(x)\in B\}.
+\]
+原像记号不要求 $f$ 可逆。原像保持并、交与补：
+\[
+f^{-1}(B\cap C)=f^{-1}(B)\cap f^{-1}(C),\quad
+f^{-1}(Y\setminus B)=X\setminus f^{-1}(B).
+\]
+像保持并，但一般只有 $f(A\cap B)\subseteq f(A)\cap f(B)$。
+例如常值映射 $f:\{1,2\}\to\{0\}$，取 $A=\{1\},B=\{2\}$ 就使包含严格。
+若 $f$ 单射，像也保持交；这里要明确“对所有 $A,B$”与“某一对 $A,B$”的区别。
+
+\section{基数与双射构造}
+\begin{definition}
+$|X|\le |Y|$ 表示存在单射 $X\to Y$；$|X|=|Y|$ 或 $X\sim Y$ 表示存在双射。
+严格小于表示前者成立而后者不成立。至多可数集是有限集或与 $\N$ 等势的集合。
+\end{definition}
+
+\begin{theorem}[Schröder--Bernstein]
+若有单射 $f:X\to Y$ 和 $g:Y\to X$，则 $X\sim Y$。
+\end{theorem}
+\begin{proof}
+设 $A_0=X\setminus g(Y)$，$A_{n+1}=g(f(A_n))$，$A=\bigcup_{n\ge0}A_n$。
+定义
+\[
+h(x)=\begin{cases}f(x),&x\in A,\\g^{-1}(x),&x\notin A.\end{cases}
+\]
+第二种情形下 $x\notin A_0$，所以 $x\in g(Y)$，且 $g$ 单射保证原像唯一。
+同一分支内 $h$ 单射。跨分支若 $f(a)=g^{-1}(b)$，$a\in A,b\notin A$，
+则 $b=g(f(a))\in A$，矛盾。故 $h$ 单射。
+任取 $y\in Y$。若 $g(y)\notin A$，则 $h(g(y))=y$；否则 $g(y)\notin A_0$，
+必在某个 $A_{n+1}$ 中，有 $g(y)=g(f(a))$、$a\in A_n$，从而 $h(a)=f(a)=y$。故满射。
+\end{proof}
+
+\begin{theorem}[Cantor]
+任意集合 $X$ 都满足 $|X|<|\Pow(X)|$。
+\end{theorem}
+\begin{proof}
+$x\mapsto\{x\}$ 给出单射。假设 $f:X\to\Pow(X)$ 满射，构造
+$D=\{x\in X:x\notin f(x)\}$。取 $a$ 使 $f(a)=D$，则
+$a\in D\Leftrightarrow a\notin D$，矛盾。
+\end{proof}
+\begin{methodbox}{双射题的四个检查}
+先写映射和逆映射；检查它们确实落在目标集合；证明复合等于恒等；
+若难以显式双射，改用两次单射加 Bernstein。使用小数编码时必须处理非唯一展开，
+例如 $0.1000\ldots=0.0999\ldots$，不能直接声称“交错小数位是双射”。
+\end{methodbox}
+
+\section{函数集合与连续统}
+特征函数给出 $\Pow(X)\cong\{0,1\}^X$，对应为 $A\mapsto\chi_A$。
+对任意 $X,Y,Z$，有自然双射
+\[
+ (Z^Y)^X\cong Z^{X\times Y},\qquad
+ F\longmapsto ((x,y)\mapsto F(x)(y)).
+\]
+逆映射为 $h\mapsto(x\mapsto(y\mapsto h(x,y)))$，这称为柯里化。
+利用 $\N^2\sim\N$ 和 $\R\sim2^\N$：
+\[
+ \R^\N\sim(2^\N)^\N\sim2^{\N\times\N}\sim2^\N\sim\R.
+\]
+
+如何严格证明 $\R\sim2^\N$？一个方向把 $0$--$1$ 序列映到 Cantor 集：
+$(a_n)_{n\ge1}\mapsto\sum_{n\ge1}2a_n3^{-n}$。若两序列首个差异在第 $k$ 位，
+该位差为 $2/3^k$，尾项最多抵消 $1/3^k$，故单射。
+另一方向把实数映到它的有理数下截集 $\{q\in\Q:q<x\}$；有理数稠密性保证单射
+$\R\hookrightarrow\Pow(\Q)\sim2^\N$，再用 Bernstein。
+
+\begin{warningbox}
+在 ZFC 中，$\kappa\le\lambda\Rightarrow2^\kappa\le2^\lambda$。
+但 $\kappa<\lambda$ 不一定推出 $2^\kappa<2^\lambda$；
+$2^\kappa=2^\lambda$ 也不一定推出 $\kappa=\lambda$。
+CH 只规定 $2^{\aleph_0}=\aleph_1$，不控制所有更大基数的幂集函数。
+GCH 才规定每个无限基数 $\kappa$ 满足 $2^\kappa=\kappa^+$。
+另一方面，在 ZFC 中 $2^\kappa>2^\lambda$ 确实推出 $\kappa>\lambda$：
+若反之 $\kappa\le\lambda$ 就违反单调性。
+\end{warningbox}
+
+\section{序、良序与选择}
+偏序满足自反、反对称、传递；全序另要求任意二元可比；
+良序另要求每个非空子集有最小元。
+“极小元”只禁止严格更小的元素，“最小元”要求小于等于所有元素。
+全序下二者相同，偏序下不同。
+$\N$ 的通常序为良序；$\Z$、$\Q_{\ge0}$ 的通常序不是。
+每个元素有后继不保证良序，例如 $\Z$。
+
+选择公理 AC：任意由非空集合组成的集合族 $\mathcal A$ 存在选择函数
+$f:\mathcal A\to\bigcup\mathcal A$，满足 $f(A)\in A$。
+在 ZF 中，AC 与良序定理、Zorn 引理等价；在 ZFC 中任意两个基数可比。
+Dedekind 有限指一个集合不与其任何真子集等势，等价于所有自单射都是满射。
+在 ZFC 中它与有限等价；不带选择时不能随意使用这个等价。
+
+\paragraph{良序比较的证明框架}
+良序集的真初段为 $X_x=\{u:u<x\}$。任何良序集不能与自身真初段序同构：
+若有此同构，取最小移动点，由保序性得到矛盾。
+将“$X_x$ 与 $Y_y$ 序同构”的 $(x,y)$ 配对。序同构具有唯一性，
+且这些配对组成保序的一一对应，其定义域、像都是初段。
+若两边都有未配对元素，分别取最小未配对元素，前面已匹配的初段使二者也应被配对，矛盾。
+所以至少一边配完，从而一个良序集与另一个的初段或整体序同构，特别有基数比较。
+
+\section{自测}
+\begin{exercise}
+证明有限个有限字符串组成的字母表上的全体有限字符串至多可数；为何这不意味着所有实数都可被这种语言定义？
+\end{exercise}
+\answer 长度固定时字符串个数有限，全体为可数并。每个无参数定义是有限字符串，
+故可定义的实数至多可数；$\R$ 不可数，恰好说明多数实数没有这样的定义，而非矛盾。
+\begin{exercise}
+若 $X\subseteq Y$ 且 $X$ 无限，是否必有 $|X|<|Y|$？若 $X\subsetneq Y$ 呢？
+\end{exercise}
+\answer 两者都不必。$\N\subsetneq\Z$，但两者等势。严格包含与基数严格小于是不同概念。

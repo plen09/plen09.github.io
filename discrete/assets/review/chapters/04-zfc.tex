@@ -1,0 +1,111 @@
+\chapter{ZFC 与不完备性}\label{ch:zfc}
+\source{总讲义第 4 章；HW02 第 3--5 题；25midterm 第 3、12 题}
+\section{为什么限制集合构造}
+无限制概括“任意性质都定义一个集合”导致
+$R=\{x:x\notin x\}$，从而 $R\in R\Leftrightarrow R\notin R$。
+ZFC 允许在\key{已有集合}中分离出子集，而非把任意类都视为集合。
+“所有集合的类”“所有序数的类”可作为元语言简称，不是 ZFC 内部的一个集合。
+
+\section{公理、形式与用途}
+下述带 $\subseteq,\varnothing,\{x,y\}$ 的写法均为可展开的简称。
+\begin{longtable}{p{0.16\textwidth}p{0.75\textwidth}}
+\toprule 公理 & 表述与用途\\\midrule\endhead
+外延 & $\forall x\forall y(\forall z(z\in x\leftrightarrow z\in y)\to x=y)$。集合由元素决定。\\
+空集 & 存在无元素的集合。某些公理表把它作为其他公理的推论。\\
+配对 & 任意 $a,b$ 有集合 $\{a,b\}$，包括单元素集 $\{a\}$。\\
+并集 & 对集合 $A$，$\bigcup A=\{x:\exists B\in A,\ x\in B\}$ 是集合。\\
+幂集 & 对集合 $A$，$\Pow(A)=\{B:B\subseteq A\}$ 是集合。\\
+分离模式 & $\{x\in A:\varphi(x,\bm p)\}$ 是集合，$\varphi$ 可带参数。\\
+替代模式 & 若公式对 $A$ 的每个 $x$ 唯一指定一个 $y$，这些 $y$ 组成集合。\\
+无穷 & 存在归纳集 $I$：$\varnothing\in I$，$x\in I\Rightarrow x\cup\{x\}\in I$。\\
+正则／基础 & $A\ne\varnothing\Rightarrow\exists x\in A\ (x\cap A=\varnothing)$。\\
+选择 & 任意非空集合族有选择函数，等价于良序定理。\\\bottomrule
+\end{longtable}
+分离与替代是\key{公理模式}，每个适当公式给出一条公理，不是单条含“对所有公式”的一阶公理。
+
+\section{用集合编码数学对象}
+Kuratowski 有序对为 $(a,b)=\{\{a\},\{a,b\}\}$。
+它满足 $(a,b)=(c,d)\iff a=c,b=d$；可先由所有成员的交恢复 $\{a\}$，
+再由并恢复 $\{a,b\}$，区分 $a=b$ 的情形。
+因为 $(a,b)\in\Pow(\Pow(X\cup Y))$，可用分离构造 $X\times Y$。
+这避免了从无序对试图唯一恢复有序对的错误。
+
+“存在唯一”可展开为
+\[
+\exists!x\,A(x)\quad:\Longleftrightarrow\quad
+\exists x\bigl(A(x)\land\forall z(A(z)\to z=x)\bigr).
+\]
+“$R$ 是 $X$ 到 $Y$ 的函数关系”可写为
+\[
+R\subseteq X\times Y\quad\land\quad
+\forall x\in X\;\exists y\in Y
+\bigl((x,y)\in R\land\forall z\in Y((x,z)\in R\to z=y)\bigr).
+\]
+值域不必等于 $Y$，否则额外要求了满射。
+
+用 $0=\varnothing$、$S(n)=n\cup\{n\}$ 构造 von Neumann 自然数：
+$1=\{0\}$，$2=\{0,1\}$。无穷公理提供一个归纳集，分离出最小归纳集 $\omega$。
+
+\begin{example}[递归幂集是否仍是集合]
+\problem{25midterm 第 3 题}{令 $S_0=\varnothing$，$S_{i+1}=2^{S_i}$。
+那么 $S_0\cup S_1\cup\cdots$ 是否是一个 ZFC 中的集合？}
+设 $S_0=\varnothing,S_{n+1}=\Pow(S_n)$。
+递归定理在 ZF 中成立，给出唯一的 $n\mapsto S_n$。
+用替代从 $\omega$ 得集合 $\{S_n:n\in\omega\}$，再用并集公理得 $\bigcup_nS_n$。
+“无限次操作”本身不是公理，必须说明指标集、递归函数和替代。
+\end{example}
+
+\section{正则公理的典型应用}
+\begin{proposition}
+不存在 $x\in x$，也不存在有限属于环
+$x_0\ni x_1\ni\cdots\ni x_{r-1}\ni x_0$。
+\end{proposition}
+\begin{proof}
+将环上对象收集为非空集合 $A=\{x_0,\ldots,x_{r-1}\}$。
+每个 $x_i\in A$ 都含有环上的下一个对象，因而 $x_i\cap A\ne\varnothing$，
+违反正则公理。$r=1$ 即排除自属于。
+\end{proof}
+\begin{proposition}
+不存在以 $\omega$ 为指标的序列 $x_{n+1}\in x_n$。
+\end{proposition}
+\begin{proof}
+替代给出 $A=\{x_n:n\in\omega\}$。对每个 $x_n\in A$，有 $x_{n+1}\in x_n\cap A$，
+仍与正则矛盾。
+\end{proof}
+反方向在保留其他 ZFC 公理、尤其选择公理时也成立：
+若正则失败，有非空集合 $A$ 满足每个 $a\in A$ 都有 $a\cap A\ne\varnothing$。
+选择函数从每个 $a\cap A$ 选择一个元素，递归产生下降链。
+没有选择时不能略去这一步的依赖。
+
+\begin{example}[属于关系若为全序就为良序]
+\problem{25midterm 第 12 题}{在 ZFC 中证明或证伪：如果 $\in$ 是集合 $S$ 上的全序关系，
+也就是定义 $x<y$ 当且仅当 $x\in y$，那么它也是 $S$ 上的良序关系。}
+设 $\in$ 限制在 $S$ 上是严格全序。任取非空 $T\subseteq S$，
+由正则取 $a\in T$ 满足 $a\cap T=\varnothing$。
+任取 $b\in T\setminus\{a\}$，可比性给出 $a\in b$ 或 $b\in a$；
+后者与 $a\cap T=\varnothing$ 矛盾。所以 $a$ 是 $T$ 的最小元。
+这个证明直接用正则，不必另构造下降链。
+\end{example}
+
+\section{Gödel 不完备性：准确辨析}
+\begin{theorem}[第一不完备性，课程所需表述]
+任何一致、可有效公理化且包含足够算术的理论都不可能决定每个句子：
+存在 $G$，使理论既不能证明 $G$，也不能证明 $\neg G$。
+这里采用 Gödel--Rosser 形式，仅需通常的一致性。
+\end{theorem}
+证明思想是把语法和有限证明编码为自然数，通过对角构造产生谈论自身证明的句子。
+普通 Gödel 句的原始证明与 Rosser 改进的假设不同，不能只写一句“自指所以矛盾”便视为完整证明。
+
+\paragraph{为何逐条补充句子不违反定理}
+枚举句子 $\varphi_1,\varphi_2,\ldots$，每一步若尚未决定它，就选择一个与当前理论一致的方向加入。
+最后得到一个完全一致扩张的存在性结论。
+但“当前理论能否证明 $\varphi_i$ 或其否定”通常不可判定，这个过程不是有效算法。
+扩张理论未必可有效公理化，所以不违背不完备定理。
+同时，极大一致扩张可能有多个不同模型，理论完全不等于模型唯一。
+
+\section{自测}
+\begin{exercise}
+“不存在属于环”是否足以推出正则公理？应如何补强？
+\end{exercise}
+\answer 只排除有限环不足以保证良基性；还可能存在无环的无限下降链。
+作业所用等价论证是排除所有 $\omega$ 长下降链，并保留其他 ZFC 公理中的选择来构造链。

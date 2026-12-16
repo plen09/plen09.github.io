@@ -1,0 +1,189 @@
+\chapter{群、同态与结构}\label{ch:groups}
+\source{总讲义第 6.1--6.2 节；HW03 第 3--5 题；HW04 第 1--3、5 题；24midterm 第 13 题}
+\section{从定义到子群与元素阶}
+群是有结合二元运算、单位元和每个元素的逆元的非空集合。
+单位元与逆元唯一；$(ab)^{-1}=b^{-1}a^{-1}$。
+消去律由乘逆元得到；只有明确可交换时才能任意调整乘积次序。
+非空子集 $H\subseteq G$ 是子群，当且仅当
+$a,b\in H\Rightarrow ab^{-1}\in H$。充分性由 $aa^{-1}=e$，
+$ea^{-1}=a^{-1}$，再推出乘法封闭。
+
+$\langle S\rangle$ 为包含 $S$ 的最小子群，即 $S\cup S^{-1}$ 中有限个元素乘积。
+$\langle g\rangle=\{g^k:k\in\Z\}$ 为循环子群。
+若有最小正整数 $n$ 使 $g^n=e$，则 $\ord(g)=n$，否则为无限阶。
+有限阶时
+\[
+g^k=e\iff n\mid k,\qquad
+\ord(g^k)=\frac n{\gcd(n,k)}.
+\]
+证明第二式只需找最小正 $t$ 使 $n\mid kt$。
+
+\begin{theorem}[循环群的子群]
+循环群的每个子群仍循环。若 $G=\langle g\rangle$ 阶为 $n$，
+对每个 $d\mid n$ 恰有一个 $d$ 阶子群 $\langle g^{n/d}\rangle$，
+其中恰有 $\varphi(d)$ 个生成元。
+\end{theorem}
+\begin{proof}
+非平凡子群 $H$ 中取使 $g^r\in H$ 的最小正 $r$（无限循环时同样）。
+对任何 $g^k\in H$，将 $k$ 除以 $r$，余数对应的幂仍在 $H$，
+由最小性余数为零，故 $H=\langle g^r\rangle$。
+有限时同样用 $g^n=e$ 得 $r\mid n$，阶为 $n/r$，给出唯一性。
+\end{proof}
+
+\section{陪集、正规子群、商群}
+左陪集 $gH=\{gh:h\in H\}$ 满足
+$gH=kH\iff k^{-1}g\in H$。
+左陪集两两不交或相同，且每个都与 $H$ 双射。
+所以有限群有 Lagrange 定理
+\[
+|G|=[G:H]|H|,\qquad \ord(g)\mid|G|.
+\]
+逆命题一般不成立：$12$ 的因数 $6$ 不一定是 $A_4$ 的某个子群的阶。
+素数阶群一定循环；指数 $2$ 子群一定正规，因为左右陪集都只有子群及其补集。
+
+$N\normal G$ 等价于每个 $g$ 有 $gNg^{-1}=N$，也等价于 $gN=Ng$。
+此时商集上可定义 $(gN)(hN)=ghN$，得到商群。
+良定义依赖正规性：把代表元改成 $gn_1,hn_2$，乘积为
+$gh(h^{-1}n_1h)n_2$，与 $gh$ 属同一陪集。
+不能因为“有陪集”就宣称它们自动构成群。
+
+\section{同态、核与四个结构定理}
+同态 $\phi:G\to H$ 满足 $\phi(ab)=\phi(a)\phi(b)$，从而保持单位元与逆元。
+$\ker\phi=\{g:\phi(g)=e\}\normal G$，$\im\phi\le H$；
+$\phi$ 单射当且仅当核平凡。正规子群的原像正规；像的正规性须注意环境：
+$N\normal G\Rightarrow\phi(N)\normal\im\phi$，不一定正规于整个 $H$。
+
+\begin{theorem}[第一同构定理]
+$G/\ker\phi\cong\im\phi$，同构为 $g\ker\phi\mapsto\phi(g)$。
+\end{theorem}
+\begin{proof}
+若 $gK=hK$，则 $h^{-1}g\in K$，所以 $\phi(g)=\phi(h)$，良定义。
+反方向同样说明单射；像的定义说明满射；保持乘法由 $\phi$ 的同态性直接得到。
+\end{proof}
+\begin{theorem}[第二、第三同构定理与对应定理]
+以下结论都须带上相应正规条件。
+\begin{enumerate}
+\item $H\le G,N\normal G$：$HN\le G$，
+  $H/(H\cap N)\cong HN/N$。
+\item $N\le K$ 且 $N,K\normal G$：
+  $(G/N)/(K/N)\cong G/K$。
+\item $G/N$ 的子群与包含 $N$ 的 $G$ 的子群一一对应：
+  $L\mapsto L/N$，逆为自然投影的原像；对应保持包含与正规性。
+\end{enumerate}
+\end{theorem}
+第二定理使用 $h\mapsto hN$，核为 $H\cap N$；
+第三定理使用 $gN\mapsto gK$，核为 $K/N$。
+这也给出证明套路：\key{先构造同态，后算核与像，最后套同构定理}。
+
+\begin{example}[商群控制元素阶，HW04]
+\problem{HW04 第 5 题}{设 $N\normal G$，$|N|=n$，$[G:N]=m$。
+(1) 设 $g\in G$ 且 $\gcd(\ord(g),m)=1$，证明 $g\in N$。
+(2) 设 $m,n$ 互素，证明 $N$ 是 $G$ 唯一的大小为 $n$ 的正规子群。}
+设 $|G/N|=m$，$\gcd(\ord(g),m)=1$。
+$gN$ 的阶同时整除 $\ord(g)$（同态保持幂关系）与 $m$（Lagrange），
+故为 $1$，即 $g\in N$。
+若 $|N|=n$ 且 $\gcd(m,n)=1$，任意 $n$ 阶子群 $H$ 的每个元素阶都整除 $n$，
+由上述结论 $H\subseteq N$，大小相同故 $H=N$。
+所以结论甚至不需另假设 $H$ 正规。
+\end{example}
+
+\section{置换与常用小群}
+置换用不交轮换分解。若轮换长度为 $\ell_1,\ldots,\ell_r$，
+\[
+\ord(\sigma)=\lcm(\ell_1,\ldots,\ell_r),\quad
+\operatorname{sgn}(\sigma)=(-1)^{\sum_i(\ell_i-1)}.
+\]
+轮换 $(a_1\cdots a_k)=(a_1a_k)\cdots(a_1a_2)$，
+所以 $S_n$ 由换位生成。符号映射 $S_n\to\{\pm1\}$ 的核 $A_n$ 是正规子群；
+$n\ge2$ 时 $|A_n|=n!/2$。
+例如 $(12)(23)=(123)$，先作用右侧换位。
+
+\begin{center}
+\begin{tabular}{llll}
+\toprule 群 & 阶 & 生成／性质 & 例子\\\midrule
+$\Z_n$ & $n$ & 循环、交换 & 模 $n$ 加法\\
+$V_4$ & $4$ & $\Z_2\times\Z_2$ & $e,(12)(34),(13)(24),(14)(23)$\\
+$S_3\cong D_3$ & $6$ & 最小非交换群 & 三角形对称\\
+$D_n$ & $2n$ & $r^n=s^2=e,\ srs=r^{-1}$ & 多边形对称\\
+$Q_8$ & $8$ & $\{\pm1,\pm i,\pm j,\pm k\}$ & $i^2=j^2=k^2=ijk=-1$\\
+\bottomrule
+\end{tabular}
+\end{center}
+若每个元素满足 $g^2=e$，则
+$ab=(ab)^{-1}=b^{-1}a^{-1}=ba$，群必交换。
+
+\section{直积、半直积与有限生成阿贝尔群}
+直积逐分量运算，有限阶元素满足
+$\ord((a,b))=\lcm(\ord(a),\ord(b))$。因此
+\[
+\Z_m\times\Z_n\cong\Z_{mn}\iff\gcd(m,n)=1.
+\]
+若 $H,K\normal G$，$H\cap K=\{e\}$，$HK=G$，则
+$G\cong H\times K$。因为换位子 $hkh^{-1}k^{-1}$ 同时属于 $H,K$，
+二者逐元素交换，所以 $(h,k)\mapsto hk$ 为同构。
+注意直积的子群不必是分量子群的直积，例如 $\Z_2\times\Z_2$ 的对角子群。
+
+若只要求 $N\normal G,H\le G,N\cap H=\{e\},NH=G$，
+通常得到半直积 $N\rtimes H$：
+$h$ 通过共轭作用于 $N$，乘法为
+$(n,h)(n',h')=(n(hn'h^{-1}),hh')$。
+二面体群为 $\Z_n\rtimes\Z_2$，非平凡元素作用为取逆。
+
+\begin{theorem}[有限生成阿贝尔群结构]
+任意有限生成阿贝尔群同构于
+\[
+\Z^r\oplus\Z_{d_1}\oplus\cdots\oplus\Z_{d_k},
+\quad 1<d_1\mid d_2\mid\cdots\mid d_k.
+\]
+$r,d_i$ 唯一。有限时也可唯一分解为素数幂阶循环群的直积（顺序除外）。
+\end{theorem}
+证明框架：生成元给出满同态 $\Z^t\to G$，把核的整数关系矩阵通过可逆整数行列变换化为 Smith 标准形；
+对角关系分别产生循环因子，没有关系的方向产生自由因子。
+这里使用标准结构定理，不把“任取极小生成集就自动构成内直积”当作证明。
+例如 $12$ 阶阿贝尔群只有 $\Z_{12}$ 与 $\Z_6\times\Z_2$ 两种。
+
+\section{自同构、换位子与自由群}
+共轭 $c_g(x)=gxg^{-1}$ 给出同态 $G\to\Aut(G)$，
+其核为 $Z(G)$、像为 $\Inn(G)$，故 $\Inn(G)\cong G/Z(G)$。
+对任意 $\alpha\in\Aut(G)$，
+$\alpha c_g\alpha^{-1}=c_{\alpha(g)}$，故 $\Inn(G)\normal\Aut(G)$。
+
+换位子 $[a,b]=aba^{-1}b^{-1}$，换位子群 $G'=\langle[a,b]\rangle$ 正规，
+因为共轭将生成元送到同类生成元。且
+\[
+G/N\text{ 交换}\iff G'\le N.
+\]
+两方向均由商群中 $[aN,bN]=N$ 等价于 $[a,b]\in N$ 得到。
+$S_4\normal S_4$ 本身不是要写的分解链；正确的例子是
+$S_4\trianglerighteq A_4\trianglerighteq V_4\trianglerighteq\{e\}$，
+相邻商分别同构于 $\Z_2,\Z_3,V_4$，都交换。
+
+自由群 $F(S)$ 是生成元及形式逆元的有限字，对相邻逆元消去的等价关系取商。
+单位元为空字，运算为拼接，逆元为倒序并逐项取逆。
+对 $G=\langle g_1,\ldots,g_n\rangle$，
+把自由生成元 $s_i$ 映到 $g_i$，给出满同态 $F(S)\to G$：
+消去 $s_is_i^{-1}$ 不改变像，故良定义；生成性保证满射。
+于是 $G\cong F(S)/\ker\phi$。这就是自由群泛性质的具体用法。
+
+\paragraph{补充：从交换幺半群到群}
+对交换幺半群 $(M,+,0)$，为形式差定义
+$(a,b)\sim(c,d)\iff\exists t\in M,\ a+d+t=c+b+t$，
+等价类按 $[a,b]+[c,d]=[a+c,b+d]$ 运算。
+单位为 $[0,0]$，$[a,b]$ 的逆为 $[b,a]$，构成 Grothendieck 群。
+映射 $a\mapsto[a,0]$ 为半群同态；若 $M$ 有消去律则为单射。
+任何到阿贝尔群的半群同态 $f$ 唯一延拓为 $[a,b]\mapsto f(a)-f(b)$。
+典型例子是由 $\N$ 构造 $\Z$。没有消去律时原半群可能有不同元素在群化后被合并。
+
+\section{典型反例与自测}
+\begin{exercise}
+单同态或满同态 $G\to G$ 是否一定为自同构？
+\end{exercise}
+\answer 有限群是。无限群不一定：$\Z\to\Z,\ n\mapsto2n$ 单但不满；
+$\bigoplus_{n\ge0}\Z_2$ 上左移 $(a_0,a_1,\ldots)\mapsto(a_1,a_2,\ldots)$ 满但不单，
+有限支撑条件保证仍在直和内。
+\begin{exercise}
+求 $S_7$ 中 $(123)(4567)$ 的阶与奇偶性，及 $\Aut(\Z_n)$。
+\end{exercise}
+\answer 阶 $12$；符号 $(-1)^{2+3}=-1$，为奇置换。
+循环群自同态由生成元的像唯一决定，自同构对应所有生成元，
+故 $\Aut(\Z_n)\cong\Z_n^\times$，阶为 $\varphi(n)$。

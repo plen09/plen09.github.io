@@ -1,0 +1,159 @@
+\chapter{环、理想与多项式}\label{ch:rings}
+\source{总讲义第 7 章；HW05 全部；25midterm 第 6、8 题；24midterm 第 8 题}
+\section{结构层次与单位}
+环的加法是阿贝尔群，乘法结合且对加法双分配。
+本文整环指含幺交换无零因子环；除环要求每个非零元可逆，但不要求乘法交换；
+域是交换除环。$\Z$ 是整环而非域；$M_n(F)$（$n\ge2$）非交换且有零因子。
+非零 $a$ 为零因子指存在非零 $b$ 使 $ab=0$ 或 $ba=0$。
+单位为有双边逆的元素，所有单位构成乘法群 $R^\times$。
+若 $ux=1,xv=1$，则 $u=u(xv)=(ux)v=v$；
+所以已有两个不同左逆的元素不可能有右逆。
+
+子环须对差与乘法封闭（是否要求同一单位元依约定）；理想还须被环的任意元素左右吸收。
+域 $F$ 的子环可以很多，如 $\Z\subset\Q$，但理想只有 $0,F$。
+有限整环一定为域：非零 $a$ 的乘法映射 $x\mapsto ax$ 单射，
+有限性使它满射，故 $ax=1$ 有解。
+
+\section{理想、商环与同态}
+双边理想 $I$ 的商环以加法陪集为元素，运算
+$(a+I)(b+I)=ab+I$。吸收性保证代表元改变不影响乘积。
+同态 $\phi:R\to S$ 的核是理想，并且
+$R/\ker\phi\cong\im\phi$。
+交换环中
+\[
+(a)=aR,\quad I+J=\{i+j:i\in I,j\in J\},\quad
+IJ=\left\{\sum_{\nu=1}^r i_\nu j_\nu\right\}.
+\]
+理想积不是只含单个乘积的集合。总有 $IJ\subseteq I\cap J$。
+
+真理想 $P\subsetneq R$ 为素理想，若 $ab\in P$ 必有 $a\in P$ 或 $b\in P$。
+真理想 $M$ 极大，若 $M\subseteq I\subseteq R$ 必有 $I=M$ 或 $I=R$。
+\begin{theorem}[商环判据]
+交换幺环中
+\[
+P\text{ 素}\iff R/P\text{ 是整环},\qquad
+M\text{ 极大}\iff R/M\text{ 是域}.
+\]
+\end{theorem}
+\begin{proof}
+第一式将 $(a+P)(b+P)=0$ 直接翻译为 $ab\in P$。
+第二式若 $M$ 极大，$a\notin M$ 时 $(a)+M=R$，
+写 $ra+m=1$，则 $r+M$ 是 $a+M$ 的逆。
+反向若 $R/M$ 为域，任何严格包含 $M$ 的理想在商中含非零元，
+乘其逆就含 $1$，故为全环。
+\end{proof}
+极大理想必素，素理想不一定极大，例如 $\Z$ 的 $(0)$。
+同态原像保持素理想和极大理想中的后者需满射：
+任意保幺同态的素理想原像素；满同态的极大理想原像极大。
+
+\section{环版本的 CRT}
+\begin{theorem}
+交换幺环 $R$ 中若理想 $I_1,\ldots,I_k$ 两两互素（$I_i+I_j=R$），则
+\[
+R/\prod_iI_i\cong\prod_i R/I_i,\qquad \bigcap_iI_i=\prod_iI_i.
+\]
+\end{theorem}
+\begin{proof}
+先处理两个理想。由 $I+J=R$，写 $1=i+j$。
+若 $a\in I\cap J$，$a=ai+aj\in IJ$，故交等于积。
+映射 $\phi(r)=(r+I,r+J)$ 的核为 $I\cap J$。
+给目标 $(a+I,b+J)$，取 $r=aj+bi$，分别模 $I,J$ 即为 $a,b$，故满射。
+多个理想归纳：若 $I+K=J+K=R$，取
+$i+k=1,j+k'=1$，相乘得 $1=ij+(ik'+kj+kk')\in IJ+K$，
+于是积仍与下一理想互素。结合第一同构定理完成。
+\end{proof}
+
+\section{特征、分式域与多项式}
+特征是 $\Z\to R,n\mapsto n1$ 的核的非负生成元。
+整环特征只能是 $0$ 或素数：若最小正特征 $ab$ 可合成，
+则 $(a1)(b1)=0$ 但两因子非零，矛盾。
+特征 $p$ 的整环含 $\F_p$，特征 $0$ 的域含 $\Q$。
+
+整环 $R$ 的分式域由 $a/b$（$b\ne0$）组成，
+$a/b=c/d\iff ad=bc$。加乘法与有理数相同。
+若 $R\hookrightarrow F$ 是到域的嵌入，它唯一延拓为
+$\Frac(R)\to F,\ a/b\mapsto\phi(a)\phi(b)^{-1}$。
+
+若 $R$ 为整环，非零多项式满足 $\deg(fg)=\deg f+\deg g$，
+故 $R[x]$ 为整环。域 $F$ 上有多项式带余除法，
+因此 Euclid、Bézout 在 $F[x]$ 同样有效。
+多项式函数与形式多项式不同：在 $\F_q$ 上 $x^q-x$ 是非零多项式，却诱导零函数。
+
+\paragraph{补充：群环、函数环与四元数}
+函数环 $R^X$ 按点相加相乘；群环 $R[G]$ 的元素为有限形式和
+$\sum_{g\in G}a_gg$，只有有限多个系数非零，乘法由群乘法双线性延拓：
+$(a_gg)(b_hh)=a_gb_h(gh)$。
+群无限时不能把它等同于全体函数 $G\to R$，后者未必有限支撑。
+$R[\N]\cong R[x]$，而 $R[\Z]\cong R[x,x^{-1}]$ 是 Laurent 多项式环。
+例如 $R[C_n]\cong R[x]/(x^n-1)$（$R$ 交换含幺）。
+实四元数 $\mathbb H=\{a+bi+cj+dk\}$ 满足
+$i^2=j^2=k^2=ijk=-1$，且 $ij=k,ji=-k$；
+非零元 $q$ 的逆为 $\bar q/(a^2+b^2+c^2+d^2)$，
+所以它是非交换除环。不能把 $ab=-ba$ 写成对任意四元数都成立，
+它只描述特定不同虚基元之间的关系。
+
+\section{不可约、素元与 ED、PID、UFD}
+在整环中，相伴指相差单位因子。非零非单位 $a$ 不可约指
+$a=bc$ 必有因子为单位；素元指 $a\mid bc$ 必有 $a\mid b$ 或 $a\mid c$。
+素元一定不可约，反向一般不成立。
+唯一分解 UFD 要求每个非零非单位元可分解为不可约元，且忽略单位与次序后唯一。
+PID 要求每个理想为主理想；ED 要求有适当 Euclid 函数可作余数更小的除法。
+\[
+\text{域}\Longrightarrow\mathrm{ED}\Longrightarrow\mathrm{PID}
+\Longrightarrow\mathrm{UFD}\Longrightarrow\text{整环}.
+\]
+例如 $\Z,F[x],\Z[i]$ 是 ED；$\Z[x]$ 是 UFD 而不是 PID。
+Gauss 引理给出 $R$ 为 UFD 时 $R[x]$ 也为 UFD。
+
+\begin{proof}[ED 推出 PID]
+对非零理想 $I$，取 Euclid 值最小的非零 $a\in I$。
+任取 $b\in I$，除以 $a$ 得 $b=qa+r$。若 $r\ne0$，
+则 $r=b-qa\in I$ 且 Euclid 值更小，矛盾。所以 $I=(a)$。
+\end{proof}
+\paragraph{PID 推出 UFD 的证明框架}
+任意主理想升链之并仍为理想 $(d)$，生成元 $d$ 属某一步，
+故链自此稳定，得到 ACC。
+若非零非单位元素没有不可约分解，不断选取不可约分解失败的真因子，
+会产生严格上升主理想链，矛盾，故分解存在。
+在 PID 中若 $p$ 不可约且 $p\nmid a$，则 $(p,a)=R$，
+由 Bézout 得 $up+va=1$。乘 $b$ 可知 $p\mid ab\Rightarrow p\mid b$，
+故不可约元都是素元。逐个消去素因子得唯一性。
+
+\begin{example}[{$\Z[x]$ 不是 PID}]
+\problem{25midterm 第 6 题，补充证明}{判断“$\Z[x]$ 是一个主理想整环（PID）”的正误；
+若错误，给出一个非主理想并证明。原卷判断题无需写证明，此处补充论证。}
+若 $(2,x)=(f)$，则 $f\mid2$，次数为零，常数 $f$ 只能与 $1$ 或 $2$ 相伴。
+若 $f\sim2$，就不能整除 $x$；若 $f\sim1$，则 $1=2a(x)+xb(x)$，
+令 $x=0$ 得 $1=2a(0)$，不可能。故该理想非主理想。
+\end{example}
+\begin{warningbox}
+在 PID 中\key{非零}素理想恰为极大理想。$(0)$ 在任何整环中都是素理想，
+但只有环本身是域时它才极大。
+“不可约多项式等价于没有根”仅对次数 $2$ 或 $3$ 成立；四次可无根但分解为两个二次因子。
+\end{warningbox}
+
+\section{HW05：链条件与矩阵理想}
+ACC／DCC 分别表示不存在无限严格上升／下降理想链。
+$\Z$ 满足 ACC，但 $(2)\supsetneq(4)\supsetneq(8)\supsetneq\cdots$ 说明不满足 DCC。
+若整环 $R$ 满足 DCC，对非零 $a$ 考虑
+$(a)\supseteq(a^2)\supseteq\cdots$，稳定给出
+$a^n=a^{n+1}b$，消去 $a^n\ne0$ 得 $ab=1$。
+故每个非零元可逆，$R$ 为域，当然满足 ACC。
+
+矩阵单位 $E_{ij}$ 满足 $E_{ij}E_{k\ell}=\delta_{jk}E_{i\ell}$。
+设 $J$ 是 $M_n(R)$ 的双边理想，令
+$I=\{r\in R:rE_{11}\in J\}$。它是 $R$ 的双边理想。
+若 $A=(a_{ij})\in J$，则 $E_{1i}AE_{j1}=a_{ij}E_{11}\in J$，
+故每个 $a_{ij}\in I$。反向若 $r\in I$，
+$E_{i1}(rE_{11})E_{1j}=rE_{ij}\in J$，相加得 $M_n(I)\subseteq J$。
+所以 $J=M_n(I)$。
+逐项取商的满同态给出
+$M_n(R)/M_n(I)\cong M_n(R/I)$。
+当 $R=F$ 是域时，矩阵环无非平凡双边理想，是单环，但 $n\ge2$ 时不是域。
+
+\section{自测}
+\begin{exercise}
+判断 $\Z_6$、$\Z_7$、$\Z[x]/(2,x)$ 是否是域；说明理由。
+\end{exercise}
+\answer $\Z_6$ 有 $2\cdot3=0$ 非域；$\Z_7$ 是域；
+第三个环同构于 $\F_2$（先令 $x=0$ 再模 $2$），所以是域，$(2,x)$ 因而是极大理想。

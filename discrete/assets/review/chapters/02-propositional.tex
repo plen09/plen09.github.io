@@ -1,0 +1,168 @@
+\chapter{命题逻辑与形式证明}\label{ch:prop}
+\source{总讲义第 2 章；课堂笔记 lec2；HW01 第 1--5 题；23midterm 第 12--13 题；24midterm 第 12 题}
+\section{语法、语义与结构归纳}
+公式由命题字母、$\bot$ 和连接词递归生成，且只取满足规则的最小集合。
+结构归纳是对\key{生成方式}归纳，不是对赋值或命题字母序号归纳。
+证明每个公式具有性质时，先证原子公式，再分别处理每种连接词的构造。
+
+赋值 $v$ 先指定原子命题的 $0$--$1$ 值，再延拓到公式：
+\[
+ v(\bot)=0,\quad v(\neg A)=1-v(A),\quad
+ v(A\to B)=1-v(A)(1-v(B)).
+\]
+$\Gamma\models A$ 表示每个使 $\Gamma$ 全真的赋值也使 $A$ 真；
+$\models A$ 是恒真；“可满足”只要求至少一个赋值为真。
+注意 $\not\models A$ 不等于 $\models\neg A$：$A=p$ 是最小反例。
+
+\section{自然演绎规则及书写习惯}
+本课的简化语言用 $\neg A$ 缩写 $A\to\bot$。核心规则为
+\[
+\frac{A\quad B}{A\land B}\land I,\qquad
+\frac{A\land B}{A}\land E_1,\qquad
+\frac{A\land B}{B}\land E_2,\qquad
+\frac{A\quad A\to B}{B}\to E.
+\]
+\[
+\frac{[A]\ \vdots\ B}{A\to B}\to I,\qquad
+\frac{\bot}{B}\bot E,\qquad
+\frac{[\neg A]\ \vdots\ \bot}{A}\mathrm{RAA}.
+\]
+方括号内是将被解除的临时假设。$\to I$ 解除 $A$，RAA 解除 $\neg A$。
+不要把 $\bot E$（由假推出任意式）与 RAA（反证消去双重否定）混为一谈。
+有些课件将爆炸规则标成 $\bot$ 或 $\bot I$，应以规则内容辨认。
+
+\begin{methodbox}{按目标倒推自然演绎}
+目标 $A\to B$：先假设 $A$，目标变为 $B$。
+目标 $A\land B$：分别证明两项。
+目标 $\neg A$：假设 $A$ 后推出 $\bot$，用 $\to I$。
+目标缺少正向路径：经典系统可假设其否定，尝试 RAA。
+每解除一次假设，检查仍开放的假设集合；不允许使用已经结束的子证明中的独有结论。
+\end{methodbox}
+
+\begin{example}[Peirce 律，HW01]
+\problem{HW01 第 1 题}{使用自然演绎推出 $(((p\to q)\to p)\to p)$。
+需要写明每步使用的推导规则。使用没有独立 $\neg$ 和 $\lor$ 的简化版，$\neg p$ 是 $p\to\bot$ 的缩写。}
+\end{example}
+\begin{center}
+\begin{tabular}{rll}
+\toprule
+行 & 公式与作用域 & 依据\\\midrule
+1 & $[(p\to q)\to p]^1$ & 假设\\
+2 & \quad$[\neg p]^2$ & 假设，准备 RAA\\
+3 & \qquad$[p]^3$ & 假设，准备构造 $p\to q$\\
+4 & \qquad$\bot$ & 2,3，$\to E$\\
+5 & \qquad$q$ & 4，$\bot E$\\
+6 & \quad$p\to q$ & 3--5，$\to I$，解除 3\\
+7 & \quad$p$ & 1,6，$\to E$\\
+8 & \quad$\bot$ & 2,7，$\to E$\\
+9 & $p$ & 2--8，RAA，解除 2\\
+10 & $((p\to q)\to p)\to p$ & 1--9，$\to I$，解除 1\\
+\bottomrule
+\end{tabular}
+\end{center}
+逆否命题 $(p\to q)\to(\neg q\to\neg p)$ 不需 RAA：
+依次假设 $p\to q,\neg q,p$，推出 $q,\bot$，逐层解除。
+反方向 $(\neg q\to\neg p)\to(p\to q)$ 一般需要经典原则：
+假设 $\neg q$ 推出 $\neg p$，与 $p$ 冲突后用 RAA 得 $q$。
+
+\section{可靠性、完备性与一致性}
+\begin{theorem}
+经典命题自然演绎满足
+\[
+ \Gamma\vdash A\quad\Longleftrightarrow\quad\Gamma\models A.
+\]
+从左到右为可靠性（soundness），从右到左为完备性（completeness）。
+一致性（consistency）是 $\Gamma\nvdash\bot$。
+\end{theorem}
+\paragraph{可靠性证明框架}
+对推导树归纳。假设叶由 $\Gamma$ 保证；检查每条规则保持语义蕴涵。
+例如 $\to I$：若满足 $\Gamma$ 的赋值还满足 $A$，则子推导给出 $B$，所以满足 $A\to B$。
+RAA 则利用二值语义：若 $A$ 假，$\neg A$ 真，将导致 $\bot$ 真，不可能。
+
+\paragraph{有限前提下完备性的证明框架}
+固定公式中出现的有限原子集合。对每个赋值 $v$，
+令 $L_v$ 含每个原子对应的正文字或负文字。
+对公式结构归纳可证：$v(A)=1$ 时 $L_v\vdash A$，$v(A)=0$ 时 $L_v\vdash\neg A$。
+因此语义有效的式子在每个完整赋值分支都可证。
+再用经典分类讨论逐个消去 $p,\neg p$ 假设。对有限 $\Gamma$，
+将语义蕴涵转为 $\models(\bigwedge\Gamma)\to A$。
+任意无限前提的强完备性还需紧致性／极大一致集论证，不能把有限枚举当作全部证明。
+
+\section{直觉主义与 Kripke 反模型}
+删除 RAA 但保留 $\bot E$ 得直觉主义系统 $\vdash_i$。
+双重否定引入 $A\to\neg\neg A$ 可证；双重否定消去反方向一般不可证。
+要证明“不可证”，不能只说“我推不出来”，需要语义反模型加可靠性。
+
+Kripke 模型为偏序世界集 $(W,\le)$，原子命题的成立随世界上升保持。
+$w\nforces\bot$，且
+\[
+w\forces A\to B
+\quad\Longleftrightarrow\quad
+\forall v\ge w\ (v\forces A\Rightarrow v\forces B).
+\]
+特别 $w\forces\neg A$ 表示从 $w$ 开始所有未来世界都不强迫 $A$。
+它\key{不是}“当前世界尚未强迫 $A$”。
+对公式结构归纳可证持久性：$w\forces A,v\ge w\Rightarrow v\forces A$。
+
+\begin{example}[两世界反模型]
+\problem{自拟，依 HW01 第 5 题的语义}{构造两世界 Kripke 模型，分别证明
+$\neg\neg p\to p$ 与 $((p\to q)\to p)\to p$ 在直觉主义系统中不可证。}
+取 $w_0<w_1$，只有 $w_1\forces p$，两世界都不强迫 $q$。
+没有世界强迫 $\neg p$，所以 $w_0\forces\neg\neg p$，
+但 $w_0\nforces p$。因此 $w_0\nforces\neg\neg p\to p$。
+又 $w_0,w_1$ 都不强迫 $p\to q$，故 $w_0\forces(p\to q)\to p$，
+但 $w_0\nforces p$，Peirce 律也在 $w_0$ 失败。
+由直觉主义系统对 Kripke 语义的可靠性，二式都不可在该系统证明。
+\end{example}
+
+\section{System K：按课程使用经典序列演算}
+作业中的 $\Gamma\Rightarrow\Delta$ 表示
+$\bigwedge\Gamma\to\bigvee\Delta$；空右侧表示矛盾。
+这里使用经典序列演算的命题部分，\key{不是引入模态逻辑公理 K}。
+上下文采用集合并允许交换、弱化；核心规则为
+\begin{align*}
+&A\Rightarrow A,\qquad
+\frac{\Gamma\Rightarrow\Delta}{A,\Gamma\Rightarrow\Delta}WL,\qquad
+\frac{\Gamma\Rightarrow\Delta}{\Gamma\Rightarrow\Delta,A}WR,\\
+&\frac{\Gamma\Rightarrow\Delta,A}{\neg A,\Gamma\Rightarrow\Delta}\neg L,\qquad
+\frac{A,\Gamma\Rightarrow\Delta}{\Gamma\Rightarrow\Delta,\neg A}\neg R,\\
+&\frac{A,B,\Gamma\Rightarrow\Delta}{A\land B,\Gamma\Rightarrow\Delta}\land L,\qquad
+\frac{\Gamma\Rightarrow\Delta,A\quad\Gamma\Rightarrow\Delta,B}
+ {\Gamma\Rightarrow\Delta,A\land B}\land R,\\
+&\frac{\Gamma\Rightarrow\Delta,A\quad B,\Gamma\Rightarrow\Delta}
+ {A\to B,\Gamma\Rightarrow\Delta}\to L,\qquad
+\frac{A,\Gamma\Rightarrow\Delta,B}{\Gamma\Rightarrow\Delta,A\to B}\to R.
+\end{align*}
+若 $\neg$ 仅为 $\to\bot$ 的缩写，则相应规则可视为导出规则。
+
+\begin{example}[序列证明逆否式]
+\problem{HW01 第 3 题}{用 System K 推出 $((p\to q)\to(\neg q\to\neg p))$，
+也就是要推出 $\Rightarrow((p\to q)\to(\neg q\to\neg p))$。}
+从 $p\Rightarrow p$ 弱化得 $p,\neg q\Rightarrow p$。
+从 $q\Rightarrow q$ 用 $\neg L$ 得 $\neg q,q\Rightarrow$，
+再左弱化得 $q,p,\neg q\Rightarrow$。
+以共同上下文 $\Gamma=\{p,\neg q\}$、$\Delta=\varnothing$ 使用 $\to L$，得到
+\[
+p\to q,p,\neg q\Rightarrow.
+\]
+把 $\neg p$ 看作 $p\to\bot$，先右弱化加入 $\bot$，
+再依次使用 $\to R$，得到
+\[
+p\to q,\neg q\Rightarrow p\to\bot,\quad
+p\to q\Rightarrow\neg q\to\neg p,\quad
+\Rightarrow(p\to q)\to(\neg q\to\neg p).
+\]
+每一步都应能指出处理了哪个主公式，而不只是引用“恒真”。
+\end{example}
+
+\section{自测}
+\begin{exercise}
+证明 $\varphi\to\neg\varphi\vdash\varphi\to\psi$，并说明是否需 RAA。
+\end{exercise}
+\answer 假设 $\varphi$，由前提得到 $\neg\varphi$，二者推出 $\bot$，
+用 $\bot E$ 得 $\psi$，解除 $\varphi$。不需要 RAA。
+\begin{exercise}
+“对每个公式 $A$，$\vdash A$ 与 $\vdash\neg A$ 恰有一个成立”对吗？
+\end{exercise}
+\answer 错。取命题字母 $p$，它和其否定都不是恒真式，由可靠性都不可证。
+这里混淆了每个赋值下的二值性与无前提可证性。

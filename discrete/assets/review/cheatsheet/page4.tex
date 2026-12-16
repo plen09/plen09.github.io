@@ -1,0 +1,166 @@
+\pagetitle{4｜组合计数、生成函数、Burnside 与 Pólya}
+\begingroup\fontsize{8.3}{10.2}\selectfont
+\begin{multicols*}{2}
+\topic{基本计数与球盒}
+$\binom nk=n!/(k!(n-k)!)$；
+$\binom n{n_1,\ldots,n_r}=n!/\prod_i n_i!$，$\sum n_i=n$。
+\[
+\binom nk=\binom{n-1}k+\binom{n-1}{k-1},\quad
+\sum_k\binom rk\binom s{n-k}=\binom{r+s}n.
+\]
+$k\binom nk=n\binom{n-1}{k-1}$；
+$\sum k\binom nk=n2^{n-1}$；
+$\sum_{j=0}^m\binom{n+j}n=\binom{n+m+1}{n+1}$。
+
+$m$ 球、$n\ge1$ 盒，\kw{允许空盒}：
+\begin{center}\setlength{\tabcolsep}{3pt}
+\begin{tabular}{c|cc}
+ & 盒有标号 & 盒无标号\\\hline
+球不同 & $n^m$ & $\sum_{k=0}^nS(m,k)$\\
+球相同 & $\binom{m+n-1}{n-1}$ & $\sum_{k=0}^np_k(m)$
+\end{tabular}\end{center}
+不许空盒对应 $n!S(m,n),S(m,n),\binom{m-1}{n-1},p_n(m)$，
+按\kw{球不同一行／球相同一行}读取。$m<n$ 时全为零。
+$S(m,k)=S(m-1,k-1)+kS(m-1,k)$；
+$p_k(m)=p_{k-1}(m-1)+p_k(m-k)$；边界 $S(0,0)=p_0(0)=1$。
+下界 $x_i\ge a_i$ 先平移；上界用容斥或有限几何级数。
+
+\topic{容斥、鸽笼与 Catalan}
+\[
+\left|\bigcup_i A_i\right|
+=\sum_{\varnothing\ne I\subseteq[n]}(-1)^{|I|+1}|\bigcap_{i\in I}A_i|.
+\]
+错排 $!\,n=n!\sum_{j=0}^n(-1)^j/j!$；
+满射 $[m]\to[n]$：
+$n!S(m,n)=\sum_{j=0}^n(-1)^j\binom nj(n-j)^m$。
+鸽笼核心是选标签：$[2n]$ 选 $n+1$，
+按奇数部分分类得一数整除另一数；
+按相邻对 $\{2i-1,2i\}$ 分类得一对互素。
+\[
+C_n=\frac1{n+1}\binom{2n}n,\quad C_0=1,\quad
+C_{n+1}=\sum_{k=0}^n C_kC_{n-k}.
+\]
+合法括号／不越对角线格路／有序满二叉树内部节点。
+反射法坏格路数 $\binom{2n}{n-1}$；首次配对分解得递推。
+
+\topic{OGF：$A(x)=\sum_{n\ge0}a_nx^n$}
+\begin{center}\setlength{\tabcolsep}{3pt}
+\begin{tabular}{ll}
+\toprule 数列／操作 & OGF\\\midrule
+$1$；$\alpha^n$ & $(1-x)^{-1}$；$(1-\alpha x)^{-1}$\\
+$\binom{n+r-1}{r-1}$ & $(1-x)^{-r}$\\
+$\sum_{k=0}^na_kb_{n-k}$ & $AB$\\
+右移 $r$，前补零 & $x^rA$\\
+$a_{n+1}$；$na_n$ & $(A-a_0)/x$；$xA'$\\
+$\sum_{k=0}^n a_k$ & $A/(1-x)$\\
+保留偶数项 & $(A(x)+A(-x))/2$\\\bottomrule
+\end{tabular}\end{center}
+逐项乘积 $a_nb_n$ \kw{不对应} $AB$。
+递推乘 $x^n$ 求和，明确起点及初值修正，再移项、部分分式、提系数。
+$\sum_{k\ge0}\binom{n+k}k2^{-k}=2^{n+1}$。
+Fibonacci：$a_0=0,a_1=1$，
+$A=x/(1-x-x^2)$。
+有限选择 $0,\ldots,b$：$(1-x^{b+1})/(1-x)$；
+倍数：$(1-x^d)^{-1}$；
+分拆：$\prod_{j\ge1}(1-x^j)^{-1}$。
+$C(x)=1+xC^2=(1-\sqrt{1-4x})/(2x)$。
+
+\topic{EGF：$\widehat A=\sum a_nx^n/n!$}
+带标号分配 $\sum_k\binom nk a_kb_{n-k}$ 对应 $\widehat A\widehat B$。
+非空部件 EGF 为 $B$，$B(0)=0$，无序部件集合 EGF $e^B$；
+恰 $k$ 部件 $B^k/k!$。
+轮换 $(n-1)!$：$-\log(1-x)$；置换 $n!$：$(1-x)^{-1}$；
+集合分拆 $\exp(e^x-1)$；恰 $k$ 块 $(e^x-1)^k/k!$。
+
+\columnbreak
+\topic{Burnside 与轮换指数：先确定实际作用}
+有限 $G\curvearrowright\Omega$：
+\[
+|\Omega/G|=\frac1{|G|}\sum_g|\Fix_\Omega(g)|.
+\]
+双计数 $(g,\omega)$ 使 $g\omega=\omega$，
+每个轨道贡献 $|G|$。
+只有自由作用才可直接 $|\Omega|/|G|$。
+染色时 $\Omega$ 为整个染色集合，不是位置集 $X$。
+$g\cdot f=f\circ g^{-1}$；同一位置轮换内必须同色。
+
+$a_i(g)$ 为长 $i$ 的轮换数（含不动位置）：
+\[
+k(g)=\sum_i a_i(g),\quad |X|=\sum_i ia_i(g),\quad
+Z_G=\frac1{|G|}\sum_g\prod_i z_i^{a_i(g)}.
+\]
+$c$ 种有名称颜色总计数：$z_i=c$，即平均 $c^{k(g)}$。
+固定各颜色用量：$z_i=u_1^i+\cdots+u_c^i$，取目标单项式系数。
+部分不染（用 $x$ 记未染点数）：$z_i=c+x^i$；
+偶数未染数为 $(F(1)+F(-1))/2$。
+每色至少一次：对缺色容斥。相邻异色等限制需另算固定数！
+
+\topic{循环项链与二面体手链}
+旋转 $r$ 格：$\gcd(n,r)$ 个轮换，长 $n/\gcd(n,r)$。
+\[
+Z_{C_n}=\frac1n\sum_{d\mid n}\varphi(d)z_d^{n/d},\qquad
+N_{\rm rot}=\frac1n\sum_{d\mid n}\varphi(d)c^{n/d}.
+\]
+令 $S=\sum_{r=0}^{n-1}c^{\gcd(n,r)}$。
+本文 $D_n$ 阶 $2n$，反射分类：
+\begin{itemize}
+\item $n$ 奇：$n$ 个，型 $1\,2^{(n-1)/2}$。
+\item $n$ 偶：各 $n/2$ 个，型 $1^2\,2^{(n-2)/2}$ 与 $2^{n/2}$。
+\end{itemize}
+\[
+N_{\rm dih}=\begin{cases}
+(S+nc^{(n+1)/2})/(2n),&n\text{ 奇},\\
+(S+\frac n2c^{n/2+1}+\frac n2c^{n/2})/(2n),&n\text{ 偶}.
+\end{cases}
+\]
+\kw{四顶点方形（全对称）：}
+\[
+Z_{D_4}=\tfrac18(z_1^4+2z_4+3z_2^2+2z_1^2z_2).
+\]
+二色共 $6$ 种；两红两蓝 $2$ 种。
+六珠二色：旋转 $14$，加翻转 $13$；
+恰三红三蓝：旋转 $4$，加翻转 $3$。
+每次核对变换数之和为群阶、答案为非负整数。
+
+\kw{HW06 计数：}长 $k>n/2$ 轮换的置换数 $n!/k$；
+随机置换有长 $\ge\alpha n$ 轮换的概率
+$\sum_{k=\lceil\alpha n\rceil}^n1/k\to-\log\alpha$（$1/2<\alpha\le1$）。
+囚犯跟随置换环，成功 $\Leftrightarrow$ 最长环不超过开柜数。
+
+\topic{立方体只旋转：同一群不同作用}
+\begin{center}\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{lrc}
+\toprule 旋转类型 & 个数 & 六面轮换型\\\midrule
+恒等 & 1 & $1^6$\\
+面轴 $\pm90^\circ$ & 6 & $1^2\,4$\\
+面轴 $180^\circ$ & 3 & $1^2\,2^2$\\
+体对角线轴 $\pm120^\circ$ & 8 & $3^2$\\
+棱轴 $180^\circ$ & 6 & $2^3$\\\bottomrule
+\end{tabular}\end{center}
+\[
+Z=\tfrac1{24}(z_1^6+6z_1^2z_4+3z_1^2z_2^2+8z_3^2+6z_2^3).
+\]
+$N(c)=(c^6+3c^4+12c^3+8c^2)/24$，二色 $10$。
+若染顶点或边，\kw{重新算轮换}，不可用四体对角线上的 $S_4$ 轮换型替代。
+只旋转不包含镜面反射。
+
+\topic{带权递归与考场检查}
+轮换内重复的是\kw{同一个对象}，长 $i$ 环代 $A(x^i)$，
+不是 $A(x)^i$。至多三个无序子树、计空树 $R(0)=1$：
+\[
+R(x)=1+\frac x6\bigl(R(x)^3+3R(x)R(x^2)+2R(x^3)\bigr).
+\]
+来自 $Z_{S_3}=(z_1^3+3z_1z_2+2z_3)/6$。
+
+\kw{六步：}对象／等价关系 $\to$ 群／阶 $\to$ 分类／个数
+$\to$ 实际位置轮换 $\to$ 固定数或带权因子 $\to$ 平均／系数。
+“除群阶”作用于\kw{不动对象数之和}，不是所有原对象数。
+
+\kw{子集反演：}$\widetilde f(S)=\sum_{T\supseteq S}f(T)$
+$\Rightarrow f(S)=\sum_{T\supseteq S}(-1)^{|T\setminus S|}\widetilde f(T)$。
+$n\times n$ MDS，$q=|F|$，$2n$ 坐标全非零解数
+$L=\sum_{j=0}^{2n}(-1)^j\binom{2n}j q^{\max(n-j,0)}$；
+$|L-(q-1)^{2n}/q^n|\le2^{2n}$。
+
+\end{multicols*}
+\endgroup
