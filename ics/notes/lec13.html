@@ -367,7 +367,7 @@ footer a{color:var(--muted); font-weight:600}
 <div class="shell">
   <aside class="sidebar">
     <div class="side-title">本讲目录 · Note 13</div>
-    <nav class="toc" id="tocNav"><a href="#s1">一、Cache 结构参数 (S, E, B)、缓存行与地址拆分</a><a href="#s2">二、直接映射、组相联、全相联与替换策略</a><a href="#s3">三、写策略（写直达/写回、写分配/非写分配）与多级组织</a><a href="#s4">四、3C 缺失模型、多级 AMAT、CPI 与真实搬运流量</a><a href="#s5">五、存储器山（Memory Mountain）与步长带宽模型</a><a href="#s6">六、Cache 友好代码与矩阵乘法六种循环排列</a><a href="#s7">七、矩阵分块（Blocking / Tiling）与 Cache Lab 模拟实战</a><div class="sep"></div><a href="#sec-apis">📚 全量函数 / API / 指令速查</a><a href="#sec-viz">🛠️ 交互可视化实验室</a><a href="#sec-traps">⚠ 高频易错陷阱</a><a href="#sec-worked">💡 讲义经典例题</a><a href="#sec-exams">📌 北大真题精选 (6 / 117)</a></nav>
+    <nav class="toc" id="tocNav"><a href="#s1">一、Cache 结构参数 (S, E, B)、缓存行与地址拆分</a><a href="#s2">二、直接映射、组相联、全相联与替换策略</a><a href="#s3">三、写策略（写直达/写回、写分配/非写分配）与多级组织</a><a href="#s4">四、3C 缺失模型、多级 AMAT、CPI 与真实搬运流量</a><a href="#s5">五、存储器山（Memory Mountain）与步长带宽模型</a><a href="#s6">六、Cache 友好代码与矩阵乘法六种循环排列</a><a href="#s7">七、矩阵分块（Blocking / Tiling）与 Cache Lab 模拟实战</a><div class="sep"></div><a href="#sec-apis">📚 全量函数 / API / 指令速查</a><a href="#sec-viz">🛠️ 交互可视化实验室</a><a href="#sec-traps">⚠ 高频易错陷阱</a><a href="#sec-worked">💡 讲义经典例题</a><a href="#sec-exams">📌 北大真题精选 (6 / 117)</a><div class="sep"></div><a href="https://slide.huh.moe/06/" target="_blank" rel="noopener">🎞️ Arthals 课件 06 ↗</a></nav>
   </aside>
 
   <main>
@@ -383,6 +383,7 @@ footer a{color:var(--muted); font-weight:600}
       <p class="sub">Cache 地址映射、组相联与替换策略、写回/写分配、多级 AMAT、存储器山与矩阵分块</p>
       <p class="ov">本讲全面深入高速缓存存储器（Cache Memory）的硬件组织、行为模拟与软件调优。上半部分建立精确的 (S, E, B) 形式化模型，解析有效位 V、脏位 D、Tag/Set/Offset 地址拆分、中间位索引原理、直接映射/组相联/全相联的轨迹模拟、LRU/FIFO/Random 替换差异，以及写命中（写直达/写回）与写缺失（写分配/非写分配）的完整状态流转；下半部分系统梳理多级 AMAT 局部与全局缺失率、存储器山（工作集与步长二维性能图）、矩阵乘法六种循环排列的精确缺失次数推导，以及通过 q×q 分块（Blocking）主动制造时间局部性将块缺失从 Θ(n^3) 降至 Θ(n^3/q) 的数学原理与边界实现。</p>
       <div class="lec-tags"><span>Cache 组织 (S,E,B)</span><span>地址拆分与映射</span><span>LRU 与 FIFO 替换</span><span>写回与写分配</span><span>多级 AMAT</span><span>存储器山</span><span>矩阵循环与分块</span></div>
+      <a class="chip-link" href="https://slide.huh.moe/06/" target="_blank" rel="noopener" style="margin-top:12px;background:var(--violet-soft);border-color:var(--violet-border);color:var(--violet)">🎞️ 对应 Arthals 课件 06 · 存储器层次结构、缓存 ↗</a>
     </section>
 
     <section class="sec-card" id="s1" style="--hue:#047857">
@@ -520,7 +521,7 @@ int main(void){
 </div>
 
 <footer>
-  <div>Note 13 · 高速缓存存储器 · 更新于 <time data-updated>2026-12-17 00:25</time>（UTC+8） · Powered by Sept, 2026.</div>
+  <div>Note 13 · 高速缓存存储器 · 更新于 <time data-updated>2026-12-19 19:07</time>（UTC+8） · Powered by Sept, 2026.</div>
   <div><a href="../">← ICS 首页</a> · <a href="./index.html">23 讲导航</a> · <a href="../final/">期末刷题台</a> · <a href="../lab/">LAB 中枢</a></div>
 </footer>
 

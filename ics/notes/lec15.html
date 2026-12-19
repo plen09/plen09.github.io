@@ -367,7 +367,7 @@ footer a{color:var(--muted); font-weight:600}
 <div class="shell">
   <aside class="sidebar">
     <div class="side-title">本讲目录 · Note 15</div>
-    <nav class="toc" id="tocNav"><a href="#s1">一、编译驱动链与链接器的两大核心任务</a><a href="#s2">二、ELF 三类目标文件与双重视角（节与段）</a><a href="#s3">三、符号表与符号解析：三类符号、强弱规则与 COMMON 机制</a><a href="#s4">四、重定位机制与 x86-64 地址修补计算</a><a href="#s5">五、可执行目标文件装载与虚拟地址空间映射</a><a href="#s6">六、静态库（Archive）与 E/U/D 符号解析算法</a><a href="#s7">七、共享库、位置无关代码（PIC/GOT/PLT）与动态链接</a><a href="#s8">八、库函数插桩（Library Interpositioning）与链接故障诊断</a><div class="sep"></div><a href="#sec-apis">📚 全量函数 / API / 指令速查</a><a href="#sec-viz">🛠️ 交互可视化实验室</a><a href="#sec-traps">⚠ 高频易错陷阱</a><a href="#sec-worked">💡 讲义经典例题</a><a href="#sec-exams">📌 北大真题精选 (6 / 40)</a></nav>
+    <nav class="toc" id="tocNav"><a href="#s1">一、编译驱动链与链接器的两大核心任务</a><a href="#s2">二、ELF 三类目标文件与双重视角（节与段）</a><a href="#s3">三、符号表与符号解析：三类符号、强弱规则与 COMMON 机制</a><a href="#s4">四、重定位机制与 x86-64 地址修补计算</a><a href="#s5">五、可执行目标文件装载与虚拟地址空间映射</a><a href="#s6">六、静态库（Archive）与 E/U/D 符号解析算法</a><a href="#s7">七、共享库、位置无关代码（PIC/GOT/PLT）与动态链接</a><a href="#s8">八、库函数插桩（Library Interpositioning）与链接故障诊断</a><div class="sep"></div><a href="#sec-apis">📚 全量函数 / API / 指令速查</a><a href="#sec-viz">🛠️ 交互可视化实验室</a><a href="#sec-traps">⚠ 高频易错陷阱</a><a href="#sec-worked">💡 讲义经典例题</a><a href="#sec-exams">📌 北大真题精选 (6 / 40)</a><div class="sep"></div><a href="https://slide.huh.moe/07/" target="_blank" rel="noopener">🎞️ Arthals 课件 07 ↗</a></nav>
   </aside>
 
   <main>
@@ -383,6 +383,7 @@ footer a{color:var(--muted); font-weight:600}
       <p class="sub">从目标文件、ELF 结构、符号解析、重定位到静态库、共享库与库函数插桩</p>
       <p class="ov">链接（Linking）是将多个独立编译的代码与数据片段组合成单一可执行文件或共享库的过程，可发生在编译时（静态链接）、装载时（动态链接）和运行时（`dlopen` 动态加载）。本讲系统剖析 ELF 目标文件的双重视角（面向链接的节 Section 与面向装载的段 Segment）、链接器的两大核心任务（符号解析与重定位）、x86-64 下的绝对/PC 相对重定位字节修补公式，以及静态库按需提取的 E/U/D 扫描算法。最后深入讲解共享库的 PIC/GOT/PLT 机制、运行时动态装载接口与编译/链接/装载三层库函数插桩技术，帮助彻底打通从 C 源码到运行中进程的底层链路。</p>
       <div class="lec-tags"><span>ELF 格式</span><span>符号解析</span><span>强弱符号与 COMMON</span><span>重定位 R_X86_64_PC32</span><span>静态库 E/U/D 算法</span><span>动态链接 PIC/GOT/PLT</span><span>dlopen 运行时加载</span><span>库函数插桩 LD_PRELOAD</span></div>
+      <a class="chip-link" href="https://slide.huh.moe/07/" target="_blank" rel="noopener" style="margin-top:12px;background:var(--violet-soft);border-color:var(--violet-border);color:var(--violet)">🎞️ 对应 Arthals 课件 07 · 链接 ↗</a>
     </section>
 
     <section class="sec-card" id="s1" style="--hue:#d97706">
@@ -631,7 +632,7 @@ int main() {
     print_value(val + cnt);
     return 0;
 }</code></pre></div></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p>ADEG</p>
-<p>（原卷答案如此。按 CSAPP 符号解析的严格定义，链接器解析的全局符号为 cnt(D)、print_value(E)、main(G)；<code>include</code> 实为预处理指令、并非符号，原卷将 A 计入属宽泛口径，复习时以 D/E/G 为核心。）</p></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2024 期末 · B4</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>针对如下代码，假定编译器不做任何编译优化，同时编译系统在预处理 <code>a.c</code> 和 <code>b.c</code> 时可以顺利找到 <code>common.h</code>。运行 <code>gcc a.c b.c</code> 命令，发现报错。已知报错信息中含有如下内容：</p>
+<p>（原卷答案如此。按 CSAPP 符号解析的严格定义，链接器解析的全局符号为 cnt(D)、print_value(E)、main(G)；<code>include</code> 实为预处理指令、并非符号，原卷将 A 计入属宽泛口径，复习时以 D/E/G 为核心。）</p></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2024 期末 · B5</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>针对如下代码，假定编译器不做任何编译优化，同时编译系统在预处理 <code>a.c</code> 和 <code>b.c</code> 时可以顺利找到 <code>common.h</code>。运行 <code>gcc a.c b.c</code> 命令，发现报错。已知报错信息中含有如下内容：</p>
 <div class="code-block lang-text"><pre><code>collect2: error: ld returned 1 exit status</code></pre></div>
 <div class="code-block lang-c"><div class="code-lang">C</div><pre><code>// a.c
 #include &lt;stdio.h&gt;
@@ -667,7 +668,7 @@ int funcB(void);</code></pre></div>
 </div>
 
 <footer>
-  <div>Note 15 · 链接（Linking） · 更新于 <time data-updated>2026-12-17 00:25</time>（UTC+8） · Powered by Sept, 2026.</div>
+  <div>Note 15 · 链接（Linking） · 更新于 <time data-updated>2026-12-19 19:07</time>（UTC+8） · Powered by Sept, 2026.</div>
   <div><a href="../">← ICS 首页</a> · <a href="./index.html">23 讲导航</a> · <a href="../final/">期末刷题台</a> · <a href="../lab/">LAB 中枢</a></div>
 </footer>
 

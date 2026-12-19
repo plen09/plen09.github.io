@@ -367,7 +367,7 @@ footer a{color:var(--muted); font-weight:600}
 <div class="shell">
   <aside class="sidebar">
     <div class="side-title">本讲目录 · Note 16</div>
-    <nav class="toc" id="tocNav"><a href="#s1">一、异常控制流（ECF）与四类硬件异常</a><a href="#s2">二、系统调用机制与 Linux x86-64 ABI</a><a href="#s3">三、进程抽象、并发并行与上下文切换</a><a href="#s4">四、进程控制基础、错误处理与进程状态模型</a><a href="#s5">五、进程创建：fork() 机制、写时复制与文件共享</a><a href="#s6">六、进程图（Process Graph）与并发输出偏序推演</a><a href="#s7">七、进程终止、僵尸/孤儿进程与 wait/waitpid 回收</a><a href="#s8">八、装载新程序：execve() 与启动栈内存布局</a><div class="sep"></div><a href="#sec-apis">📚 全量函数 / API / 指令速查</a><a href="#sec-traps">⚠ 高频易错陷阱</a><a href="#sec-worked">💡 讲义经典例题</a><a href="#sec-exams">📌 北大真题精选 (6 / 49)</a></nav>
+    <nav class="toc" id="tocNav"><a href="#s1">一、异常控制流（ECF）与四类硬件异常</a><a href="#s2">二、系统调用机制与 Linux x86-64 ABI</a><a href="#s3">三、进程抽象、并发并行与上下文切换</a><a href="#s4">四、进程控制基础、错误处理与进程状态模型</a><a href="#s5">五、进程创建：fork() 机制、写时复制与文件共享</a><a href="#s6">六、进程图（Process Graph）与并发输出偏序推演</a><a href="#s7">七、进程终止、僵尸/孤儿进程与 wait/waitpid 回收</a><a href="#s8">八、装载新程序：execve() 与启动栈内存布局</a><div class="sep"></div><a href="#sec-apis">📚 全量函数 / API / 指令速查</a><a href="#sec-traps">⚠ 高频易错陷阱</a><a href="#sec-worked">💡 讲义经典例题</a><a href="#sec-exams">📌 北大真题精选 (6 / 71)</a><div class="sep"></div><a href="https://slide.huh.moe/08/" target="_blank" rel="noopener">🎞️ Arthals 课件 08 ↗</a></nav>
   </aside>
 
   <main>
@@ -383,6 +383,7 @@ footer a{color:var(--muted); font-weight:600}
       <p class="sub">从处理器四类异常、系统调用 ABI、进程上下文切换到 fork、进程图、wait/waitpid 与 execve</p>
       <p class="ov">异常控制流（Exceptional Control Flow, ECF）是计算机系统响应外部异步事件与内部运行时状态变化的核心机制，贯穿硬件异常、操作系统进程调度、信号与非局部跳转四个层次。本讲从中断、陷阱、故障与终止四类异常及 Linux x86-64 `syscall` 约定切入，建立进程的两大核心抽象（独立逻辑控制流与私有虚拟地址空间）和上下文切换模型。随后系统讲解 Unix/POSIX 进程控制全套接口，包括 `getpid`/`getppid`、`fork` 的写时复制与进程图偏序推演、`exit`/`_exit` 与僵尸/孤儿进程回收（`wait`/`waitpid` 全部选项与状态宏），以及 `execve` 替换程序映像与初始用户栈布局。</p>
       <div class="lec-tags"><span>异常控制流 ECF</span><span>四类硬件异常</span><span>x86-64 syscall ABI</span><span>进程与上下文切换</span><span>fork 与写时复制</span><span>进程图与拓扑排序</span><span>僵尸进程与 waitpid</span><span>execve 与启动栈</span></div>
+      <a class="chip-link" href="https://slide.huh.moe/08/" target="_blank" rel="noopener" style="margin-top:12px;background:var(--violet-soft);border-color:var(--violet-border);color:var(--violet)">🎞️ 对应 Arthals 课件 08 · 异常控制流 ↗</a>
     </section>
 
     <section class="sec-card" id="s1" style="--hue:#b45309">
@@ -570,7 +571,7 @@ void perror(const char *s);</code></div><div class="api-meta"><div><span>参数 
 <b>(2) 退出状态解码</b>：
 - 子进程通过 <code>_exit(260)</code> 正常退出，故 <code>WIFEXITED(st)</code> 为<b>真（非 0）</b>。
 - POSIX 只保留退出码的低 8 位（即 <code>status &amp; 0xff</code>）：<code>260 = 256 + 4 = 0x104</code>，截断低 8 位后 <b><code>WEXITSTATUS(st) == 4</code></b>！</div></details></div></section>
-    <section class="sec-card" id="sec-exams" style="--hue:#b45309"><h2>北大历年真题精选（展示 6 / 共收录 49 题）</h2><p class="sec-sum">以下题目直接取自本站真题库（优先展示 2025 / 2024 期末与阶段测验）。想刷全套 49 题请前往 <a href="../final/"><b>对应刷题台 →</b></a></p><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 期末 · A15 (3 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>关于异常（exception）的细分类型，下列说法哪些正确？</p>
+    <section class="sec-card" id="sec-exams" style="--hue:#b45309"><h2>北大历年真题精选（展示 6 / 共收录 71 题）</h2><p class="sec-sum">以下题目直接取自本站真题库（优先展示 2025 / 2024 期末与阶段测验）。想刷全套 71 题请前往 <a href="../final/"><b>对应刷题台 →</b></a></p><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 期末 · A15 (3 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>关于异常（exception）的细分类型，下列说法哪些正确？</p>
 <hr></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><strong>ABD</strong></p>
 <p>trap 常见于系统调用，返回到<strong>下一条</strong>指令（B 对）；fault 典型会<strong>重启当前指令</strong>（例如缺页修好后重新执行触发缺页的那条访存指令），所以 C 说「回到下一条指令」是错的；abort 表示不可恢复错误（D 对）；缺页是 fault 不是 trap（E 错）。</p>
 <hr></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 期末 · A16 (3 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>关于「进程上下文切换（context switch）」，下列说法哪些正确？</p>
@@ -638,7 +639,7 @@ int main(void){
 </div>
 
 <footer>
-  <div>Note 16 · 异常控制流与进程控制 · 更新于 <time data-updated>2026-12-17 00:25</time>（UTC+8） · Powered by Sept, 2026.</div>
+  <div>Note 16 · 异常控制流与进程控制 · 更新于 <time data-updated>2026-12-19 19:07</time>（UTC+8） · Powered by Sept, 2026.</div>
   <div><a href="../">← ICS 首页</a> · <a href="./index.html">23 讲导航</a> · <a href="../final/">期末刷题台</a> · <a href="../lab/">LAB 中枢</a></div>
 </footer>
 

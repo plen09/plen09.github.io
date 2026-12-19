@@ -367,7 +367,7 @@ footer a{color:var(--muted); font-weight:600}
 <div class="shell">
   <aside class="sidebar">
     <div class="side-title">本讲目录 · Note 22</div>
-    <nav class="toc" id="tocNav"><a href="#s1">一、互联网组成、服务视角与协议三要素</a><a href="#s2">二、网络边缘、接入网络与物理介质</a><a href="#s3">三、网络核心：电路交换 vs 分组交换与路由转发</a><a href="#s4">四、网络性能：四类节点时延、流量强度与瓶颈吞吐量</a><a href="#s5">五、五层协议栈、封装解封装与端到端设备分工</a><a href="#s6">六、IPv4/IPv6、CIDR 子网划分、NAT、DNS 与 TCP/UDP 纵览</a><a href="#s7">七、无线网络与移动性</a><a href="#s8">八、网络安全攻防与互联网演进主线</a><div class="sep"></div><a href="#sec-apis">📚 全量函数 / API / 指令速查</a><a href="#sec-viz">🛠️ 交互可视化实验室</a><a href="#sec-traps">⚠ 高频易错陷阱</a><a href="#sec-worked">💡 讲义经典例题</a></nav>
+    <nav class="toc" id="tocNav"><a href="#s1">一、互联网组成、服务视角与协议三要素</a><a href="#s2">二、网络边缘、接入网络与物理介质</a><a href="#s3">三、网络核心：电路交换 vs 分组交换与路由转发</a><a href="#s4">四、网络性能：四类节点时延、流量强度与瓶颈吞吐量</a><a href="#s5">五、五层协议栈、封装解封装与端到端设备分工</a><a href="#s6">六、IPv4/IPv6、CIDR 子网划分、NAT、DNS 与 TCP/UDP 纵览</a><a href="#s7">七、无线网络与移动性</a><a href="#s8">八、网络安全攻防与互联网演进主线</a><div class="sep"></div><a href="#sec-apis">📚 全量函数 / API / 指令速查</a><a href="#sec-viz">🛠️ 交互可视化实验室</a><a href="#sec-traps">⚠ 高频易错陷阱</a><a href="#sec-worked">💡 讲义经典例题</a><a href="#sec-exams">📌 北大真题精选 (6 / 36)</a><div class="sep"></div><a href="https://slide.huh.moe/11/" target="_blank" rel="noopener">🎞️ Arthals 课件 11 ↗</a></nav>
   </aside>
 
   <main>
@@ -383,6 +383,7 @@ footer a{color:var(--muted); font-weight:600}
       <p class="sub">网络边缘与核心、分组交换、四类时延与吞吐量、五层协议栈、IP/CIDR 与网络安全</p>
       <p class="ov">本讲沿“一条消息如何从我的设备跨越全球到达另一台设备”的主线，建立计算机网络的核心框架：区分网络边缘、接入网络（DSL/HFC/FTTH/WiFi/以太网）与网络核心，深入比较电路交换与分组交换（统计复用、存储转发）以及转发与路由的本质差异；掌握四类节点时延、流量强度与瓶颈吞吐量的定量计算，理解互联网五层协议栈与逐层封装解封装，夯实 IPv4/IPv6、CIDR 子网划分、私有地址、NAT、DNS 与 TCP/UDP 基础，并涵盖无线移动性、网络安全攻防及互联网演进原理。</p>
       <div class="lec-tags"><span>分组交换与电路交换</span><span>四类节点时延</span><span>瓶颈链路吞吐量</span><span>五层协议栈与封装</span><span>CIDR与子网划分</span><span>路由与转发</span><span>无线与移动性</span><span>网络安全</span></div>
+      <a class="chip-link" href="https://slide.huh.moe/11/" target="_blank" rel="noopener" style="margin-top:12px;background:var(--violet-soft);border-color:var(--violet-border);color:var(--violet)">🎞️ 对应 Arthals 课件 11 · 网络编程 ↗</a>
     </section>
 
     <section class="sec-card" id="s1" style="--hue:#0369a1">
@@ -435,7 +436,85 @@ footer a{color:var(--muted); font-weight:600}
         <div id="cidrOut" class="s-stats"></div></div></section>
     <section class="sec-card" id="sec-traps" style="--hue:#0369a1"><h2>高频易错陷阱与干扰项排雷</h2><ul class="trap-list"><li><b>陷阱 1：计算传输时延 $L/R$ 时忘记把字节（Byte）乘以 8 换算成比特（bit）</b>：题目常给分组长度 <code>1500 B</code>、链路速率 <code>10 Mbps</code>，必须算 $\frac{1500 \times 8}{10 \times 10^6} = 1.2\text{ ms}$，直接拿 1500 除会小 8 倍！</li><li><b>陷阱 2：混淆传输时延（$L/R$）与传播时延（$d/s$）</b>：提高链路带宽 $R$ 只缩短传输时延，对传播时延毫无帮助；拉长光纤距离 $d$ 只增加传播时延，与包长 $L$ 无关。</li><li><b>陷阱 3：把“转发（Forwarding）”与“路由（Routing）”混为一谈</b>：转发是路由器查本地转发表把包送到出接口的<b>局部动作</b>；路由是运行路由协议计算路径并生成转发表的<b>全局过程</b>。</li><li><b>陷阱 4：混淆经过路由器时 IP 地址与 MAC 地址的变化</b>：普通 IP 路由器转发时，<b>目的/源 IP 地址保持不变</b>（无 NAT 时），而<b>每一跳的链路层源/目的 MAC 地址都会重新封装改变</b>，同时 IPv4 的 TTL 减 1。</li><li><b>陷阱 5：看到 <code>traceroute</code> 某跳出现 <code>* * *</code> 就断定网络断了</b>：只要后续跳点仍能正常返回，该跳的星号通常只是路由器禁用了 ICMP Time Exceeded 回复或做了限速，并非断网。</li><li><b>陷阱 6：认为“给消息附上普通哈希值就能防篡改”</b>：不带密钥的哈希（如 SHA-256）无法抵抗主动中间人攻击——攻击者可以篡改明文并重新计算新哈希一同替换；必须使用带密钥的 <b>MAC</b> 或私钥签名的<b>数字签名</b>。</li><li><b>陷阱 7：把 NAT 当成防火墙，或认为源 IP 能证明发送者身份</b>：NAT 只做地址/端口映射，不提供安全访问控制策略；IP 报头源地址可被轻易伪造（IP Spoofing），身份必须依赖加密认证（如 TLS 证书）。</li><li><b>陷阱 8：以为 <code>HTTP</code> 一定跑在 <code>TCP</code> 上，或把 <code>/24</code> 误解为主机位数</b>：HTTP/3 运行在基于 UDP 的 QUIC 上；CIDR 记法 <code>/n</code> 中的 <code>n</code> 永远是<b>高位的网络前缀位数</b>，主机位数是 <code>32 - n</code>。</li></ul></section>
     <section class="sec-card" id="sec-worked" style="--hue:#0369a1"><h2>讲义经典例题精讲</h2><div class="ex-item"><div class="ex-head"><b>例 1 · 例题 1：四类节点时延与多连接共享瓶颈吞吐量综合计算</b><span class="ex-badge">讲义经典例题</span></div><div class="ex-q">(1) 某路由器处理时延 <code>0.15 ms</code>，排队时延 <code>0.45 ms</code>，分组大小 <code>1500 B</code>，出口链路速率 <code>12 Mbps</code>，下一段光纤长 <code>500 km</code>，传播速度 $s = 2 \times 10^8\text{ m/s}$，求该节点总时延。(2) 8 条连接公平共享一条 <code>160 Mbps</code> 骨干链路，每条连接源端接入 <code>50 Mbps</code>、目的端接入 <code>18 Mbps</code>，求理想稳态下每条连接的吞吐量；若将骨干扩容至 <code>400 Mbps</code>，吞吐量能否提升？</div><details><summary>展开分步解析</summary><div class="ex-ans"><b>(1) 节点总时延计算</b>：<br>• 分组比特数 $L = 1500 \times 8 = 12000\text{ bit}$，出口速率 $R = 12 \times 10^6\text{ bit/s}$。<br>• 传输时延 $d_{\text{trans}} = \frac{12000}{12 \times 10^6} = 0.001\text{ s} = \mathbf{1.0\text{ ms}}$。<br>• 传播时延 $d_{\text{prop}} = \frac{500 \times 10^3\text{ m}}{2 \times 10^8\text{ m/s}} = 0.0025\text{ s} = \mathbf{2.5\text{ ms}}$。<br>• 节点总时延 $d_{\text{nodal}} = 0.15 + 0.45 + 1.0 + 2.5 = \mathbf{4.10\text{ ms}}$。<br><b>(2) 瓶颈吞吐量分析</b>：<br>• 原骨干每条公平份额 $= 160 / 8 = 20\text{ Mbps}$，故每条连接吞吐量 $T \approx \min(50, 18, 20) = \mathbf{18\text{ Mbps}}$（瓶颈在目的端接入链路）。<br>• 骨干扩容至 400 Mbps 后，骨干份额升至 $400 / 8 = 50\text{ Mbps}$，但 $T \approx \min(50, 18, 50) = \mathbf{18\text{ Mbps}}$，<b>完全不会提升</b>——升级非瓶颈链路对端到端吞吐量无效。</div></details></div><div class="ex-item"><div class="ex-head"><b>例 2 · 例题 2：CIDR 子网划分与路由器最长前缀匹配</b><span class="ex-badge">讲义经典例题</span></div><div class="ex-q">(1) 已知 IPv4 地址 <code>192.168.37.142/26</code>，求子网掩码、网络地址、广播地址、可用主机范围及可分配主机数。(2) 某路由器转发表含四项：<code>192.0.0.0/8 → 口1</code>、<code>192.168.0.0/16 → 口2</code>、<code>192.168.1.0/24 → 口3</code>、<code>0.0.0.0/0 → 口4</code>，目的地址 <code>192.168.1.40</code> 应从哪个接口转发？</div><details><summary>展开分步解析</summary><div class="ex-ans"><b>(1) <code>192.168.37.142/26</code> 子网手算</b>：<br>• 前缀长 <code>26</code> 位（前 3 字节全 1，第 4 字节高 2 位为 1、低 6 位为主机位）：末字节掩码 <code>11000000₂ = 192</code>，故子网掩码为 <b><code>255.255.255.192</code></b>。<br>• 末字节 <code>142 = 10001110₂</code>，与 <code>11000000₂</code> 按位与得 <code>10000000₂ = 128</code>，故网络地址为 <b><code>192.168.37.128/26</code></b>。<br>• 主机位（低 6 位）全置 1 得 <code>10111111₂ = 191</code>，故广播地址为 <b><code>192.168.37.191</code></b>。<br>• 可用主机范围：<b><code>192.168.37.129 – 192.168.37.190</code></b>，共 $2^{32-26} - 2 = 2^6 - 2 = \mathbf{62}$ 个。<br><b>(2) 最长前缀匹配</b>：<br><code>192.168.1.40</code> 同时匹配 <code>/8</code>、<code>/16</code>、<code>/24</code> 和默认 <code>/0</code> 四条规则，其中前缀最长（最具体）的是 <code>192.168.1.0/24</code>，因此优先从<b>接口 3</b> 转发。</div></details></div><div class="ex-item"><div class="ex-head"><b>例 3 · 例题 3：五层封装字节长度计算与经路由器地址变化</b><span class="ex-badge">讲义经典例题</span></div><div class="ex-q">浏览器生成一条 600 字节的 HTTP 请求消息，经 TCP（头部 20B）、IPv4（头部 20B）、以太网（头部 14B + 尾部 FCS 4B）发出，途中经过 1 台二层交换机和 1 台普通 IP 路由器后到达目标 Web 服务器。忽略其他选项开销：(1) 分别求传输层报文段、IP 数据报和以太网帧的字节长度；(2) 二层交换机与路由器各处理到哪一层？经过路由器后数据报中的 IP 地址、TTL 与以太网帧中的 MAC 地址有何变化？</div><details><summary>展开分步解析</summary><div class="ex-ans"><b>(1) 逐层封装长度</b>：<br>• 应用层消息：<code>600 B</code>；<br>• 传输层 TCP 报文段：$600 + 20 = \mathbf{620\text{ B}}$；<br>• 网络层 IPv4 数据报：$620 + 20 = \mathbf{640\text{ B}}$；<br>• 链路层以太网帧：$640 + 14 + 4 = \mathbf{658\text{ B}}$。<br><b>(2) 中间设备处理深度与字段变化</b>：<br>• 二层交换机处理到<b>链路层</b>（查目的 MAC 转发，不改 IP/MAC）；普通 IP 路由器处理到<b>网络层</b>（无需解析 TCP/HTTP）。<br>• 经过路由器转发至下一条以太网链路时：①<b>源 IP 与目的 IP 保持不变</b>；②IPv4 报头 <b>TTL 减 1</b> 并重新计算 IP 头部校验和；③剥离原以太网帧头/尾，<b>重新封装下一段链路的新以太网帧</b>，源 MAC 改为路由器出接口 MAC，目的 MAC 改为下一跳（此处为服务器）接口 MAC。</div></details></div></section>
-    
+    <section class="sec-card" id="sec-exams" style="--hue:#0369a1"><h2>北大历年真题精选（展示 6 / 共收录 36 题）</h2><p class="sec-sum">以下题目直接取自本站真题库（优先展示 2025 / 2024 期末与阶段测验）。想刷全套 36 题请前往 <a href="../final/"><b>对应刷题台 →</b></a></p><div class="ex-item"><div class="ex-head"><span class="ex-badge">2024 期末 · B11 (2 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>下列关于全球 IP 因特网的描述中正确的是：</p><div class="table-wrap"><table><thead><tr><th>选项</th><th>内容</th></tr></thead><tbody><tr><td>A</td><td>IP 协议提供了一种从进程到进程的递送机制。</td></tr><tr><td>B</td><td>TCP 协议提供了进程间可靠的全双工连接。</td></tr><tr><td>C</td><td>IP 地址结构中地址的字节顺序是大端法还是小端法，要根据主机字节顺序来确定。</td></tr><tr><td>D</td><td>多个域名不可能被映射为同一个 IP 地址。</td></tr></tbody></table></div></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><strong>B</strong></p><p>（原卷答案表未印出本题答案，按选项逐一分析应选 B。）</p><p>A 错：IP 提供的是<strong>主机到主机</strong>的递送；把数据报交给对应进程（进程到进程）是 UDP/TCP 的职责。B 对：TCP 给应用提供可靠的、全双工的进程间连接。C 错：网络字节序固定是<strong>大端法</strong>，与主机字节序无关。D 错：多个域名完全可能映射到同一个 IP 地址（一台服务器托管多个站点）。</p></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2024 期末 · B12 (2 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>套接字接口结合 Unix I/O 函数，可以创建网络应用。下列相关描述中，<strong>错误</strong>的是：</p><div class="table-wrap"><table><thead><tr><th>选项</th><th>内容</th></tr></thead><tbody><tr><td>A</td><td>socket 函数成功返回描述符以后，还不能直接用于读写。</td></tr><tr><td>B</td><td>TCP 连接可以由连接双方的套接字对四元组（双方的 IP 地址和端口号）唯一确定。</td></tr><tr><td>C</td><td>bind 函数用于将服务端的主动套接字转化为监听套接字。</td></tr><tr><td>D</td><td>connect 函数会阻塞，直到连接成功建立或者发生错误。</td></tr></tbody></table></div></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><strong>C</strong></p><p>A 对：socket() 只是创建了一个套接字描述符，服务器还要 bind、listen，客户端还要 connect，之后才能读写。</p><p>B 对：一个 TCP 连接由四元组（客户端 IP、客户端端口、服务器 IP、服务器端口）唯一标识。</p><p>C 错：把主动套接字变成监听套接字的是 <code>listen</code>，<code>bind</code> 只是把套接字绑定到特定地址和端口。</p><p>D 对：客户端的 connect() 是阻塞调用，直到连接建立成功或出错才返回。</p></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2022 期末 · B40 (2 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>IP 地址可以用十六进制表示，也可以用点分十进制表示。请写出 IPv4 地址 <code>0x24982c5f</code> 的点分十进制表示：______。</p></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p>参考答案：<strong>36.152.44.95</strong></p><p>按字节拆开：0x24 = 36，0x98 = 152，0x2c = 44，0x5f = 95。IP 地址在内存中/网络中都按大端（网络字节序）存放。</p></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2022 期末 · B41 (2 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>下图给出了一个典型的客户端-服务器套接字交互流程。应当填在空 (2) 处的函数名称是：______（accept / bind / listen / socket）。</p><div class="code-block lang-text"><pre><code>客户端                                服务器
+getaddrinfo                           getaddrinfo
+socket                                (1)  ┐
+                                        (2)  ├ open_listenfd
+                                        (3)  ┘
+connect ────── 连接请求 ──────▶       (4)  ◀── 等待来自下一个客户端的连接请求
+rio_writen                            rio_readlineb
+rio_readlineb                         rio_writen
+close                                 rio_readlineb
+close</code></pre></div><p class="bk-label">服务器端 open_listenfd 内部依次调用 (1)(2)(3)，随后循环中 (4) 等待连接。</p></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p>参考答案：<strong>bind</strong></p><p>服务器端建立监听套接字的顺序是 <code>socket → bind → listen</code>（封装在 open_listenfd 里），之后在循环里调用 <code>accept</code>（(4) 处）等待连接。所以 (1)=socket、(2)=bind、(3)=listen、(4)=accept。</p></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2022 期末 · B50 (15 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p><strong>第六题 网络编程（15 分）</strong></p><p>学完《网络编程》一章，小明迫不及待地想搭建自己的游戏服务器。他根据课本上代码写出的《网络乒乓》服务器代码如下。他在 Class Machine 上运行代码，TCP 等协议都采用默认设置。请你根据代码回答问题。</p><div class="code-block lang-c"><div class="code-lang">C</div><pre><code>#include "csapp.h"
+#include "stdlib.h"
+#include "stdio.h"
+#define GOAL 100
+
+int main(int argc, char **argv)
+{
+    int listenfd, connfd;
+    socklen_t clientlen;
+    struct sockaddr_storage clientaddr;
+    char client_hostname[MAXLINE], client_port[MAXLINE], buf[MAXLINE];
+    if (argc != 2) {
+        fprintf(stderr, "usage: %s &lt;port&gt;\n", argv[0]);
+        exit(0);
+    }
+    listenfd = Open_listenfd(argv[1]); // Open listen socket
+    int ball_cnt = 0;
+    while (1){
+        clientlen = sizeof(struct sockaddr_storage);
+        connfd = Accept(listenfd, (SA *)&amp;clientaddr, &amp;clientlen); // Accept connection
+        Getnameinfo((SA *)&amp;clientaddr, clientlen, client_hostname, MAXLINE,
+                    client_port, MAXLINE, 0);
+        printf("Connected to (%s, %s)\n", client_hostname, client_port);
+
+        rio_t rio;
+        Rio_readinitb(&amp;rio, connfd);
+        Rio_readlineb(&amp;rio, buf, MAXLINE);
+        int recv_num = atoi(buf);
+        if (recv_num == ball_cnt){
+            if (ball_cnt == GOAL){
+                sprintf(buf, "You win!\n");
+                Rio_writen(connfd, buf, strlen(buf));
+                ball_cnt = 0;
+            }
+            else {
+                sprintf(buf, "%d\n", ball_cnt+1);
+                Rio_writen(connfd, buf, strlen(buf));
+                ball_cnt += 2;
+            }
+        }
+        Close(connfd); // Close the connection
+    }
+    exit(0);
+}</code></pre></div><p><strong>1.</strong> 函数 Open_listenfd 要建立的是可靠的 TCP 连接。因此，里面有一行代码设置了 <code>hints.ai_socktype = ______;</code>（SOCK_STREAM / SOCK_DGRAM）。（1 分）</p><p><strong>2.</strong> 函数 Getnameinfo 的用途是查询输入的 ______（主机名对应的 IP 地址 / IP 地址对应的主机名）。（1 分）</p><p><strong>3.</strong> 小明的朋友们对他的游戏都不感兴趣，小明只好自己写了一个客户端来玩自己的游戏。他的客户端代码如下：</p><div class="code-block lang-c"><div class="code-lang">C</div><pre><code>#include "csapp.h"
+#define GOAL 100
+
+int main(int argc, char **argv){
+    int clientfd;
+    char *host, *port, buf[MAXLINE];
+    rio_t rio;
+
+    if (argc != 3){
+        fprintf(stderr, "usage: %s &lt;host&gt; &lt;port&gt;\n", argv[0]);
+        exit(0);
+    }
+    host = argv[1];
+    port = argv[2];
+
+    for (int ball_cnt=0; ball_cnt&lt;=GOAL; ball_cnt+=2){
+        clientfd = Open_clientfd(host, port);
+        Rio_readinitb(&amp;rio, clientfd);
+        sprintf(buf, "%d\n", ball_cnt);
+        Rio_writen(clientfd, buf, strlen(buf));
+        Rio_readlineb(&amp;rio, buf, MAXLINE);
+        Fputs(buf, stdout);
+    }
+    exit(0);
+}</code></pre></div><p>他在同一台主机上运行服务器和客户端。他的操作流程是：</p><div class="code-block lang-sh"><div class="code-lang">Shell</div><pre><code>cd pingpong
+nohup ./server 50000 &gt; log.out &amp;
+./client ______ ______</code></pre></div><p>程序正常运行完毕，“You win!” 出现在了他的屏幕上。小明查看 log.out，里面的第一行是 <code>Connected to (localhost, 33580)</code>。请填入小明操作流程中缺失的两处信息。（2 分）</p><p><strong>4.</strong> 小明认为设置 <code>#define GOAL 100</code> 难度太低了，于是将服务器与客户端中的代码都改成了 <code>#define GOAL 100000</code>。他像之前一样运行服务器与客户端，结果发现客户端开始报错，并且始终没有输出 “You win”。请你解释为什么修改成 100000 会让程序不能正常运行。（2 分）</p><p><strong>5.</strong> 请在客户端中添加一行代码，使得 <code>#define GOAL 100000</code> 时也能正常运行。你添加的位置是现在的第 ______ 行之后，添加的代码内容是 ______。（2 分）</p><p><strong>6.</strong> 小红和小方听说了小明的高难度游戏，非常感兴趣。在小明合理配置服务器使得服务器能被访问到后，小红和小方同时在各自的电脑上运行客户端程序，与小明的服务器互动。假设小红、小方的电脑配置相同，网络延迟大小相同，并且整个过程中没有发生过重传。请推测，一段时间后，小红和小方：______（2 分）</p><div class="table-wrap"><table><thead><tr><th>选项</th><th>内容</th></tr></thead><tbody><tr><td>A</td><td>有且只有一个人的屏幕上会出现 “You win!”。</td></tr><tr><td>B</td><td>两个人的屏幕上都不会出现 “You win!”。</td></tr><tr><td>C</td><td>两个人的屏幕上都会出现 “You win!”。</td></tr></tbody></table></div></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p>官方答案：</p><ol><li><strong>SOCK_STREAM</strong>：TCP 是面向连接的可靠字节流，对应 SOCK_STREAM；SOCK_DGRAM 是 UDP。</li><li><strong>IP 地址对应的主机名</strong>：getnameinfo 把套接字地址转换为主机名与服务名（端口）字符串。</li><li><strong>localhost　50000</strong>：服务器监听在 50000 端口，客户端在同一台主机上连接 <code>localhost</code>（127.0.0.1）的 50000 端口（日志里的 33580 是客户端临时分配的端口）。</li><li><strong>每次循环都打开了一个新的 clientfd 而没有关闭</strong>，循环 100000/2 次会打开 5 万个描述符，超过进程可同时打开的文件描述符上限（资源耗尽），Open_clientfd 开始失败报错。</li><li>在第 <strong>22</strong> 行之后添加 <code>Close(clientfd);</code>（每轮用完就关掉，避免描述符泄漏）。</li><li><strong>A</strong>：服务器的 <code>ball_cnt</code> 是全局共享的迭代状态，它只会在与<strong>某一个</strong>客户端的那次连接里恰好等于 GOAL 并发送 “You win!”，随后立刻清零；另一个客户端早就不在同步状态上，因此只有一个人的屏幕会出现 “You win!”。</li></ol></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2021 期末 · B71 (2 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>以下符合对 TCP 协议描述的是：</p><p>① 可靠传输　　② 在主机间传输　　③ 可以基于 IP 协议　　④ 全双工　　⑤ 可以基于 DNS</p><div class="table-wrap"><table><thead><tr><th>选项</th><th>内容</th></tr></thead><tbody><tr><td>A</td><td>①②④</td></tr><tr><td>B</td><td>③④⑤</td></tr><tr><td>C</td><td>①③④</td></tr><tr><td>D</td><td>②④</td></tr></tbody></table></div></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><strong>C</strong></p><p>① 对：TCP 提供可靠传输。</p><p>② 错：TCP 是<b>进程到进程</b>的传输，同一主机上的两个进程也可以建立 TCP 连接，不限于主机间。</p><p>③ 对：TCP/IP 是一个协议族，TCP 可以基于 IP 实现。</p><p>④ 对：TCP 是全双工的，双方可同时读写。</p><p>⑤ 错：DNS 只是把域名解析成 IP 地址的应用层服务，TCP 并不依赖 DNS。</p></div></details></div></section>
 
     <nav class="pager">
       <a class="pbtn" href="lec21.html"><small>← 上一讲 · Note 21</small><b>动态内存分配与垃圾回收</b></a>
@@ -446,7 +525,7 @@ footer a{color:var(--muted); font-weight:600}
 </div>
 
 <footer>
-  <div>Note 22 · 计算机网络基础 · 更新于 <time data-updated>2026-12-17 00:25</time>（UTC+8） · Powered by Sept, 2026.</div>
+  <div>Note 22 · 计算机网络基础 · 更新于 <time data-updated>2026-12-19 19:07</time>（UTC+8） · Powered by Sept, 2026.</div>
   <div><a href="../">← ICS 首页</a> · <a href="./index.html">23 讲导航</a> · <a href="../final/">期末刷题台</a> · <a href="../lab/">LAB 中枢</a></div>
 </footer>
 

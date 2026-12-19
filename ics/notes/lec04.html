@@ -367,7 +367,7 @@ footer a{color:var(--muted); font-weight:600}
 <div class="shell">
   <aside class="sidebar">
     <div class="side-title">本讲目录 · Note 04</div>
-    <nav class="toc" id="tocNav"><a href="#s1">一、x86 演化历史、CISC/RISC 与 ISA vs 微体系结构</a><a href="#s2">二、程序员可见状态与机器级“数据类型”</a><a href="#s3">三、从 C 源码到可执行文件：工具链、伪指令与反汇编</a><a href="#s4">四、x86-64 的 16 个通用整数寄存器与子寄存器重叠规则</a><a href="#s5">五、AT&amp;T 语法、三类操作数与 movq 合法组合</a><a href="#s6">六、内存寻址模式 D(Rb, Ri, S) 与指针实战 swap</a><a href="#s7">七、LEAQ 地址计算指令与算术逻辑运算指令集</a><div class="sep"></div><a href="#sec-apis">📚 全量函数 / API / 指令速查</a><a href="#sec-traps">⚠ 高频易错陷阱</a><a href="#sec-worked">💡 讲义经典例题</a><a href="#sec-exams">📌 北大真题精选 (6 / 112)</a></nav>
+    <nav class="toc" id="tocNav"><a href="#s1">一、x86 演化历史、CISC/RISC 与 ISA vs 微体系结构</a><a href="#s2">二、程序员可见状态与机器级“数据类型”</a><a href="#s3">三、从 C 源码到可执行文件：工具链、伪指令与反汇编</a><a href="#s4">四、x86-64 的 16 个通用整数寄存器与子寄存器重叠规则</a><a href="#s5">五、AT&amp;T 语法、三类操作数与 movq 合法组合</a><a href="#s6">六、内存寻址模式 D(Rb, Ri, S) 与指针实战 swap</a><a href="#s7">七、LEAQ 地址计算指令与算术逻辑运算指令集</a><div class="sep"></div><a href="#sec-apis">📚 全量函数 / API / 指令速查</a><a href="#sec-traps">⚠ 高频易错陷阱</a><a href="#sec-worked">💡 讲义经典例题</a><a href="#sec-exams">📌 北大真题精选 (6 / 116)</a><div class="sep"></div><a href="https://slide.huh.moe/02/" target="_blank" rel="noopener">🎞️ Arthals 课件 02 ↗</a></nav>
   </aside>
 
   <main>
@@ -383,6 +383,7 @@ footer a{color:var(--muted); font-weight:600}
       <p class="sub">Machine-Level Programming I: Basics · ISA、寄存器、寻址与 LEA</p>
       <p class="ov">本讲打开 C 语言抽象之下的机器世界，系统建立 x86-64 汇编编程的底层思维模型。内容涵盖 x86 演化与 CISC/RISC、ISA 与微体系结构的边界、程序员可见的四大机器状态、GCC 从源码到可执行文件的工具链与反汇编方法、16 个通用整数寄存器的重叠命名及 32 位写清零规则、AT&T 语法下的三类操作数与 movq 合法组合、完整的缩放变址寻址 D(Rb,Ri,S)，以及核心指令 leaq 的地址计算与整数算术妙用。本讲是后续控制流、过程调用、数据布局与缓冲区溢出的总地基。</p>
       <div class="lec-tags"><span>x86-64 ISA</span><span>AT&amp;T 语法</span><span>16 通用寄存器</span><span>写32位清高32位</span><span>D(Rb,Ri,S) 寻址</span><span>leaq 算术优化</span><span>反汇编 objdump</span></div>
+      <a class="chip-link" href="https://slide.huh.moe/02/" target="_blank" rel="noopener" style="margin-top:12px;background:var(--violet-soft);border-color:var(--violet-border);color:var(--violet)">🎞️ 对应 Arthals 课件 02 · 程序的机器表示 I ↗</a>
     </section>
 
     <section class="sec-card" id="s1" style="--hue:#7c3aed">
@@ -456,7 +457,7 @@ leaq (%rsi,%rax,2), %rax
 salq $3, %rdx
 subq %rdx, %rax
 ret</pre></div><details><summary>展开分步解析</summary><div class="ex-ans">逐条写出 <code>%rax</code> 与 <code>%rdx</code> 的代数表达式：<br>① <code>leaq (%rdi,%rdi,4), %rax</code> → <code>%rax = x + 4x = 5x</code>。<br>② <code>leaq (%rsi,%rax,2), %rax</code> → <code>%rax = y + 2×(5x) = 10x + y</code>。<br>③ <code>salq $3, %rdx</code> → <code>%rdx = z &lt;&lt; 3 = 8z</code>。<br>④ <code>subq %rdx, %rax</code> → <code>%rax = (10x + y) - 8z</code>。<br>因此等价 C 代码为：<code>return 10*x + y - 8*z;</code>。</div></details></div></section>
-    <section class="sec-card" id="sec-exams" style="--hue:#7c3aed"><h2>北大历年真题精选（展示 6 / 共收录 112 题）</h2><p class="sec-sum">以下题目直接取自本站真题库（优先展示 2025 / 2024 期末与阶段测验）。想刷全套 112 题请前往 <a href="../stage1/"><b>对应刷题台 →</b></a></p><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 期末 · A4 (3 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>在 x86-64 常见对齐规则下，给定：</p>
+    <section class="sec-card" id="sec-exams" style="--hue:#7c3aed"><h2>北大历年真题精选（展示 6 / 共收录 116 题）</h2><p class="sec-sum">以下题目直接取自本站真题库（优先展示 2025 / 2024 期末与阶段测验）。想刷全套 116 题请前往 <a href="../stage1/"><b>对应刷题台 →</b></a></p><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 期末 · A4 (3 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>在 x86-64 常见对齐规则下，给定：</p>
 <div class="code-block lang-c"><div class="code-lang">C</div><pre><code>struct S {
    char   c;
    int    i;
@@ -527,7 +528,7 @@ addq $16, %rsp</code></pre></div>
 </div>
 
 <footer>
-  <div>Note 04 · 机器级编程基础 · 更新于 <time data-updated>2026-12-17 00:25</time>（UTC+8） · Powered by Sept, 2026.</div>
+  <div>Note 04 · 机器级编程基础 · 更新于 <time data-updated>2026-12-19 19:07</time>（UTC+8） · Powered by Sept, 2026.</div>
   <div><a href="../">← ICS 首页</a> · <a href="./index.html">23 讲导航</a> · <a href="../final/">期末刷题台</a> · <a href="../lab/">LAB 中枢</a></div>
 </footer>
 

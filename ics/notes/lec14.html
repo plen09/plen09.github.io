@@ -367,7 +367,7 @@ footer a{color:var(--muted); font-weight:600}
 <div class="shell">
   <aside class="sidebar">
     <div class="side-title">本讲目录 · Note 14</div>
-    <nav class="toc" id="tocNav"><a href="#s1">一、优化四层次、编译器边界与 CPE 度量方法</a><a href="#s2">二、机器无关优化三板斧与冒泡排序化简</a><a href="#s3">三、编译器的两大优化障碍：过程调用与内存别名</a><a href="#s4">四、现代超标量乱序 CPU 模型与关键依赖路径</a><a href="#s5">五、循环展开、重新结合与 L×K 多累加器并行归约</a><a href="#s6">六、数据级并行：SIMD 与 AVX2 向量化</a><a href="#s7">七、条件分支、推测执行与系统性调优实践</a><div class="sep"></div><a href="#sec-apis">📚 全量函数 / API / 指令速查</a><a href="#sec-traps">⚠ 高频易错陷阱</a><a href="#sec-worked">💡 讲义经典例题</a><a href="#sec-exams">📌 北大真题精选 (6 / 41)</a></nav>
+    <nav class="toc" id="tocNav"><a href="#s1">一、优化四层次、编译器边界与 CPE 度量方法</a><a href="#s2">二、机器无关优化三板斧与冒泡排序化简</a><a href="#s3">三、编译器的两大优化障碍：过程调用与内存别名</a><a href="#s4">四、现代超标量乱序 CPU 模型与关键依赖路径</a><a href="#s5">五、循环展开、重新结合与 L×K 多累加器并行归约</a><a href="#s6">六、数据级并行：SIMD 与 AVX2 向量化</a><a href="#s7">七、条件分支、推测执行与系统性调优实践</a><div class="sep"></div><a href="#sec-apis">📚 全量函数 / API / 指令速查</a><a href="#sec-traps">⚠ 高频易错陷阱</a><a href="#sec-worked">💡 讲义经典例题</a><a href="#sec-exams">📌 北大真题精选 (6 / 41)</a><div class="sep"></div><a href="https://slide.huh.moe/06/" target="_blank" rel="noopener">🎞️ Arthals 课件 06 ↗</a></nav>
   </aside>
 
   <main>
@@ -383,6 +383,7 @@ footer a{color:var(--muted); font-weight:600}
       <p class="sub">代码移动、内存别名障碍、CPE 与关键路径、循环展开与多累加器、SIMD 与分支预测</p>
       <p class="ov">本讲打通从高级 C 代码到现代超标量乱序 CPU 微架构的性能优化全景。上半部分先建立“算法—数据表示—程序表达—机器执行”四层优化思维与每元素周期数 CPE 回归指标，梳理代码移动、强度削减与公共子表达式消除等机器无关变换，并深入剖析编译器因“过程调用副作用”（如 strlen 导致隐性 Θ(n^2)）和“内存别名（Aliasing）”而不得不保守退却的根本原因；下半部分基于超标量乱序执行模型，对比延迟界（Latency Bound）与吞吐界（Throughput Bound），揭示如何用循环展开、重新结合、L×K 多累加器打破 RAW 关键依赖链，配合 AVX2 SIMD 数据级并行与分支预测/无分支优化逼近硬件极限，同时牢记浮点非结合律与语义安全红线。</p>
       <div class="lec-tags"><span>代码移动与强度削减</span><span>过程调用与内存别名</span><span>CPE 性能度量</span><span>延迟界 vs 吞吐界</span><span>循环展开与多累加器</span><span>AVX2 SIMD 向量化</span><span>分支预测与推测执行</span></div>
+      <a class="chip-link" href="https://slide.huh.moe/06/" target="_blank" rel="noopener" style="margin-top:12px;background:var(--violet-soft);border-color:var(--violet-border);color:var(--violet)">🎞️ 对应 Arthals 课件 06 · 存储器层次结构、缓存 ↗</a>
     </section>
 
     <section class="sec-card" id="s1" style="--hue:#0f766e">
@@ -478,7 +479,7 @@ int sum_array(int *arr, int n) {
 <div class="table-wrap"><table><thead><tr><th>#</th><th>符号</th><th><code>.symtab</code> 有条目?</th><th>符号类型</th><th>定义符号的模块</th><th>节或伪节名</th></tr></thead><tbody><tr><td>1</td><td><code>arr</code></td><td>是</td><td>全局</td><td>main.o</td><td><code>.data</code></td></tr><tr><td>2</td><td><code>result</code></td><td>是</td><td>全局</td><td>main.o</td><td><code>.bss</code></td></tr><tr><td>3</td><td><code>fix</code></td><td>是</td><td>局部</td><td>main.o</td><td><code>.data</code></td></tr><tr><td>4</td><td><code>sum_array</code></td><td>是</td><td>外部</td><td>sum.o</td><td><code>.text</code></td></tr><tr><td>5</td><td><code>i</code></td><td>否</td><td>/</td><td>/</td><td>/</td></tr><tr><td>6</td><td><code>sum</code></td><td>否</td><td>/</td><td>/</td><td>/</td></tr><tr><td>7</td><td><code>printf</code></td><td>是</td><td>外部</td><td>libc.so</td><td><code>.text</code></td></tr></tbody></table></div>
 <p><code>arr</code> 已初始化 → <code>.data</code>；<code>result</code> 未初始化的全局 → <code>.bss</code>；<code>fix</code> 是 <code>static</code> 且有初值 → 局部符号、<code>.data</code>；<code>sum_array</code> 对 main.o 而言是外部符号，定义在 sum.o 的 <code>.text</code>；<code>i</code>（sum.c 里的循环变量）与 <code>sum</code>（sum.c 里的局部变量）都不是 main.o 的符号，main.o 的 <code>.symtab</code> 里没有条目；<code>printf</code> 来自 libc.so。</p>
 <hr></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 第二次阶段测验 · C22 (ISA 与逻辑电路，12 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>（不定项选择，2 分）以下描述，哪些属于 ISA 规定的内容：</p></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p>ABCFG</p>
-<p>ISA 规定的是程序员 / 编译器可见的架构状态与行为：寄存器组（A）、条件码（B）、call 的压栈语义（C）、内存字节寻址与小端字节序（F）、寄存器加偏移的寻址模式（G）。而「前 2 个参数放 rdi/rsi」（D）与「返回值放 rax」（E）属于<strong>调用约定（ABI）</strong>，是软件层面的约定而非 ISA 硬件强制，故不选。</p></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 第二次阶段测验 · C29 (程序优化，4 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>（4 分）编译优化时会有两种限制情况，分别解释说明原因。</p></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p>(1) 为什么有&quot;过程调用&quot;限制：过程调用可能存在&quot;边带效应&quot;的操作，例如改变某些全局变量或静态变量的值（1 分）；即使给定相同参数，过程调用的返回值可能会不同，如受全局变量影响等（1 分）。 (2) 为什么有&quot;存储器别名&quot;限制：两个看起来不同的内存引用，可能指向相同的内存位置（1 分）；一些编程语言（如 C 语言）允许这样的操作存在或者不检查这样的问题（1 分）。</p></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2024 期末 · B4</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>针对如下代码，假定编译器不做任何编译优化，同时编译系统在预处理 <code>a.c</code> 和 <code>b.c</code> 时可以顺利找到 <code>common.h</code>。运行 <code>gcc a.c b.c</code> 命令，发现报错。已知报错信息中含有如下内容：</p>
+<p>ISA 规定的是程序员 / 编译器可见的架构状态与行为：寄存器组（A）、条件码（B）、call 的压栈语义（C）、内存字节寻址与小端字节序（F）、寄存器加偏移的寻址模式（G）。而「前 2 个参数放 rdi/rsi」（D）与「返回值放 rax」（E）属于<strong>调用约定（ABI）</strong>，是软件层面的约定而非 ISA 硬件强制，故不选。</p></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 第二次阶段测验 · C29 (程序优化，4 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>（4 分）编译优化时会有两种限制情况，分别解释说明原因。</p></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p>(1) 为什么有&quot;过程调用&quot;限制：过程调用可能存在&quot;边带效应&quot;的操作，例如改变某些全局变量或静态变量的值（1 分）；即使给定相同参数，过程调用的返回值可能会不同，如受全局变量影响等（1 分）。 (2) 为什么有&quot;存储器别名&quot;限制：两个看起来不同的内存引用，可能指向相同的内存位置（1 分）；一些编程语言（如 C 语言）允许这样的操作存在或者不检查这样的问题（1 分）。</p></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2024 期末 · B5</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>针对如下代码，假定编译器不做任何编译优化，同时编译系统在预处理 <code>a.c</code> 和 <code>b.c</code> 时可以顺利找到 <code>common.h</code>。运行 <code>gcc a.c b.c</code> 命令，发现报错。已知报错信息中含有如下内容：</p>
 <div class="code-block lang-text"><pre><code>collect2: error: ld returned 1 exit status</code></pre></div>
 <div class="code-block lang-c"><div class="code-lang">C</div><pre><code>// a.c
 #include &lt;stdio.h&gt;
@@ -503,7 +504,7 @@ int funcB(void);</code></pre></div>
 <p>则下列说法正确的是：</p>
 <hr></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><strong>D</strong></p>
 <p>解析：A 错在 gcc 生成的中间临时文件名是随机的（如 ccXXXXXX.o），不能假定固定名字；B 错在报错信息来自链接器 ld 而非编译器；C 错在 common.h 中的 <code>int x = 1;</code> 是强符号定义，被两个 .c 文件包含后造成重复定义，调换命令行中文件顺序无济于事；D 正确，编译期无法确定地址的引用（外部符号、跨模块跳转）需要链接器做重定位。</p>
-<hr></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2024 期末 · B5</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>本题基于下面 C 语言文件编译生成的可重定位目标文件 <code>main.o</code>。该文件的生成过程在 x86-64 Linux 下完成，其中编译过程未加优化选项。已知本题不涉及 COMMON 节，不涉及重定位相关节。下面有关符号及其所在节说法<strong>错误</strong>的是：</p>
+<hr></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2024 期末 · B6</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>本题基于下面 C 语言文件编译生成的可重定位目标文件 <code>main.o</code>。该文件的生成过程在 x86-64 Linux 下完成，其中编译过程未加优化选项。已知本题不涉及 COMMON 节，不涉及重定位相关节。下面有关符号及其所在节说法<strong>错误</strong>的是：</p>
 <div class="code-block lang-c"><div class="code-lang">C</div><pre><code>// main.c
 extern int extern_var;
 
@@ -569,7 +570,7 @@ sum += s[i] - 'a';</code></pre></div>
 </div>
 
 <footer>
-  <div>Note 14 · 程序性能优化 · 更新于 <time data-updated>2026-12-17 00:25</time>（UTC+8） · Powered by Sept, 2026.</div>
+  <div>Note 14 · 程序性能优化 · 更新于 <time data-updated>2026-12-19 19:07</time>（UTC+8） · Powered by Sept, 2026.</div>
   <div><a href="../">← ICS 首页</a> · <a href="./index.html">23 讲导航</a> · <a href="../final/">期末刷题台</a> · <a href="../lab/">LAB 中枢</a></div>
 </footer>
 

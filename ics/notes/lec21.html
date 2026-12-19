@@ -367,7 +367,7 @@ footer a{color:var(--muted); font-weight:600}
 <div class="shell">
   <aside class="sidebar">
     <div class="side-title">本讲目录 · Note 21</div>
-    <nav class="toc" id="tocNav"><a href="#s1">一、动态内存分配基础、C 堆 API 与性能指标</a><a href="#s2">二、分配器约束与内/外部碎片</a><a href="#s3">三、隐式空闲链表：块头打包、放置策略与切割</a><a href="#s4">四、边界标记、常数时间合并与去尾优化</a><a href="#s5">五、显式空闲链表（Explicit Free Lists）</a><a href="#s6">六、分离空闲链表、伙伴系统、平衡树与堆检查器</a><a href="#s7">七、垃圾回收（GC）与 C 保守式标记—清扫</a><a href="#s8">八、C 语言高频内存错误、复杂声明与调试工具</a><div class="sep"></div><a href="#sec-apis">📚 全量函数 / API / 指令速查</a><a href="#sec-traps">⚠ 高频易错陷阱</a><a href="#sec-worked">💡 讲义经典例题</a><a href="#sec-exams">📌 北大真题精选 (2 / 2)</a></nav>
+    <nav class="toc" id="tocNav"><a href="#s1">一、动态内存分配基础、C 堆 API 与性能指标</a><a href="#s2">二、分配器约束与内/外部碎片</a><a href="#s3">三、隐式空闲链表：块头打包、放置策略与切割</a><a href="#s4">四、边界标记、常数时间合并与去尾优化</a><a href="#s5">五、显式空闲链表（Explicit Free Lists）</a><a href="#s6">六、分离空闲链表、伙伴系统、平衡树与堆检查器</a><a href="#s7">七、垃圾回收（GC）与 C 保守式标记—清扫</a><a href="#s8">八、C 语言高频内存错误、复杂声明与调试工具</a><div class="sep"></div><a href="#sec-apis">📚 全量函数 / API / 指令速查</a><a href="#sec-traps">⚠ 高频易错陷阱</a><a href="#sec-worked">💡 讲义经典例题</a><a href="#sec-exams">📌 北大真题精选 (6 / 14)</a><div class="sep"></div><a href="https://slide.huh.moe/09/" target="_blank" rel="noopener">🎞️ Arthals 课件 09 ↗</a></nav>
   </aside>
 
   <main>
@@ -383,6 +383,7 @@ footer a{color:var(--muted); font-weight:600}
       <p class="sub">堆管理、隐式/显式/分离空闲链表、边界标记合并、GC 与 C 内存错误</p>
       <p class="ov">本讲深入剖析动态内存分配器（Malloc Lab 核心原理）的设计与实现：从吞吐量、峰值空间利用率及内/外部碎片等评价指标出发，沿“隐式空闲链表 → Knuth 边界标记与去尾优化 → 显式双向空闲链表 → 分离空闲链表（大小类）/伙伴系统/平衡树”的技术演进主线，彻底掌握块格式打包、放置策略、切割与常数时间合并。同时系统梳理 C 语言 7 大高频内存错误、复杂指针声明阅读法、调试工具（GDB/Valgrind/ASan）以及自动垃圾回收（Mark & Sweep 与 C 保守式 GC）。</p>
       <div class="lec-tags"><span>动态内存分配</span><span>峰值利用率与碎片</span><span>隐式空闲链表</span><span>边界标记与去尾优化</span><span>显式与分离链表</span><span>堆检查器</span><span>垃圾回收GC</span><span>C内存错误</span></div>
+      <a class="chip-link" href="https://slide.huh.moe/09/" target="_blank" rel="noopener" style="margin-top:12px;background:var(--violet-soft);border-color:var(--violet-border);color:var(--violet)">🎞️ 对应 Arthals 课件 09 · 虚拟内存 ↗</a>
     </section>
 
     <section class="sec-card" id="s1" style="--hue:#0f766e">
@@ -474,12 +475,98 @@ void sweep(ptr b, ptr end) {
     
     <section class="sec-card" id="sec-traps" style="--hue:#0f766e"><h2>高频易错陷阱与干扰项排雷</h2><ul class="trap-list"><li><b>陷阱 1：计算峰值利用率 $U_k$ 时把元数据/填充计入 $P_k$，或把分母搞错</b>：$P_k$ 仅累计用户请求的<b>有效载荷字节</b>，绝不含 Header/Footer/Padding；$M_k$ 是历史峰值不会随 <code>free</code> 下降；相对开销 $O_k = H_k/M_k - 1$ 的分母是 $M_k$ 而非 $H_k$。</li><li><b>陷阱 2：认为“16B 对齐”是指块头（Header）地址按 16 字节对齐</b>：对齐约束针对的是返回给用户的<b>有效载荷（Payload）首地址</b>！在 8B Header 模型下，块头地址恒位于 <code>8 mod 16</code>，载荷首地址才位于 <code>0 mod 16</code>。</li><li><b>陷阱 3：去已分配块 Footer 优化时，误读已分配前块的“Footer”</b>：去掉已分配块的 Footer 后，若 <code>b == 1</code>（前块已分配），当前块头前 8 字节是前块的<b>用户有效载荷数据</b>，绝不可读取或修改！</li><li><b>陷阱 4：显式空闲链表合并时忘记先摘除旧邻块</b>：若物理邻块 <code>L</code> 或 <code>R</code> 本就空闲，它们已在显式链表中；若不先 <code>unlink</code> 就直接改头尾并插入合并大块，链表会残留指向块内部的非法节点。</li><li><b>陷阱 5：对非字节指针做字节位移</b>：对 <code>int *p</code> 执行 <code>p += sizeof(int)</code> 实际移动 $4 \times 4 = 16$ 字节；写分配器指针跳转时务必先转为 <code>(unsigned char *)</code> 或 <code>(char *)</code> 再加字节数。</li><li><b>陷阱 6：混淆 <code>*size--</code> 与 <code>(*size)--</code></b>：后缀 <code>--</code> 优先级高于一元解引用 <code>*</code>，<code>*size--</code> 递减的是指针 <code>size</code> 本身，解引用后未修改原整数！</li><li><b>陷阱 7：直接写 <code>p = realloc(p, new_size)</code></b>：一旦 <code>realloc</code> 分配失败返回 <code>NULL</code>，原有的 <code>p</code> 被覆盖丢失，导致原内存块永久泄漏无法释放。</li><li><b>陷阱 8：误以为引用计数 GC 能回收所有垃圾，或以为保守式 GC 绝不泄漏</b>：单纯引用计数无法回收相互引用的不可达环；C 保守式 GC 宁可错留也不错杀，可能因整数位模式酷似地址而产生 False Positive 无法回收部分垃圾。</li></ul></section>
     <section class="sec-card" id="sec-worked" style="--hue:#0f766e"><h2>讲义经典例题精讲</h2><div class="ex-item"><div class="ex-head"><b>例 1 · 例题 1：手工模拟隐式堆分配、切割、合并与峰值利用率计算</b><span class="ex-badge">讲义经典例题</span></div><div class="ex-q">某 64 位隐式链表分配器：块头 8B、块尾 8B、载荷 16B 对齐、最小块大小 32B，采用首次适配（First-fit）、前端切割、立即合并。初始仅有单个 160B 空闲块（忽略哨兵空间）。依次执行：<code>p=malloc(9)</code>、<code>q=malloc(17)</code>、<code>r=malloc(24)</code>、<code>free(q)</code>、<code>free(p)</code>、<code>s=malloc(33)</code>。请写出每步堆块布局（<code>大小/分配位</code>），并计算最终峰值利用率 $U_k$ 与最终内部开销。</div><details><summary>展开分步解析</summary><div class="ex-ans"><b>第一步：计算每次请求的实际块大小</b> $A(r) = \max(32, 16\lceil(r+16)/16\rceil)$：<br>• <code>malloc(9)</code>：$9+16=25 \to 32\text{ B}$；<br>• <code>malloc(17)</code>：$17+16=33 \to 48\text{ B}$；<br>• <code>malloc(24)</code>：$24+16=40 \to 48\text{ B}$；<br>• <code>malloc(33)</code>：$33+16=49 \to 64\text{ B}$。<br><b>第二步：逐步模拟堆状态</b>：<br>1. 初始：<code>[160/0]</code><br>2. <code>p=malloc(9)</code>（需 32B，剩 128B ≥ 32B 切割）：<code>[32/1(p)] [128/0]</code>（$P=9$）<br>3. <code>q=malloc(17)</code>（需 48B，剩 80B ≥ 32B 切割）：<code>[32/1(p)] [48/1(q)] [80/0]</code>（$P=26$）<br>4. <code>r=malloc(24)</code>（需 48B，剩 32B ≥ 32B 切割）：<code>[32/1(p)] [48/1(q)] [48/1(r)] [32/0]</code>（$P=50$）<br>5. <code>free(q)</code>（两侧 <code>p, r</code> 均已分配，情形 1 不合并）：<code>[32/1(p)] [48/0] [48/1(r)] [32/0]</code>（$P=33$）<br>6. <code>free(p)</code>（右邻 48/0 空闲，情形 2 合并为 80B）：<code>[80/0] [48/1(r)] [32/0]</code>（$P=24$）<br>7. <code>s=malloc(33)</code>（需 64B，首块 80/0 满足，但剩余 $80-64=16\text{ B} < S_{\min}=32\text{ B}$ <b>不可切割</b>，整块分配！）：<code>[80/1(s)] [48/1(r)] [32/0]</code>（$P=24+33=57$）。<br><b>第三步：指标计算</b>：<br>• 历史峰值载荷 $M = \max(9, 26, 50, 33, 24, 57) = 57\text{ B}$，堆容量 $H = 160\text{ B}$，峰值利用率 $U = 57 / 160 = \mathbf{35.625\%}$。<br>• 最终已分配块总大小 $80 + 48 = 128\text{ B}$，总内部开销（碎片） $= 128 - 57 = \mathbf{71\text{ B}}$。</div></details></div><div class="ex-item"><div class="ex-head"><b>例 2 · 例题 2：去已分配块 Footer 的块头解码与空间节省</b><span class="ex-badge">讲义经典例题</span></div><div class="ex-q">(1) 某采用去已分配块 Footer 优化的 64 位分配器（16B 对齐），读取到某块头十六进制值为 <code>0x52</code>（bit 0 为 <code>a</code>，bit 1 为 <code>b</code>），请解出块大小、当前块状态及物理前块状态；(2) 当用户分别请求 24B 和 16B 时，比较“所有块均有 8B 头尾”与“仅空闲块有尾（8B 头）”两种布局所需的实际块大小（设最小块 32B）。</div><details><summary>展开分步解析</summary><div class="ex-ans"><b>(1) 解码 <code>0x52 = 0101_0010₂</code></b>：<br>• 块大小 $S = \text{0x52} \& \sim\text{0xF} = \text{0x50} = \mathbf{80\text{ B}}$；<br>• 当前块分配位 $a = \text{0x52} \& 1 = \mathbf{0}$（当前块为空闲块，故末尾有 Footer）；<br>• 物理前块分配位 $b = (\text{0x52} \gg 1) \& 1 = \mathbf{1}$（物理前块已分配，故前块没有 Footer，绝不可读当前块头之前 8 字节）。<br><b>(2) 实际块大小对比</b>：<br>• 请求 <b>24B</b>：有头尾需 $16\lceil(24+16)/16\rceil = \mathbf{48\text{ B}}$；去已分配块尾需 $\max(32, 16\lceil(24+8)/16\rceil) = \mathbf{32\text{ B}}$，因跨过 16B 对齐档位，实际净省 <b>16B</b>！<br>• 请求 <b>16B</b>：有头尾需 $16\lceil(16+16)/16\rceil = \mathbf{32\text{ B}}$；去已分配块尾需 $\max(32, 16\lceil(16+8)/16\rceil) = \mathbf{32\text{ B}}$（仍受最小块与 16B 对齐约束，二者相等）。</div></details></div><div class="ex-item"><div class="ex-head"><b>例 3 · 例题 3：C 内存错误综合诊断与复杂声明解析</b><span class="ex-badge">讲义经典例题</span></div><div class="ex-q">(1) 指出下列代码片段中的所有内存错误并修复：<br><code>int **mat = malloc(N * sizeof(int));</code><br><code>for (int i = 0; i <= N; i++) mat[i] = malloc(M * sizeof(int));</code><br><code>char *copy = malloc(strlen(src)); strcpy(copy, src);</code><br>(2) 用右左法则解释声明 <code>int (*(*x[3])(void))[5];</code>。</div><details><summary>展开分步解析</summary><div class="ex-ans"><b>(1) 内存错误诊断与修复</b>：<br>• <b>错误 A（对象大小错）</b>：<code>mat</code> 存的是 <code>int *</code> 行指针而非 <code>int</code>，64 位下 <code>sizeof(int)=4</code> 仅为 <code>sizeof(int *)=8</code> 的一半，导致严重堆越界！修复为 <code>malloc(N * sizeof *mat)</code>。<br>• <b>错误 B（Off-by-one 越界）</b>：循环条件 <code>i <= N</code> 多写入了 <code>mat[N]</code>（越界 1 项），修复为 <code>i < N</code>。<br>• <b>错误 C（字符串漏 NUL 越界）</b>：<code>strlen(src)</code> 不计末尾 <code>'\0'</code>，<code>strcpy</code> 会越界写 1 字节，修复为 <code>malloc(strlen(src) + 1)</code>（且均须检查 <code>NULL</code> 返回值）。<br><b>(2) 复杂声明解析 <code>int (*(*x[3])(void))[5];</code></b>：<br>• 从 <code>x</code> 出发：右侧 <code>[3]</code> → <code>x</code> 是含 3 个元素的数组；<br>• 左侧 <code>*</code> → 数组元素是指针；<br>• 向外右侧 <code>(void)</code> → 指向无参函数；<br>• 左侧 <code>*</code> → 函数返回指针；<br>• 向外右侧 <code>[5]</code> → 返回的指针指向含 5 个元素的数组；<br>• 最左 <code>int</code> → 数组元素类型为 <code>int</code>。<br>结论：<b><code>x</code> 是一个含 3 个函数指针的数组，每个无参函数返回一个指向“含 5 个 <code>int</code> 的数组”的指针</b>。</div></details></div></section>
-    <section class="sec-card" id="sec-exams" style="--hue:#0f766e"><h2>北大历年真题精选（展示 2 / 共收录 2 题）</h2><p class="sec-sum">以下题目直接取自本站真题库（优先展示 2025 / 2024 期末与阶段测验）。想刷全套 2 题请前往 <a href="../final/"><b>对应刷题台 →</b></a></p><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 期末 · A21 (3 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>执行下面的 C 程序代码：</p><div class="code-block lang-c"><div class="code-lang">C</div><pre><code>int *p = malloc(sizeof(int));
+    <section class="sec-card" id="sec-exams" style="--hue:#0f766e"><h2>北大历年真题精选（展示 6 / 共收录 14 题）</h2><p class="sec-sum">以下题目直接取自本站真题库（优先展示 2025 / 2024 期末与阶段测验）。想刷全套 14 题请前往 <a href="../final/"><b>对应刷题台 →</b></a></p><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 期末 · A21 (3 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>执行下面的 C 程序代码：</p><div class="code-block lang-c"><div class="code-lang">C</div><pre><code>int *p = malloc(sizeof(int));
 *p = 10;
 pid_t pid = fork();
 if (pid == 0) { *p = 20; _exit(0); }
 wait(NULL);
-printf("%d\n", *p);</code></pre></div><p>下列说法哪些正确？</p><div class="table-wrap"><table><thead><tr><th>选项</th><th>内容</th></tr></thead><tbody><tr><td>A</td><td>输出一定为 20</td></tr><tr><td>B</td><td>输出一定为 10</td></tr><tr><td>C</td><td>输出有可能是 10，也有可能是 20，取决于进程调度顺序</td></tr><tr><td>D</td><td>fork 之后，父进程由于 Copy-on-Write 可能会发生缺页异常</td></tr><tr><td>E</td><td>fork 之后，子进程由于 Copy-on-Write 可能会发生缺页异常</td></tr></tbody></table></div></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><strong>BE</strong>。<code>fork</code> 之后父子地址空间在逻辑上互相独立，但内核通常用 <strong>Copy-on-Write</strong> 让它们先共享同一批物理页；子进程写 <code>*p = 20</code> 时才触发一次「为了复制而产生」的缺页异常，复制出的私有页被改写，父进程那一页仍是 10，所以 <code>wait</code> 之后打印一定是 10。</p><p>C 错在结果并不取决于调度顺序；D 错在写操作发生在子进程，父进程只读不写、不会因 COW 缺页。若改成共享匿名映射（<code>MAP_SHARED|MAP_ANONYMOUS</code>），写入才会对父进程可见。</p></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 期末 · A23 (3 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>关于动态内存分配，下列说法哪些正确？</p><div class="table-wrap"><table><thead><tr><th>选项</th><th>内容</th></tr></thead><tbody><tr><td>A</td><td>隐式空闲链表（implicit list）通常需要线性扫描找空闲块，吞吐可能受影响</td></tr><tr><td>B</td><td>显式空闲链表（explicit free list）把空闲块串起来，往往能更快找到候选块，但空闲块需要额外指针字段</td></tr><tr><td>C</td><td>内部碎片的通常体现：空闲总量足够但分散，无法满足较大连续请求</td></tr><tr><td>D</td><td>外部碎片的通常体现：分配块比请求需求大造成的浪费</td></tr><tr><td>E</td><td>分割（splitting）是把大空闲块切成「已分配块 + 剩余空闲块」，可能提高利用率但增加管理开销</td></tr></tbody></table></div></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><strong>ABE</strong>。C、D 把两种碎片的定义<strong>说反了</strong>：<strong>内部碎片</strong>是「分配块比请求需求大」造成的浪费（源于对齐要求与最小块限制、以及不分割策略）；<strong>外部碎片</strong>才是「空闲总量足够但分散，无法满足较大连续请求」。</p><p>A 对：隐式链表要靠头部信息逐块推进，最坏情况线性扫描全部块。B 对：显式链表在空闲块里存 prev/next 指针，分配时可以只遍历空闲块，代价是空闲块需要更大的最小尺寸。E 对：分割提高了利用率，但会产生更多更小的空闲块，从而加剧外部碎片与管理开销。</p></div></details></div></section>
+printf("%d\n", *p);</code></pre></div><p>下列说法哪些正确？</p><div class="table-wrap"><table><thead><tr><th>选项</th><th>内容</th></tr></thead><tbody><tr><td>A</td><td>输出一定为 20</td></tr><tr><td>B</td><td>输出一定为 10</td></tr><tr><td>C</td><td>输出有可能是 10，也有可能是 20，取决于进程调度顺序</td></tr><tr><td>D</td><td>fork 之后，父进程由于 Copy-on-Write 可能会发生缺页异常</td></tr><tr><td>E</td><td>fork 之后，子进程由于 Copy-on-Write 可能会发生缺页异常</td></tr></tbody></table></div></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><strong>BE</strong>。<code>fork</code> 之后父子地址空间在逻辑上互相独立，但内核通常用 <strong>Copy-on-Write</strong> 让它们先共享同一批物理页；子进程写 <code>*p = 20</code> 时才触发一次「为了复制而产生」的缺页异常，复制出的私有页被改写，父进程那一页仍是 10，所以 <code>wait</code> 之后打印一定是 10。</p><p>C 错在结果并不取决于调度顺序；D 错在写操作发生在子进程，父进程只读不写、不会因 COW 缺页。若改成共享匿名映射（<code>MAP_SHARED|MAP_ANONYMOUS</code>），写入才会对父进程可见。</p></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 期末 · A23 (3 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>关于动态内存分配，下列说法哪些正确？</p><div class="table-wrap"><table><thead><tr><th>选项</th><th>内容</th></tr></thead><tbody><tr><td>A</td><td>隐式空闲链表（implicit list）通常需要线性扫描找空闲块，吞吐可能受影响</td></tr><tr><td>B</td><td>显式空闲链表（explicit free list）把空闲块串起来，往往能更快找到候选块，但空闲块需要额外指针字段</td></tr><tr><td>C</td><td>内部碎片的通常体现：空闲总量足够但分散，无法满足较大连续请求</td></tr><tr><td>D</td><td>外部碎片的通常体现：分配块比请求需求大造成的浪费</td></tr><tr><td>E</td><td>分割（splitting）是把大空闲块切成「已分配块 + 剩余空闲块」，可能提高利用率但增加管理开销</td></tr></tbody></table></div></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><strong>ABE</strong>。C、D 把两种碎片的定义<strong>说反了</strong>：<strong>内部碎片</strong>是「分配块比请求需求大」造成的浪费（源于对齐要求与最小块限制、以及不分割策略）；<strong>外部碎片</strong>才是「空闲总量足够但分散，无法满足较大连续请求」。</p><p>A 对：隐式链表要靠头部信息逐块推进，最坏情况线性扫描全部块。B 对：显式链表在空闲块里存 prev/next 指针，分配时可以只遍历空闲块，代价是空闲块需要更大的最小尺寸。E 对：分割提高了利用率，但会产生更多更小的空闲块，从而加剧外部碎片与管理开销。</p></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2024 期末 · B25 (9 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p><strong>Part B：动态内存分配（9 分）</strong></p><p>小明开发了一种简单的动态内存分配器，仅采取无脚部的隐式空闲链表组织方式，没有额外的数据结构，内存分配块采取 8 字节对齐，其内存块如图 1 所示，块大小采用小端法存储。分配算法采用首次适配，堆空间足够大。</p><div class="code-block lang-text"><pre><code>图1（无脚部，8 字节对齐）                 图2（带脚部）
+ 31            3 2 10                        31            3 2 10
+ +--------------+----+  &lt;- A（块起始）          +--------------+----+
+ |    块大小     |00a|   头部（4B，小端）        |    块大小     |00a|  头部
+ +--------------+----+                          +--------------+----+
+ |      有效载荷       |  &lt;- C                 |      有效载荷       |  &lt;- C
+ +---------------------+                        +---------------------+
+ |    填充（可选）      |  &lt;- D                 |    填充（可选）      |  &lt;- D
+ +---------------------+                        +---------------------+
+                                                |    块大小     |00a|  脚部
+                                                +--------------+----+
+注：a=1 分配块，a=0 空闲块（位 3..31 存块大小，块大小含头部与脚部）</code></pre></div><p><strong>1）</strong>（每空 1 分）在如上动态内存分配器的机器上（初始堆为空），小张执行 <code>void *p = malloc(5);</code> 后，p 实际指向的位置为图 1 中的 ______ 位置（选填 “A”“B”“C” 或 “D”），此时 A 处的 1 个字节的内容为 ______（用十六进制表示，如 0xFF）。</p><p><strong>2）</strong>（1 分）小明设计的分配器采取的空闲块合并方式为推迟合并，假设某次合并前，堆空间共有 n 个独立的内存块，则该合并过程的时间复杂度至少为 ______（单选，填写选项字母）。</p><div class="table-wrap"><table><tbody><tr><td>A. O(1)</td><td>B. O(log n)</td><td>C. O(n)</td><td>D. O(n!)</td></tr></tbody></table></div><p><strong>3）</strong>（每空 1 分）为了提高空闲块合并的效率，小明为每个内存块在结尾处都添加了脚部，如图 2 所示，空闲块合并策略更改为立即合并，假设某次释放某已分配内存块后，堆空间共有 n 个独立的内存块，则此时的合并操作的时间复杂度至少为 ______（单选，填写选项字母，选项同上）。</p><p>此时使用 malloc 申请内存时，单个内存块的内存利用率最低为 ______（用最简分数表示，内存利用率 = 申请块大小 / 实际分配块大小）。</p><p><strong>4）</strong>（1 分）为了进一步提升内存利用率，小明只对空闲块添加脚部，而不对分配块添加脚部。则此时对已分配块执行释放操作时，______ 有足够空间存放脚部。</p><div class="table-wrap"><table><tbody><tr><td>A. 一定</td><td>B. 不一定</td></tr></tbody></table></div><p><strong>5）</strong>（3 分）小明改进后的合并方法如下：每当释放一个内存块时，取出该内存块头部之前的四个字节的数据，检查最低位是否为 0，如果最低位为 0，再利用取出的字节的其他部分读出块大小，并根据大小找到对应的头部位置，如果此时找到的头部与取出的四个字节内容完全相同，则合并这个块。小张认为小明此时的合并方式存在问题，于是构造了如下代码进行攻击，假设初始堆为空：</p><div class="code-block lang-c"><div class="code-lang">C</div><pre><code>#include &lt;stdlib.h&gt;
+int main() {
+    void *p1 = calloc(28);
+    void *p2 = calloc(32);
+    *((char*)p1 + 24) = 0x10;
+    *((char*)p1 + ①) = ②;
+    free(p2);
+}</code></pre></div><p>为了使小明的内存分配器合并空闲块出错，上述代码段 ①、② 处应当分别填写 ______、______，此时在执行完 <code>free(p2);</code> 后，小明的内存分配器会错误地认为从地址 <code>((char*)p1 +</code> ______<code>)</code> 开始的堆内存都是空闲的。</p></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p>官方答案：<strong>1）C，0x11；2）C；3）A，1/16；4）A；5）12，0x10（或 16 等其它等价表述），12</strong></p><p>1）对齐要求实际分配块为 8 的倍数；<code>malloc(5)</code> 需要 4 字节头部 + 5 字节载荷 = 9 字节，向上取整到 16 字节，故块大小为 16 = 0x10，头部低位的 a 位置 1 → 头部字 = 0x10 | 0x1 = 0x11（小端，首字节即 0x11）。malloc 返回的是有效载荷起始位置，即图中的 C。</p><p>2）推迟合并要等到下一次分配/释放时才检查能否合并，最坏要遍历 n 个块 → O(n)，选 C。3）有脚部后释放块时只需看相邻块的脚部/头部，立即合并 O(1)，选 A。内存利用率最低出现在申请 1 字节时：实际分配 16 字节（头部 4 + 1 + 对齐填充 + 脚部 4 → 仍是 16），利用率 1/16。</p><p>4）分配块至少要 8 字节，扣除 4 字节头部后仍有至少 4 字节，<strong>一定</strong>放得下 4 字节脚部，选 A。</p><p>5）攻击思路：<code>calloc(28)</code> 得到 16 字节对齐下 4+28 = 32 字节的块 p1（载荷 24 字节？按 8 对齐：4+28=32，块大小 32；calloc(32) → 4+32=36 → 向上取整 48 字节的块 p2）。要在 p1 的载荷里伪造一个「空闲块」的脚部，让 free(p2) 时误以为前面是空闲块而合并：脚部最低位为 0 且大小为 16（0x10），即 <code>*((char*)p1 + 24) = 0x10</code> 已写的那一字节；再在 <code>*((char*)p1 + 12)</code> 写入 0x10（与脚部相同的「头部」），分配器便会把从 <code>((char*)p1 + 12)</code> 开始的内存当作一个大小为 16 的空闲块并与之合并。</p></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2022 期末 · B49 (4 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>3、内存安全（共 4 分，找出一个错误给 1 分）</p><p>以下代码有 4 处内存安全错误，请指出所在代码行行号并简要说明。</p><p>注意：</p><ol><li>请仔细阅读注释；</li><li>不需要考虑库函数的错误和库函数调用出错的情况（因此不需要考虑返回值检查）；</li><li>说明时加上必要的代码行号，请使用简洁的语言；</li><li>只需说明为什么会出错，无需给出修补方法。</li></ol><p class="bk-label">行号为原卷题面行号：第一段从第 5 行开始，第二段接续为第 25–62 行。</p><div class="code-block lang-c"><div class="code-lang">C</div><pre><code>#include &lt;assert.h&gt;
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+
+// There're 4 memory safety bugs
+
+// Assume all calls to library functions succeed
+// For simplicity, our vector type can only hold ints.
+typedef struct {
+    int *data;     // Pointer to our array on the heap
+    int length;    // How many elements are in our array
+    int capacity;  // How many elements our array can hold
+} Stack;
+
+// Get a chunk of heap memory that can accomodate `size` int number
+int *get_heap_memory(int size) {
+    int *new_data = (int *)malloc(size);
+    assert(new_data != NULL);
+    return new_data;
+}
+</code></pre></div><div class="code-block lang-c"><div class="code-lang">C</div><pre><code>Stack *stack_new() {
+    Stack stack;
+    stack.data     = get_heap_memory(1);
+    stack.length   = 0;
+    stack.capacity = 1;
+    return &amp;stack;
+}
+
+void stack_push(Stack *stack, int n) {
+    if (stack-&gt;length == stack-&gt;capacity) {
+        int new_capacity = stack-&gt;capacity * 2;
+
+        int *new_data = get_heap_memory(new_capacity);
+
+        for (int i = 0; i &lt; stack-&gt;length; ++i) {
+            new_data[i] = stack-&gt;data[i];
+        }
+
+        free(stack-&gt;data);
+        stack-&gt;data     = new_data;
+        stack-&gt;capacity = new_capacity;
+    }
+
+    stack-&gt;data[stack-&gt;length] = n;
+    stack-&gt;length += 1;
+}
+
+int main() {
+    Stack *stack = stack_new();
+    stack_push(stack, 107);
+
+    int *n = &amp;stack-&gt;data[0];
+    stack_push(stack, 110);
+    printf("%d\n", *n);
+
+    free(stack);
+}</code></pre></div><p>错误（填行号 + 关键词，行号均按原卷）：</p><p>(1) ______　(2) ______　(3) ______　(4) ______</p></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p>官方答案（找出 4 处，每处 1 分）：</p><ol><li><strong>第 21 行</strong>：所申请的内存大小不足，<code>malloc(size)</code> 按字节分配，应该写成 <code>malloc(size * sizeof(int))</code>；</li><li><strong>第 27 与 31 行</strong>：<code>Stack stack;</code> 是函数内局部变量，<code>return &amp;stack;</code> 返回了局部变量的地址（函数返回后该栈帧失效）；</li><li><strong>第 59 行</strong>：<code>n</code> 指向 <code>stack-&gt;data[0]</code>，而第 58 行的 <code>stack_push</code> 在扩容时会 <code>free(stack-&gt;data)</code>，此时 <code>n</code> 已成为悬空指针（use-after-free）；</li><li><strong>第 61 行</strong>：<code>free(stack)</code> 没有释放 <code>stack-&gt;data</code>，造成内存泄漏。</li></ol></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2021 期末 · B81 (3 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>考虑下面计算矩阵和向量乘法的代码：</p><div class="code-block lang-c"><div class="code-lang">C</div><pre><code>int *mat_vec_mul(int **A, int *x, int n)
+{
+    int i, j;
+    int *y = (int *)malloc(n * sizeof(int));
+    for (i = 0; i &lt; n; i++)
+        for (j = 0; j &lt; n; j++)
+            y[i] += A[i][j] * x[j];
+    return y;
+}</code></pre></div><p>⑴ 在 64 位 Linux 机器中运行该代码，输入同一组合法的参数后，每次运行返回的向量的值都不一样，修复这一错误有一种简单的方法，将第 ______ 行改为 ______。（第二空填写 C 代码，每空 1 分）</p><p>可能用到的函数：</p><div class="code-block lang-c"><div class="code-lang">C</div><pre><code>void *memcpy(void *dest, const void *src, size_t n);
+void *memset(void *s, int c, size_t n);
+void *calloc(size_t nelem, size_t elemsize);
+void *realloc(void *ptr, size_t size);</code></pre></div><p>⑵ 在进行前一问的测试之前，还在 64 位 Linux 机器上进行过如下用户代码测试（输入 mat_vec_mul 的参数都非零）：</p><div class="code-block lang-c"><div class="code-lang">C</div><pre><code>int *y = mat_vec_mul(A, x, n);
+int z = y[0];</code></pre></div><p>结果发生了段错误。通过 gdb 调试发现 mat_vec_mul 函数内并没有发生段错误，但是在初始化变量 z 时发生了段错误，后来发现是参数的输入有问题。写出出现这种错误的充分必要条件 ______。（1 分）</p></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p>⑴ 第 <strong>4</strong> 行改为 <code>int *y = (int *)calloc(n, sizeof(int));</code>（或用课程封装 <code>int *y = (int *)Calloc(n, sizeof(int));</code>，两个参数相乘等于 n * sizeof(int) 均可）。</p><p><code>malloc</code> 不会把分配到的内存清零，<code>y[i] += ...</code> 是在未初始化值上累加，所以输出随机；<code>calloc</code> 会把所分配区域置零。</p><p>⑵ 充分必要条件是 <strong>n &lt; 0</strong>。</p><p>若 malloc 成功，则 y 非空，y[0] 不会在外部出错；现在 z = y[0] 段错误，说明 y 是 NULL。而 mat_vec_mul 内部没出错，说明循环一次都没进，即 n ≤ 0；题目说参数非零，故 n &lt; 0。</p><p>反过来，n &lt; 0 时 <code>n * sizeof(int)</code> 先转成 64 位无符号数（符号扩展后高位全是 1），乘以 4 后仍远大于 48 位用户虚拟地址空间，malloc 必然失败返回 NULL，于是 z = y[0] 必然段错误。</p></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2020 期末 · B103 (2 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>垃圾收集器的根节点不包括以下哪个节里的数据：</p><div class="table-wrap"><table><thead><tr><th>选项</th><th>内容</th></tr></thead><tbody><tr><td>A</td><td>.text</td></tr><tr><td>B</td><td>.data</td></tr><tr><td>C</td><td>.bss</td></tr><tr><td>D</td><td>stack</td></tr></tbody></table></div></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><strong>A</strong></p><p>答案来自往年学长整理的分析文档（非官方答案）。</p><p>根节点来自寄存器、栈、全局数据（.data / .bss）里可能指向堆的指针；.text 是只读的代码段，不含可被当作指针管理堆对象的数据，所以不需要计入根集合。</p></div></details></div></section>
 
     <nav class="pager">
       <a class="pbtn" href="lec20.html"><small>← 上一讲 · Note 20</small><b>虚拟内存：系统实现篇</b></a>
@@ -490,7 +577,7 @@ printf("%d\n", *p);</code></pre></div><p>下列说法哪些正确？</p><div cla
 </div>
 
 <footer>
-  <div>Note 21 · 动态内存分配与垃圾回收 · 更新于 <time data-updated>2026-12-17 00:25</time>（UTC+8） · Powered by Sept, 2026.</div>
+  <div>Note 21 · 动态内存分配与垃圾回收 · 更新于 <time data-updated>2026-12-19 19:07</time>（UTC+8） · Powered by Sept, 2026.</div>
   <div><a href="../">← ICS 首页</a> · <a href="./index.html">23 讲导航</a> · <a href="../final/">期末刷题台</a> · <a href="../lab/">LAB 中枢</a></div>
 </footer>
 

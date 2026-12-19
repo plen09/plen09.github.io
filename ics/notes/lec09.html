@@ -367,7 +367,7 @@ footer a{color:var(--muted); font-weight:600}
 <div class="shell">
   <aside class="sidebar">
     <div class="side-title">本讲目录 · Note 09</div>
-    <nav class="toc" id="tocNav"><a href="#s1">一、ISA 软硬件契约与 Y86-64 程序员可见状态</a><a href="#s2">二、Y86-64 可变长指令编码与寄存器编号</a><a href="#s3">三、指令语义、条件码运算与栈/过程调用</a><a href="#s4">四、Y86-64 汇编实战与 CISC / RISC / MIPS 架构取舍</a><a href="#s5">五、数字信号、逻辑门与无环组合逻辑</a><a href="#s6">六、字级组合模块、ALU 与硬件控制语言 HCL</a><a href="#s7">七、时序逻辑、1 位存储原理与多端口寄存器文件</a><div class="sep"></div><a href="#sec-apis">📚 全量函数 / API / 指令速查</a><a href="#sec-traps">⚠ 高频易错陷阱</a><a href="#sec-worked">💡 讲义经典例题</a><a href="#sec-exams">📌 北大真题精选 (6 / 112)</a></nav>
+    <nav class="toc" id="tocNav"><a href="#s1">一、ISA 软硬件契约与 Y86-64 程序员可见状态</a><a href="#s2">二、Y86-64 可变长指令编码与寄存器编号</a><a href="#s3">三、指令语义、条件码运算与栈/过程调用</a><a href="#s4">四、Y86-64 汇编实战与 CISC / RISC / MIPS 架构取舍</a><a href="#s5">五、数字信号、逻辑门与无环组合逻辑</a><a href="#s6">六、字级组合模块、ALU 与硬件控制语言 HCL</a><a href="#s7">七、时序逻辑、1 位存储原理与多端口寄存器文件</a><div class="sep"></div><a href="#sec-apis">📚 全量函数 / API / 指令速查</a><a href="#sec-traps">⚠ 高频易错陷阱</a><a href="#sec-worked">💡 讲义经典例题</a><a href="#sec-exams">📌 北大真题精选 (6 / 112)</a><div class="sep"></div><a href="https://slide.huh.moe/04/" target="_blank" rel="noopener">🎞️ Arthals 课件 04 ↗</a></nav>
   </aside>
 
   <main>
@@ -383,6 +383,7 @@ footer a{color:var(--muted); font-weight:600}
       <p class="sub">Y86-64 ISA 契约、指令编码、组合/时序逻辑与 HCL 控制语言</p>
       <p class="ov">本讲架起软件语义与硬件实现之间的第一座桥梁。上半部分以教学用指令集架构 Y86-64 为核心，完整梳理程序员可见状态、1–10 字节可变长编码、条件码与有符号比较、栈与过程调用、完整汇编工具链（yas/yis）以及 CISC/RISC/MIPS 的设计取舍；下半部分深入数字逻辑底层，从电压噪声容限、无环组合电路、字级 MUX/ALU 与硬件控制语言 HCL，一直剖析到双稳态反馈、R-S/D 锁存器、边沿触发、建立/保持时间与多端口寄存器文件，建立“组合逻辑算下一状态 + 时钟边沿保存状态”的统一处理器视角。</p>
       <div class="lec-tags"><span>Y86-64 ISA</span><span>指令编码</span><span>条件码与栈</span><span>CISC vs RISC</span><span>组合与时序逻辑</span><span>HCL 控制语言</span><span>锁存器与亚稳态</span></div>
+      <a class="chip-link" href="https://slide.huh.moe/04/" target="_blank" rel="noopener" style="margin-top:12px;background:var(--violet-soft);border-color:var(--violet-border);color:var(--violet)">🎞️ 对应 Arthals 课件 04 · 程序的机器表示 III &amp; ISA ↗</a>
     </section>
 
     <section class="sec-card" id="s1" style="--hue:#4f46e5">
@@ -550,7 +551,7 @@ int aluA = [
 </div>
 
 <footer>
-  <div>Note 09 · 指令集架构与逻辑设计 · 更新于 <time data-updated>2026-12-17 00:25</time>（UTC+8） · Powered by Sept, 2026.</div>
+  <div>Note 09 · 指令集架构与逻辑设计 · 更新于 <time data-updated>2026-12-19 19:07</time>（UTC+8） · Powered by Sept, 2026.</div>
   <div><a href="../">← ICS 首页</a> · <a href="./index.html">23 讲导航</a> · <a href="../final/">期末刷题台</a> · <a href="../lab/">LAB 中枢</a></div>
 </footer>
 

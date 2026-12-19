@@ -367,7 +367,7 @@ footer a{color:var(--muted); font-weight:600}
 <div class="shell">
   <aside class="sidebar">
     <div class="side-title">本讲目录 · Note 05</div>
-    <nav class="toc" id="tocNav"><a href="#s1">一、条件码（CF, ZF, SF, OF）与隐式/显式设置指令</a><a href="#s2">二、有符号 SF⊕OF 推导、SetCC 与 MOVZBL 零扩展</a><a href="#s3">三、条件跳转 Jcc 与 if-else / 三目表达式分支翻译</a><a href="#s4">四、条件传送 CMOV 与分支预测性能优化</a><a href="#s5">五、循环结构的三种机器级翻译模板（do-while / while / for）</a><a href="#s6">六、Switch 语句与跳转表（Jump Table）机制</a><a href="#s7">七、从二进制与 GDB 内存转储逆向还原跳转表</a><div class="sep"></div><a href="#sec-apis">📚 全量函数 / API / 指令速查</a><a href="#sec-traps">⚠ 高频易错陷阱</a><a href="#sec-worked">💡 讲义经典例题</a><a href="#sec-exams">📌 北大真题精选 (6 / 47)</a></nav>
+    <nav class="toc" id="tocNav"><a href="#s1">一、条件码（CF, ZF, SF, OF）与隐式/显式设置指令</a><a href="#s2">二、有符号 SF⊕OF 推导、SetCC 与 MOVZBL 零扩展</a><a href="#s3">三、条件跳转 Jcc 与 if-else / 三目表达式分支翻译</a><a href="#s4">四、条件传送 CMOV 与分支预测性能优化</a><a href="#s5">五、循环结构的三种机器级翻译模板（do-while / while / for）</a><a href="#s6">六、Switch 语句与跳转表（Jump Table）机制</a><a href="#s7">七、从二进制与 GDB 内存转储逆向还原跳转表</a><div class="sep"></div><a href="#sec-apis">📚 全量函数 / API / 指令速查</a><a href="#sec-traps">⚠ 高频易错陷阱</a><a href="#sec-worked">💡 讲义经典例题</a><a href="#sec-exams">📌 北大真题精选 (6 / 49)</a><div class="sep"></div><a href="https://slide.huh.moe/02/" target="_blank" rel="noopener">🎞️ Arthals 课件 02 ↗</a></nav>
   </aside>
 
   <main>
@@ -383,6 +383,7 @@ footer a{color:var(--muted); font-weight:600}
       <p class="sub">Machine-Level Programming II: Control · 条件码、分支、CMOV、循环与跳转表</p>
       <p class="ov">本讲建立从 C 结构化控制流到 x86-64 机器级执行的完整因果链：算术/比较/测试指令如何设置四个 1 位条件码（CF/ZF/SF/OF），setcc/jcc/cmovcc 如何读取条件码以生成布尔值、选择数据或修改 %rip，以及 if-else、三目运算、do-while/while/for 循环和稠密 switch 跳转表的标准翻译模板。考试重点包括手算指令执行后的四个条件码、证明有符号小于为何是 SF⊕OF、区分有符号 g/l 与无符号 a/b 跳转、辨析 CMOV 的三大禁用场景，以及从 objdump/GDB 转储中还原 switch 跳转表。</p>
       <div class="lec-tags"><span>条件码 CF/ZF/SF/OF</span><span>cmpq 与 testq</span><span>setcc 与 movzbl</span><span>条件跳转 Jcc</span><span>条件传送 CMOV</span><span>循环翻译模板</span><span>Switch 跳转表</span></div>
+      <a class="chip-link" href="https://slide.huh.moe/02/" target="_blank" rel="noopener" style="margin-top:12px;background:var(--violet-soft);border-color:var(--violet-border);color:var(--violet)">🎞️ 对应 Arthals 课件 02 · 程序的机器表示 I ↗</a>
     </section>
 
     <section class="sec-card" id="s1" style="--hue:#6d28d9">
@@ -473,7 +474,7 @@ movzbl %al, %eax</pre></div><details><summary>展开分步解析</summary><div c
 cmpq $5, %rdi
 ja   .Ldef
 jmp  *.Ltab(,%rdi,8)</pre>已知跳转表 <code>.Ltab</code> 前 6 项依次为 <code>[.L1, .Ldef, .L2, .L2, .L3, .Ldef]</code>，且 <code>.L1</code> 末尾无条件跳转到 <code>.L2</code> 的后半段。问：<br>(1) 哪些 <code>x</code> 值会进入 <code>default</code>？<br>(2) 哪些 case 共享同一入口？哪个 case 发生了 fall-through？</div><details><summary>展开分步解析</summary><div class="ex-ans"><b>(1) 范围平移与 default 集合</b>：<br><code>subq $100, %rdi</code> 将输入 <code>x</code> 平移为 <code>idx = x - 100</code>。随后 <code>cmpq $5, %rdi; ja .Ldef</code> 筛掉了无符号 <code>idx &gt; 5</code>，即所有 <b><code>x &lt; 100</code> 或 <code>x &gt; 105</code></b>。<br>在合法表槽 <code>idx ∈ {0,1,2,3,4,5}</code>（对应 <code>x ∈ {100..105}</code>）中，<code>idx = 1</code>（<code>x=101</code>）和 <code>idx = 5</code>（<code>x=105</code>）的表项也指向 <code>.Ldef</code>。<br>综上，进入 <code>default</code> 的全部 <code>x</code> 为：<b><code>x &lt; 100</code>、<code>x &gt; 105</code>、<code>x == 101</code>、<code>x == 105</code></b>。<br><br><b>(2) 共享与 fall-through 识别</b>：<br>• 表槽 <code>idx=2</code> 和 <code>idx=3</code> 同指 <code>.L2</code> → <b><code>case 102:</code> 与 <code>case 103:</code></b> 共享同一入口代码。<br>• <code>idx=0</code> 对应 <b><code>case 100:</code></b>（<code>.L1</code>），其末尾跳入 <code>.L2</code> 后半段，表明 <b><code>case 100</code> 发生了 fall-through</b> 进入了共享尾部逻辑。<br>• <code>idx=4</code> 对应独立的 <b><code>case 104:</code></b>（<code>.L3</code>）。</div></details></div></section>
-    <section class="sec-card" id="sec-exams" style="--hue:#6d28d9"><h2>北大历年真题精选（展示 6 / 共收录 47 题）</h2><p class="sec-sum">以下题目直接取自本站真题库（优先展示 2025 / 2024 期末与阶段测验）。想刷全套 47 题请前往 <a href="../stage1/"><b>对应刷题台 →</b></a></p><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 期末 · A5 (3 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>观察下面的汇编代码：</p>
+    <section class="sec-card" id="sec-exams" style="--hue:#6d28d9"><h2>北大历年真题精选（展示 6 / 共收录 49 题）</h2><p class="sec-sum">以下题目直接取自本站真题库（优先展示 2025 / 2024 期末与阶段测验）。想刷全套 49 题请前往 <a href="../stage1/"><b>对应刷题台 →</b></a></p><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 期末 · A5 (3 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>观察下面的汇编代码：</p>
 <div class="code-block lang-asm"><div class="code-lang">x86-64 ASM</div><pre><code>movq $0x12345678FFFFFFFF, %rax
 movq $0x0000000000000001, %rcx
 addl %ecx, %eax</code></pre></div>
@@ -593,7 +594,7 @@ for (int i = sizeof(s); i - sizeof(char) &gt;= 0; i -= sizeof(char)) {
 </div>
 
 <footer>
-  <div>Note 05 · 机器级编程：控制 · 更新于 <time data-updated>2026-12-17 00:25</time>（UTC+8） · Powered by Sept, 2026.</div>
+  <div>Note 05 · 机器级编程：控制 · 更新于 <time data-updated>2026-12-19 19:07</time>（UTC+8） · Powered by Sept, 2026.</div>
   <div><a href="../">← ICS 首页</a> · <a href="./index.html">23 讲导航</a> · <a href="../final/">期末刷题台</a> · <a href="../lab/">LAB 中枢</a></div>
 </footer>
 

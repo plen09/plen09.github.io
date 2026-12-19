@@ -367,7 +367,7 @@ footer a{color:var(--muted); font-weight:600}
 <div class="shell">
   <aside class="sidebar">
     <div class="side-title">本讲目录 · Note 17</div>
-    <nav class="toc" id="tocNav"><a href="#s1">一、Shell 作业模型与信号机制的引入</a><a href="#s2">二、信号生命周期与内核 pending / blocked 位向量模型</a><a href="#s3">三、进程组、会话与发送信号的多种途径</a><a href="#s4">四、接收信号、安装处理函数与信号屏蔽字</a><a href="#s5">五、编写安全的信号处理函数（Async-Signal-Safe 规则）</a><a href="#s6">六、SIGCHLD 回收循环与 Shell fork/addjob 经典竞态</a><a href="#s7">七、显式等待信号：pause() 丢失唤醒与 sigsuspend() 原子等待</a><a href="#s8">八、非局部跳转：setjmp/longjmp 与 sigsetjmp/siglongjmp</a><div class="sep"></div><a href="#sec-apis">📚 全量函数 / API / 指令速查</a><a href="#sec-traps">⚠ 高频易错陷阱</a><a href="#sec-worked">💡 讲义经典例题</a><a href="#sec-exams">📌 北大真题精选 (6 / 56)</a></nav>
+    <nav class="toc" id="tocNav"><a href="#s1">一、Shell 作业模型与信号机制的引入</a><a href="#s2">二、信号生命周期与内核 pending / blocked 位向量模型</a><a href="#s3">三、进程组、会话与发送信号的多种途径</a><a href="#s4">四、接收信号、安装处理函数与信号屏蔽字</a><a href="#s5">五、编写安全的信号处理函数（Async-Signal-Safe 规则）</a><a href="#s6">六、SIGCHLD 回收循环与 Shell fork/addjob 经典竞态</a><a href="#s7">七、显式等待信号：pause() 丢失唤醒与 sigsuspend() 原子等待</a><a href="#s8">八、非局部跳转：setjmp/longjmp 与 sigsetjmp/siglongjmp</a><div class="sep"></div><a href="#sec-apis">📚 全量函数 / API / 指令速查</a><a href="#sec-traps">⚠ 高频易错陷阱</a><a href="#sec-worked">💡 讲义经典例题</a><a href="#sec-exams">📌 北大真题精选 (6 / 57)</a><div class="sep"></div><a href="https://slide.huh.moe/08/" target="_blank" rel="noopener">🎞️ Arthals 课件 08 ↗</a></nav>
   </aside>
 
   <main>
@@ -383,6 +383,7 @@ footer a{color:var(--muted); font-weight:600}
       <p class="sub">从 Shell 作业控制、进程组、pending/blocked 位向量、安全信号处理与竞态消除，到 sigsuspend 和 setjmp/longjmp</p>
       <p class="ov">信号（Signal）是操作系统向进程传递的更高层次的软件异常控制流，允许内核或其他进程以异步事件通知的方式打断目标进程的正常指令流。本讲从 Shell 回收后台作业的迫切需求出发，深入剖析进程组（`getpgrp`/`setpgid`）、信号的发送（`kill`、终端按键、`alarm`）、内核 `pending` 与 `blocked` 位向量模型、标准信号不排队合并语义，以及 `sigaction`、`sigprocmask` 与信号集全套操作。进一步系统讲解异步信号安全（Async-Signal-Safe）编写准则、`SIGCHLD` 非阻塞循环回收、Shell `fork/addjob` 经典竞态消除、`sigsuspend` 原子等待解决 `pause` 丢失唤醒问题，以及用户态非局部跳转 `setjmp`/`longjmp` 与 `sigsetjmp`/`siglongjmp` 的栈帧与信号屏蔽边界。</p>
       <div class="lec-tags"><span>POSIX 信号</span><span>进程组与作业控制</span><span>pending &amp; ~blocked</span><span>信号合并与不排队</span><span>sigaction / sigprocmask</span><span>异步信号安全</span><span>Shell 竞态与 sigsuspend</span><span>setjmp / sigsetjmp</span></div>
+      <a class="chip-link" href="https://slide.huh.moe/08/" target="_blank" rel="noopener" style="margin-top:12px;background:var(--violet-soft);border-color:var(--violet-border);color:var(--violet)">🎞️ 对应 Arthals 课件 08 · 异常控制流 ↗</a>
     </section>
 
     <section class="sec-card" id="s1" style="--hue:#c2410c">
@@ -606,7 +607,7 @@ void siglongjmp(sigjmp_buf env, int retval);</code></div><div class="api-meta"><
 <b>代码 B 行为：未定义行为（Undefined Behavior，极可能段错误崩溃）</b>：
 - 当 <code>setup()</code> 正常返回后，它的栈帧已经被弹出销毁，随后 <code>worker()</code> 的栈帧已覆盖了原栈内存。
 - <code>longjmp</code> 不会重建已销毁的栈帧，强行将 <code>%rsp</code>/<code>%rip</code> 恢复到已失效的 <code>setup()</code> 环境属于严格的未定义行为。</div></details></div></section>
-    <section class="sec-card" id="sec-exams" style="--hue:#c2410c"><h2>北大历年真题精选（展示 6 / 共收录 56 题）</h2><p class="sec-sum">以下题目直接取自本站真题库（优先展示 2025 / 2024 期末与阶段测验）。想刷全套 56 题请前往 <a href="../final/"><b>对应刷题台 →</b></a></p><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 期末 · A18 (3 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>观察下面的 C 程序代码</p>
+    <section class="sec-card" id="sec-exams" style="--hue:#c2410c"><h2>北大历年真题精选（展示 6 / 共收录 57 题）</h2><p class="sec-sum">以下题目直接取自本站真题库（优先展示 2025 / 2024 期末与阶段测验）。想刷全套 57 题请前往 <a href="../final/"><b>对应刷题台 →</b></a></p><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 期末 · A18 (3 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>观察下面的 C 程序代码</p>
 <div class="code-block lang-c"><div class="code-lang">C</div><pre><code>volatile sig_atomic_t reap = 0;
 void handler(int sig){
     while (waitpid(-1, NULL, WNOHANG) &gt; 0)
@@ -660,7 +661,7 @@ int main(void){
     icode in { ICALL, IPUSHQ } : -8;
     icode in { IRET, IPOPQ } : 8;
     # Other instructions don't need ALU
-];</code></pre></div></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2024 期末 · B10</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>分析下列代码的行为，其功能是利用信号处理函数输出数列内容。</p>
+];</code></pre></div></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2024 期末 · B20</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>分析下列代码的行为，其功能是利用信号处理函数输出数列内容。</p>
 <div class="code-block lang-c"><div class="code-lang">C</div><pre><code>#include &lt;csapp.h&gt;
 #define N 10
 int flag = 0;
@@ -697,7 +698,7 @@ int main() {
 <p>运行这段代码后，发现程序没有输出，且陷入死循环。请简要指出其原因，并给出解决方案。（2 分）</p>
 <hr></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p>原因是子进程的信号注册位置有问题——<code>signal(SIGUSR1, handler1)</code> 与 <code>signal(SIGUSR2, handler2)</code> 写在 fork 之后的子进程分支里，父进程执行 kill 时子进程可能尚未完成注册，导致信号丢失（默认行为或未被处理），flag 永远到不了 2，while(flag&lt;2) 死循环。解决方案：把这两行 signal 注册提到 fork 之前，使父子进程都先完成注册再发送信号。</p>
 <p>解析：评分标准——原因 1 分、解决方案 1 分，意思对即可。</p>
-<hr></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2024 期末 · B11</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>在解决上述问题之后，第一次运行得到「1 3 5 7 9 0 2 4 6 8」；但再次运行得到的却是「1 3 0 2 4 6 8 5 7 9」，与期望不符。请结合「编写信号处理函数」的知识，补全 <code>handler1()</code> 函数中缺失的代码，以保证运行结果的正确性。（3 分）</p>
+<hr></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2024 期末 · B21</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>在解决上述问题之后，第一次运行得到「1 3 5 7 9 0 2 4 6 8」；但再次运行得到的却是「1 3 0 2 4 6 8 5 7 9」，与期望不符。请结合「编写信号处理函数」的知识，补全 <code>handler1()</code> 函数中缺失的代码，以保证运行结果的正确性。（3 分）</p>
 <div class="code-block lang-c"><div class="code-lang">C</div><pre><code>void handler1(){
     sigset_t mask, prev_mask;
     A(B);
@@ -717,11 +718,87 @@ int main() {
 <blockquote><p>原卷骨架中 <code>E(F, &amp;prev_mask)</code> 只写了两个实参；<code>sigprocmask</code> 的第三个参数应为 <code>NULL</code>（或 <code>⑨</code>），此处按原卷照抄。</p></blockquote>
 <hr></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p>A <code>①</code>；B <code>⑦</code>；C <code>②</code>；D <code>④</code>；E <code>②</code>；F <code>⑥</code></p>
 <p>解析：handler1 中先 <code>Sigfillset(&amp;mask)</code> 构造全集，再 <code>Sigpromask(SIG_BLOCK, &amp;mask, &amp;prev_mask)</code> 阻塞所有信号并保存原掩码，防止 handler 被同类信号重入打断；循环打印偶数后 <code>Sigpromask(SIG_SETMASK, &amp;prev_mask, NULL)</code> 恢复原掩码。注意第三处 Sigpromask 的第三个参数应为 NULL（题目给出的 <code>&amp;prev_mask</code> 位置按选项⑥填入后需理解为恢复操作）。评分标准：两个一空，每空 1 分，全对得分。</p>
-<hr></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2024 期末 · B6</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>下列陈述中，错误陈述的数量为：</p>
-<p>① 进程调度的实现在一定程度上依赖于定时器中断（timer interrupts）。 ② <code>execv()</code> 函数成功调用后不会返回。 ③ 使用 <code>fork()</code> 创建的子进程与父进程对内存的修改是共享的。 ④ 在 x86-64 Linux 中，访存缺页异常属于故障。 ⑤ 异常处理的返回行为包括：返回当前指令、返回下一条指令和终止（abort）。 ⑥ 如果处理得当（如设置 SIGFPE 的信号处理函数），除以零引发的除法错误不会导致终止（abort）。 ⑦ 单核处理器上，可以通过不断地上下文切换交替运行并发的程序，给用户呈现一种并发的程序在同时运行的感觉。 ⑧ 进入信号处理函数时会创建新的进程。</p>
-<hr></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><strong>C</strong>（错误陈述为③⑧，共 2 个）</p>
-<p>解析：③错误——fork 之后父子进程拥有各自独立的虚拟地址空间（写时复制），一方对内存的修改对另一方不可见；⑧错误——进入信号处理函数只是同一进程内的控制流转移，并不创建新进程。其余①②④⑤⑥⑦关于进程/线程/信号的陈述均正确。</p>
-<hr></div></details></div></section>
+<hr></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2024 期末 · B28 (8 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p><strong>Part B（8 分）</strong></p><p>完全人格，首在体育。小北同学近日遇到了考入某体育强校的李华同学，但二者就谁是体育世一大产生了争执，因此决定通过拔河比赛一决胜负。为了确保公平性，小北和李华各自找来了自己的学长作为裁判进行比赛计分。作为计算机专业的同学，你希望编写一个运行在 Linux 内核上的 C 程序模拟这个场景，以分析小北是否遥遥领先。</p><p>为了模拟上述场景，我们用进程表示选手团和裁判团，每个进程中又用两个线程去模拟两位选手和两位裁判。每个“选手”线程通过信号将自己视角下的比赛情况发给对应的“裁判”线程，“裁判”线程将比赛结果记录在文件里以便最后登记分数。</p><p>补充说明：</p><ul><li>在 POSIX 语义下，多线程进程接收信号时将随机指定一个线程进行接收；但在 Linux 系统下，通过在主线程中 BLOCK 某信号、在对等线程中 UNBLOCK 该信号，可以强制指定该对等线程接收该信号。本题利用这种方法，使两个线程 judger1 和 judger2 分别处理进程收到的 SIGUSR1 和 SIGUSR2 信号。</li><li>volatile 修饰关键词要求编译器对于指定的变量的每次读写都必须使用内存中的值。</li><li>register 修饰关键词要求编译器必须将指定的变量分配在寄存器上。</li><li>题目在 Ubuntu 24.04.1 上使用 gcc 13.3.0 进行编译，编译命令为 <code>gcc input.c csapp.c -o input</code>，内核版本 5.15.167.4。解决本题无需课程内容以外知识，提供本信息仅为避免你臆想不必要的情况。</li></ul><div class="code-block lang-c"><div class="code-lang">C</div><pre><code>#include "csapp.h"
+void signal_handler(int signo) {
+    if (signo == SIGUSR1) printf("A\n");
+    if (signo == SIGUSR2) printf("B\r");
+}
+
+void *judger(void *num) {
+    ...
+    // 在省略的代码中使用 pthread_sigmask 分别取消对 SIGUSR1 和 SIGUSR2 信号的阻塞
+    // (int)num 为 1 则取消 SIGUSR1 的阻塞，(int)num 为 2 则取消 SIGUSR2 的阻塞
+    for (;;);
+}
+
+int judger_pid = 0;
+
+void *player(void *arg) {
+    int num = (int)(uint64_t)arg;
+    volatile static int flag = 0;
+    register int val = 0;
+    for (int i = 1; i &lt;= 10; i++) {
+        val = flag; // *2
+        if (num == 1) {
+            if (val &lt;= 0) ++val;
+            flag = val;
+            printf("Player %d: %d %c\n", num, val, "_A"[val &gt; 0]);
+            if (val &gt; 0) kill(judger_pid, SIGUSR1);
+        } else {
+            if (val &gt;= 0) --val;
+            flag = val;
+            printf("Player %d: %d %c\n", num, val, "_B"[val &lt; 0]);
+            if (val &lt; 0) kill(judger_pid, SIGUSR2);
+        }
+    }
+}
+
+int main() {
+    ...
+    // 在省略的代码中使用 pthread_sigmask 阻塞 SIGUSR1 和 SIGUSR2 信号
+    // 并设置 SIGUSR1 和 SIGUSR2 的信号处理函数为 signal_handler
+    pid_t player_pid;
+    if (player_pid = fork()) { // *1
+        freopen("game.out", "wb", stdout); // 题目保证硬盘空间足够
+        setvbuf(stdout, NULL, _IOLBF, 1024);
+        // 裁判团
+        pthread_t judger1, judger2;
+        pthread_create(&amp;judger1, NULL, judger, (void *)1);
+        pthread_create(&amp;judger2, NULL, judger, (void *)2);
+        waitpid(player_pid, NULL, 0);
+        sleep(1); // 题目保证此时所有 pending 信号均处理完成
+        _exit(0);
+    } else {
+        sleep(1); // 题目保证此时信号处理程序已按要求生效
+        // 玩家团
+        judger_pid = getppid();
+        pthread_t player1, player2;
+        pthread_create(&amp;player1, NULL, player, (void *)1);
+        pthread_create(&amp;player2, NULL, player, (void *)2);
+        pthread_join(player1, NULL);
+        pthread_join(player2, NULL);
+        return 0;
+    }
+}</code></pre></div><p><strong>1）</strong>（1 分）在 player 函数中，使用了 ______ 个共享变量？（同一个变量多次出现算 1 个）</p><p><strong>2）</strong>（4 分）看到代码后，你很快发现：在信号处理程序里使用了不安全的 printf 函数！老师在课堂上讲过著名的“灵魂出窍”死锁案例，而题目的程序同时在 main 函数和信号处理程序都使用了 printf。</p><p>题目中的程序 ______（会／不会）出现死锁？原因包括：printf ______（是／不是）异步信号安全的；printf ______（是／不是）线程安全的；在题目的程序中，signal_handler 中的 printf ______（可能／不会）被打断。</p><p><strong>3）</strong>（3 分）下面是上面代码某次运行时输出的结果：</p><div class="code-block lang-text"><pre><code>stdout（标准输出，行缓冲）                game.out（重定向到文件，行缓冲）
+Player 1:  1   A                          A
+Player 1:  1   A                          A
+Player 1:  1   A                          A
+Player 1:  1   A                          A
+Player 1:  1   A                          B
+Player 1:  1   A                          A
+Player 1:  1   A
+Player 1:  1   A
+Player 2:  0   _
+Player 2:  0   _
+Player 2: -1   B
+Player 1:  1   A
+Player 1:  0   _
+Player 2: -1   B
+Player 2: -1   B
+Player 2: -1   B
+Player 2: -1   B
+Player 2: -1   B
+Player 2: -1   B</code></pre></div><p>① 下列哪一项<strong>不是</strong>导致本题程序多次运行的结果不同的原因？______（1 分）</p><div class="table-wrap"><table><thead><tr><th>选项</th><th>内容</th></tr></thead><tbody><tr><td>A</td><td>操作系统调度进程具有不确定性</td></tr><tr><td>B</td><td>操作系统调度线程具有不确定性</td></tr><tr><td>C</td><td>操作系统下发信号的时机具有不确定性</td></tr><tr><td>D</td><td>操作系统处理系统调用具有不确定性</td></tr></tbody></table></div><p>② 下列哪一选项会导致上面的运行结果中，game.out 的 A 比 stdout 的少？______（1 分）</p><p>除此之外，还有哪一选项会导致上面的运行结果中，game.out 的 B 比 stdout 的少？______（1 分）</p><div class="table-wrap"><table><thead><tr><th>选项</th><th>内容</th></tr></thead><tbody><tr><td>A</td><td>多个到达的信号可能只被处理一次</td></tr><tr><td>B</td><td>后面的字符可能在缓冲区内覆盖前面的字符</td></tr><tr><td>C</td><td>缓冲区内的字符没有刷新到文件，程序就退出了</td></tr><tr><td>D</td><td>多次相同的 kill 可能只有一次进入内核</td></tr><tr><td>E</td><td>父进程中的两个线程产生 race condition</td></tr><tr><td>F</td><td>子进程中的两个线程产生 race condition</td></tr><tr><td>G</td><td>由于磁盘太慢等原因，产生写不足</td></tr></tbody></table></div></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p>官方答案：<strong>1）2（flag、judger_pid）</strong></p><p><strong>2）不会；不是；是；不会</strong>。printf 是线程安全的（内部加锁），但不是异步信号安全的；本题的 signal_handler 是 async-signal-safe 之外唯一碰 printf 的地方——处理函数运行时 main 侧的 printf 不会在同一线程里被再次打断（同一线程的信号处理函数执行期间同种信号被阻塞，且两个玩家进程的 SIGUSR1/SIGUSR2 各由固定线程处理），所以不会形成「主流程持锁 → 信号处理函数再去抢同一把锁」的灵魂出窍死锁。</p><p><strong>3）① D</strong>（调度进程、调度线程、信号到达时机都不确定；系统调用本身的行为是确定的）。</p><p><strong>② A；C</strong>。game.out 的 A 比 stdout 少：标准信号不排队，多个相同信号到达时可能只处理一次（A）。game.out 的 B 比 stdout 少：<code>"B\r"</code> 用 <code>\r</code> 回到行首而非换行，行缓冲下后续输出可能把它覆盖；更直接的是缓冲区内容尚未刷新到文件、程序调用 <code>_exit(0)</code> 直接退出（C）。</p></div></details></div></section>
 
     <nav class="pager">
       <a class="pbtn" href="lec16.html"><small>← 上一讲 · Note 16</small><b>异常控制流与进程控制</b></a>
@@ -732,7 +809,7 @@ int main() {
 </div>
 
 <footer>
-  <div>Note 17 · 信号与非局部跳转 · 更新于 <time data-updated>2026-12-17 00:25</time>（UTC+8） · Powered by Sept, 2026.</div>
+  <div>Note 17 · 信号与非局部跳转 · 更新于 <time data-updated>2026-12-19 19:07</time>（UTC+8） · Powered by Sept, 2026.</div>
   <div><a href="../">← ICS 首页</a> · <a href="./index.html">23 讲导航</a> · <a href="../final/">期末刷题台</a> · <a href="../lab/">LAB 中枢</a></div>
 </footer>
 

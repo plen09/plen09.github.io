@@ -367,7 +367,7 @@ footer a{color:var(--muted); font-weight:600}
 <div class="shell">
   <aside class="sidebar">
     <div class="side-title">本讲目录 · Note 08</div>
-    <nav class="toc" id="tocNav"><a href="#s1">一、联合体（Union）与 C 复合类型统一内存模型</a><a href="#s2">二、x86-64 Linux 进程虚拟地址空间与失控递归（Stack Overflow）</a><a href="#s3">三、结构体越界与无界输入函数（Buffer Overflow 根源）</a><a href="#s4">四、栈缓冲区溢出：返回地址覆写与控制流劫持（Stack Smashing）</a><a href="#s5">五、代码注入攻击、历史安全案例与蠕虫/病毒区分</a><a href="#s6">六、四层纵深防御体系：安全 API、ASLR、NX 与 Stack Canary</a><a href="#s7">七、返回导向编程（ROP）：NX 时代的已有代码复用</a><div class="sep"></div><a href="#sec-apis">📚 全量函数 / API / 指令速查</a><a href="#sec-traps">⚠ 高频易错陷阱</a><a href="#sec-worked">💡 讲义经典例题</a><a href="#sec-exams">📌 北大真题精选 (6 / 13)</a></nav>
+    <nav class="toc" id="tocNav"><a href="#s1">一、联合体（Union）与 C 复合类型统一内存模型</a><a href="#s2">二、x86-64 Linux 进程虚拟地址空间与失控递归（Stack Overflow）</a><a href="#s3">三、结构体越界与无界输入函数（Buffer Overflow 根源）</a><a href="#s4">四、栈缓冲区溢出：返回地址覆写与控制流劫持（Stack Smashing）</a><a href="#s5">五、代码注入攻击、历史安全案例与蠕虫/病毒区分</a><a href="#s6">六、四层纵深防御体系：安全 API、ASLR、NX 与 Stack Canary</a><a href="#s7">七、返回导向编程（ROP）：NX 时代的已有代码复用</a><div class="sep"></div><a href="#sec-apis">📚 全量函数 / API / 指令速查</a><a href="#sec-traps">⚠ 高频易错陷阱</a><a href="#sec-worked">💡 讲义经典例题</a><a href="#sec-exams">📌 北大真题精选 (6 / 14)</a><div class="sep"></div><a href="https://slide.huh.moe/04/" target="_blank" rel="noopener">🎞️ Arthals 课件 04 ↗</a></nav>
   </aside>
 
   <main>
@@ -383,6 +383,7 @@ footer a{color:var(--muted); font-weight:600}
       <p class="sub">Machine-Level Programming V · 联合体、进程内存布局、缓冲区溢出、防御与 ROP</p>
       <p class="ov">本讲将前几讲的字节表示、复合类型、虚拟地址空间与函数栈帧串联为完整的系统安全与攻防视角：先用联合体（Union）透视对象位模式与大小端，再描绘 x86-64 Linux 进程虚拟地址空间（Text/Data/Heap/mmap/Stack）与递归栈耗尽，随后深入剖析 C 语言缺乏边界检查导致的缓冲区溢出（Buffer Overflow）如何覆写相邻结构体字段与栈上返回地址（Stack Smashing），最后系统掌握四层纵深防御（安全 API、ASLR、NX、Stack Canary）以及在 NX 时代绕过栈不可执行限制的返回导向编程（ROP）。</p>
       <div class="lec-tags"><span>联合体 Union</span><span>x86-64 内存布局</span><span>缓冲区溢出</span><span>Stack Smashing</span><span>ASLR 与 NX</span><span>Stack Canary</span><span>ROP Gadget</span></div>
+      <a class="chip-link" href="https://slide.huh.moe/04/" target="_blank" rel="noopener" style="margin-top:12px;background:var(--violet-soft);border-color:var(--violet-border);color:var(--violet)">🎞️ 对应 Arthals 课件 04 · 程序的机器表示 III &amp; ISA ↗</a>
     </section>
 
     <section class="sec-card" id="s1" style="--hue:#a21caf">
@@ -469,7 +470,7 @@ footer a{color:var(--muted); font-weight:600}
 4004d8: c3                   retq
 4004d9: c7 07 d4 48 89 c7    movl $0xc78948d4, (%rdi)
 4004df: c3                   retq</pre>已知机器码 <code>48 89 c7</code> 对应指令 <code>movq %rax, %rdi</code>。<br>(1) 从哪两个地址切入，可分别得到实现 <code>%rax = %rdi + %rdx</code> 和 <code>%rdi = %rax</code> 的两个 Gadget？<br>(2) 若缓冲区到返回地址的距离为 24 字节，写出执行完后能实现 <code>%rdi ← %rdi + %rdx</code> 的完整 ROP 载荷，并简述每次 <code>retq</code> 时 <code>%rsp</code> 和 <code>%rip</code> 的变化。</div><details><summary>展开分步解析</summary><div class="ex-ans"><b>(1) 定位两个 Gadget</b>：<br>• <b>Gadget 1</b>：直接复用第一段函数尾部，入口地址 <b><code>0x4004d4</code></b>（执行 <code>lea (%rdi,%rdx,1), %rax; retq</code>）。<br>• <b>Gadget 2</b>：利用 x86 变长指令重叠解码，在 <code>0x4004d9</code> 的 6 字节指令 <code>c7 07 d4 48 89 c7</code> 中，字节偏移 +3 即地址 <b><code>0x4004dc</code></b> 处恰好是 <code>48 89 c7</code>，紧接 <code>0x4004df</code> 的 <code>c3</code>，故从 <code>0x4004dc</code> 切入即为 <code>movq %rax, %rdi; retq</code>！<br><br><b>(2) ROP 链载荷与执行流</b>：<br>完整载荷共 <code>24 + 8 + 8 = 40 字节</code>：<br>• 偏移 0..23：24 字节 padding；<br>• 偏移 24..31（覆盖原返回地址）：G1 小端地址 <code>d4 04 40 00 00 00 00 00</code>；<br>• 偏移 32..39（紧邻高地址栈槽）：G2 小端地址 <code>dc 04 40 00 00 00 00 00</code>。<br>执行过程：① 受害函数 <code>retq</code> 弹出 <code>0x4004d4</code> 入 <code>%rip</code>（<code>%rsp += 8</code> 指向 G2），执行 <code>%rax = %rdi + %rdx</code>；② G1 末尾 <code>retq</code> 弹出 <code>0x4004dc</code> 入 <code>%rip</code>（<code>%rsp += 8</code>），执行 <code>%rdi = %rax</code>，全程未执行任何栈上指令，成功绕过 NX！</div></details></div></section>
-    <section class="sec-card" id="sec-exams" style="--hue:#a21caf"><h2>北大历年真题精选（展示 6 / 共收录 13 题）</h2><p class="sec-sum">以下题目直接取自本站真题库（优先展示 2025 / 2024 期末与阶段测验）。想刷全套 13 题请前往 <a href="../stage1/"><b>对应刷题台 →</b></a></p><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 期末 · A6 (3 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>观察下面的汇编代码片段：</p>
+    <section class="sec-card" id="sec-exams" style="--hue:#a21caf"><h2>北大历年真题精选（展示 6 / 共收录 14 题）</h2><p class="sec-sum">以下题目直接取自本站真题库（优先展示 2025 / 2024 期末与阶段测验）。想刷全套 14 题请前往 <a href="../stage1/"><b>对应刷题台 →</b></a></p><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 期末 · A6 (3 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>观察下面的汇编代码片段：</p>
 <div class="code-block lang-asm"><div class="code-lang">x86-64 ASM</div><pre><code>baz:
    pushq %rbp
    movq %rsp, %rbp
@@ -493,7 +494,29 @@ printf(&quot;Ints 0-1 == [0x%x,0x%x]\n&quot;, dw.i[0], dw.i[1]);</code></pre></d
 <p>如果在大端模式的计算机（如 Sun）上运行，输出结果是：____</p></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><code>Ints 0-1 == [0xC0C1C2C3,0xC4C5C6C7]</code></p></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2025 第一次阶段测验 · C8 (每空 2 分，共 8 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>课上讲授了防御或者避免缓冲区攻击的几种主要方法，分析它们的特点。以普遍性情况为准，不用考虑少见的软硬件需求。（每行算作一空）</p>
 <div class="table-wrap"><table><thead><tr><th>方法</th><th>是否需要修改用户程序源代码？</th><th>是否需要重新编译用户程序？</th><th>是否需要更换新的 CPU 硬件？</th></tr></thead><tbody><tr><td>使用 <code>fgets()</code> 等安全的库函数</td><td></td><td></td><td></td></tr><tr><td>栈初始位置随机化</td><td></td><td></td><td></td></tr><tr><td>在内存访问权限上设置「可执行」位</td><td></td><td></td><td></td></tr><tr><td>「金丝雀」（哨兵）机制</td><td></td><td></td><td></td></tr></tbody></table></div>
 <hr></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><div class="table-wrap"><table><thead><tr><th>方法</th><th>改源码？</th><th>重新编译？</th><th>换 CPU 硬件？</th></tr></thead><tbody><tr><td>使用 <code>fgets()</code> 等安全的库函数</td><td>是</td><td>是</td><td>否</td></tr><tr><td>栈初始位置随机化</td><td>否</td><td>否</td><td>否</td></tr><tr><td>在内存访问权限上设置「可执行」位</td><td>否</td><td>否</td><td>是</td></tr><tr><td>「金丝雀」（哨兵）机制</td><td>否</td><td>是</td><td>否</td></tr></tbody></table></div>
-<hr></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2024 期中 · C11</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>下述说法错误的是：</p></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><strong>C</strong>。返回时应先用 <code>xorq</code> 比较，再用 <code>je</code> 跳转。</p></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2023 期中 · C17</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>缓冲区溢出不仅会破坏返回地址，也有可能破坏局部变量。在 x86-64 架构、Linux 操作系统下，对于给出的 C 代码和汇编代码，下列说法错误的是？</p>
+<hr></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2024 期末 · B19 (5 分)</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>分析下面这段代码的行为，假设 file.txt 文件存在，且不需要考虑 open() 函数未能正常打开文件的情况。</p><div class="code-block lang-c"><div class="code-lang">C</div><pre><code>#include &lt;csapp.h&gt;
+int main(){
+    int fd[3];
+    fd[0] = open("./file.txt", O_RDWR | O_TRUNC, 0);
+    fd[1] = open("./file.txt", O_RDWR | O_TRUNC, 0);
+    write(fd[0], "Harry", 5);
+
+    if (fork() == 0) {
+        dup2(fd[0], fd[1]);
+        write(fd[1], "Voldemort", 9);
+        fd[2] = open("./file.txt", O_RDWR, 0);
+        printf("%d\n", fd[2]);
+        exit(0);
+    }
+    wait(NULL);
+
+    fd[1] = dup(fd[0]);
+    write(fd[0], "Hermione", 8);
+    write(fd[1], "Ron", 3);
+
+    fd[2] = open("./file.txt", O_RDWR, 0);
+    printf("%d\n", fd[2]);
+}</code></pre></div><p><strong>1）</strong>（每空 1 分）运行这段代码，在终端上可以看到两行输出，第一行的内容为 ______，第二行的内容为 ______。</p><p><strong>2）</strong>（3 分）运行这段代码后，file.txt 文件的内容为 ______。</p></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p>参考答案：<strong>1）5；6</strong>　<strong>2）HarryVoldemortHermioneRon</strong></p><p>1）第一空（子进程的 printf）：fork 之前已打开 fd[0]=3、fd[1]=4，<code>dup2(fd[0], fd[1])</code> 让 fd[1] 仍为 4、只是改指向 fd[0] 的表项，所以子进程随后 open 得到最小可用描述符 5。第二空（父进程的 printf）：wait 之后 <code>dup(fd[0])</code> 复制出最小可用的 5 赋给 fd[1]，但原来的 4 并没有关闭、仍被占用，所以再 open 得到 6。</p><p>2）dup、dup2 和 fork 都不会新建文件，所有写都落到同一个 file.txt 上：先写 Harry，子进程接着写 Voldemort，父进程再写 Hermione、Ron，由于 dup 后的 fd[1] 与 fd[0] 共享同一个文件偏移，顺序追加，最终内容为 <code>HarryVoldemortHermioneRon</code>。</p></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2024 期中 · C11</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>下述说法错误的是：</p></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><strong>C</strong>。返回时应先用 <code>xorq</code> 比较，再用 <code>je</code> 跳转。</p></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2023 期中 · C17</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>缓冲区溢出不仅会破坏返回地址，也有可能破坏局部变量。在 x86-64 架构、Linux 操作系统下，对于给出的 C 代码和汇编代码，下列说法错误的是？</p>
 <div class="code-block lang-c"><div class="code-lang">C</div><pre><code>int foo(char *s) {          foo:
     int a = 0x1;            55                push %rbp
     char c[4];              48 89 e5          mov %rsp,%rbp
@@ -507,7 +530,7 @@ int main() {                48 8d 45 f8       lea -0x8(%rbp),%rax
     return 0;               e8 cd fe ff ff    call strcpy
 }                           8b 45 fc          mov -0x4(%rbp),%eax
                             c9                leave
-                            c3                ret</code></pre></div></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><strong>D</strong>。源串 <code>&quot;01234567&quot;</code> 共 8 字符加结束符共 9 字节，写入 <code>c[4]</code> 会溢出并覆盖保存的 <code>%rbp</code> 与返回地址。</p></div></details></div><div class="ex-item"><div class="ex-head"><span class="ex-badge">2022 期中 · C21</span><a href="../final/" style="font-size:12px;font-weight:700">去刷题台做原题 →</a></div><div class="ex-q"><p>下面列举了若干技术改进方案，其中不能防止缓冲区溢出攻击的是：</p></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><strong>B</strong>。</p></div></details></div></section>
+                            c3                ret</code></pre></div></div><details><summary>查看官方/参考解析</summary><div class="ex-ans"><p><strong>D</strong>。源串 <code>&quot;01234567&quot;</code> 共 8 字符加结束符共 9 字节，写入 <code>c[4]</code> 会溢出并覆盖保存的 <code>%rbp</code> 与返回地址。</p></div></details></div></section>
 
     <nav class="pager">
       <a class="pbtn" href="lec07.html"><small>← 上一讲 · Note 07</small><b>机器级编程：数据</b></a>
@@ -518,7 +541,7 @@ int main() {                48 8d 45 f8       lea -0x8(%rbp),%rax
 </div>
 
 <footer>
-  <div>Note 08 · 机器级编程：高级主题 · 更新于 <time data-updated>2026-12-17 00:25</time>（UTC+8） · Powered by Sept, 2026.</div>
+  <div>Note 08 · 机器级编程：高级主题 · 更新于 <time data-updated>2026-12-19 19:07</time>（UTC+8） · Powered by Sept, 2026.</div>
   <div><a href="../">← ICS 首页</a> · <a href="./index.html">23 讲导航</a> · <a href="../final/">期末刷题台</a> · <a href="../lab/">LAB 中枢</a></div>
 </footer>
 
