@@ -1,0 +1,74 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[a4paper,top=17mm,bottom=17mm,left=18mm,right=18mm]{geometry}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\setsansfont{Arial}
+\usepackage{microtype,tabularx,array,ragged2e,fancyhdr,lastpage,xcolor,hyperref}
+\definecolor{TextGray}{gray}{0.30}
+\hypersetup{hidelinks,pdftitle={Wang Liao - Curriculum Vitae},pdfauthor={Wang Liao}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.20}
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[C]{\sffamily\fontsize{8}{10}\selectfont\color{TextGray} Page \thepage\ of \pageref{LastPage}}
+\setlength{\footskip}{10mm}
+\newcommand{\resumesection}[1]{\vspace{3mm}{\fontsize{13}{15}\selectfont\bfseries #1}\par\vspace{1.5mm}}
+\newenvironment{cvitems}{\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}\setlength{\topsep}{2pt}}{\end{itemize}}
+\begin{document}
+\begin{center}
+{\fontsize{18}{21}\selectfont\bfseries Wang Liao}\par
+\vspace{1mm}
+{\sffamily\fontsize{9}{11}\selectfont Turing Class of 2029 \textperiodcentered\ School of EECS \textperiodcentered\ Peking University}\par
+\vspace{1mm}
+{\sffamily\fontsize{8.5}{10.5}\selectfont\color{TextGray}\href{mailto:wliao25@stu.pku.edu.cn}{wliao25@stu.pku.edu.cn} \quad | \quad \href{https://github.com/plen09}{\textit{github.com/plen09}} \quad | \quad \href{https://plen09.github.io/}{plen09.github.io}}
+\end{center}
+\vspace{2mm}\hrule height 0.5pt\vspace{3mm}
+\resumesection{Education}
+\begin{tabularx}{\textwidth}{@{}Y r@{}}
+\textbf{Peking University} & \textbf{Sep. 2025 -- Present}\\
+Turing Class, School of Electronics Engineering and Computer Science &\\
+B.S. Candidate, Expected 2029 &\\[1mm]
+\textbf{2025 College Entrance Examination (\textit{Gaokao}), Jiangxi Province} & \textbf{Jun. 2025}\\
+Ranked \#1 province-wide in the Physics Track; score: 700/750 &
+\end{tabularx}
+\resumesection{Awards \& Honors}
+\begin{cvitems}
+\item Huanyu Scholarship, 2026
+\item 2nd Prize, 24th ``Jiukun Cup'' Programming Problem Setting Competition, School of EECS, Peking University, May 2026
+\item Top 3.43\% nationwide, CCF Certified Software Professional (CSP), Mar. 2026
+\item Peking University Freshman First-Class Scholarship (\textit{Mingde} Scholarship), Dec. 2025
+\item Special Dean's Scholarship for Freshmen, School of EECS, Peking University, Oct. 2025
+\item First Prize, CCF CSP-S, 2022 \& 2023
+\end{cvitems}
+\resumesection{Research \& Projects}
+\textbf{International Mahjong AI Competition (IJCAI 2026)} \hfill 2026
+\begin{cvitems}
+\item Designed and trained MahjongNet, a 21.3M-parameter SE-ResNet policy network with a domain-specific dual-branch AsymStem and a 162-channel observation representation for a 235-action policy space.
+\item Built a supervised-learning pipeline from approximately 90K human games and 5.28M training samples, incorporating Mahjong-specific symmetry augmentation.
+\item Achieved 7th place in the final round of the 6th International Mahjong AI Competition at IJCAI 2026.
+\end{cvitems}
+\resumesection{Talks \& Slides}
+\href{https://plen09.github.io/files/mahjong-2026-08-20.pdf}{\textbf{Guobiao Mahjong AI - State Representation and Supervised Learning in Practice}}\\
+IJCAI 2026 \hfill Aug. 20, 2026
+\resumesection{Papers}
+\textbf{Paper details forthcoming}\\
+NAACL 2027 Student Research Workshop (SRW) --- Under review
+\resumesection{Coursework \& Skills}
+\textbf{Relevant Coursework}\\
+Fundamentals of Artificial Intelligence, Introduction to Computing (Honor Track), C/C++ Programming (Honor Track), Mathematical Analysis, Advanced Algebra\par
+\vspace{2mm}
+\textbf{Programming Languages}\\
+C++, Python, Haskell, Agda
+\resumesection{Leadership \& Activities}
+\begin{cvitems}
+\item \textbf{Executive Committee Member}, \textit{Mingde} Scholarship Association
+\item \textbf{Team Member}, Peking University Orienteering Team (POT)
+\item \textbf{Member}, Peking University Puzzle Association
+\end{cvitems}
+\end{document}
